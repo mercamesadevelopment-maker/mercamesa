@@ -45,6 +45,19 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '2.8.0',
+    fecha: '2026-11-30',
+    resumen: 'Una razón nueva de lo retenido al tendero: la llave Bre-B sin inscribir en el banco.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'liquidacion_del_tendero',
+        detalle:
+          '`retenido[].razon` puede ser `llave_sin_inscribir`: la tienda cobra por llave Bre-B y BBVA todavía no la inscribió como beneficiario. Sus pedidos esperan hasta que MercaMesa la inscriba; la `explicacion` lo dice. Una llave nueva solo puede ser de celular o de cédula, en números.',
+      },
+    ],
+  },
+  {
     version: '2.7.0',
     fecha: '2026-11-20',
     resumen: 'El tendero ve todo su inventario y cambia precios por id o por código; las fotos de un caso llegan con el enlace de Meteor.',

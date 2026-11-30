@@ -9,6 +9,15 @@ import { fechaCorta } from '@/lib/dates/relative-time';
 import { useBankAccounts } from '../../hooks/use-bank-accounts';
 import type { CuentaBancaria } from '../../types/payouts';
 
+/** La inscripción de la llave en BBVA (pestaña Beneficiarios Bre-B). */
+const INSCRIPCION: Record<NonNullable<CuentaBancaria['bankBeneficiaryStatus']>, string> = {
+  por_inscribir: 'Llave sin inscribir en el banco: no entra a la dispersión todavía',
+  enviada: 'Llave enviada al banco para inscribir',
+  inscrita: 'Llave inscrita en el banco',
+  por_retirar: 'Llave por dar de baja en el banco',
+  retirada: 'Llave dada de baja en el banco',
+};
+
 const ESTADO: Record<CuentaBancaria['status'], { label: string; icon: React.ElementType; clase: string }> = {
   pending: { label: 'Por verificar', icon: Clock, clase: 'border-amber-200 bg-amber-50' },
   verified: { label: 'Verificada', icon: ShieldCheck, clase: 'border-mm-g/25 bg-mm-gbg/30' },
@@ -110,6 +119,11 @@ export function BankAccountsTab() {
                     <p className="mt-1 text-xs text-mm-txw">
                       Verificada por {c.verifiedByName ?? 'alguien'}
                       {c.verifiedAt && ` el ${fechaCorta(c.verifiedAt)}`}
+                    </p>
+                  )}
+                  {c.bankBeneficiaryStatus && (
+                    <p className={cn('mt-1 text-xs font-medium', c.bankBeneficiaryStatus === 'inscrita' ? 'text-mm-g' : 'text-amber-800')}>
+                      {INSCRIPCION[c.bankBeneficiaryStatus]}
                     </p>
                   )}
                   <Autorizacion aceptadaEl={c.authorizationAcceptedAt} />

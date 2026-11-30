@@ -134,6 +134,90 @@ export type Database = {
           },
         ]
       }
+      bank_beneficiary_file_items: {
+        Row: {
+          action: string
+          bank_account_id: string
+          file_id: string
+        }
+        Insert: {
+          action: string
+          bank_account_id: string
+          file_id: string
+        }
+        Update: {
+          action?: string
+          bank_account_id?: string
+          file_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_beneficiary_file_items_bank_account_id_fkey"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "store_bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_beneficiary_file_items_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "bank_beneficiary_files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_beneficiary_files: {
+        Row: {
+          confirmed_at: string | null
+          confirmed_by: string | null
+          consecutive: number
+          created_at: string
+          created_by: string | null
+          file_name: string
+          file_path: string
+          id: string
+          status: string
+        }
+        Insert: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          consecutive?: never
+          created_at?: string
+          created_by?: string | null
+          file_name: string
+          file_path: string
+          id?: string
+          status?: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          consecutive?: never
+          created_at?: string
+          created_by?: string | null
+          file_name?: string
+          file_path?: string
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_beneficiary_files_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_beneficiary_files_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       banks: {
         Row: {
           code: string
@@ -3116,9 +3200,11 @@ export type Database = {
           account_number: string | null
           authorization_accepted_at: string | null
           authorization_version: string | null
+          bank_beneficiary_status: string | null
           bank_code: string | null
           bbva_office_code: string | null
           breb_key: string | null
+          breb_key_type: string | null
           created_at: string
           created_by: string | null
           holder_address: string
@@ -3141,9 +3227,11 @@ export type Database = {
           account_number?: string | null
           authorization_accepted_at?: string | null
           authorization_version?: string | null
+          bank_beneficiary_status?: string | null
           bank_code?: string | null
           bbva_office_code?: string | null
           breb_key?: string | null
+          breb_key_type?: string | null
           created_at?: string
           created_by?: string | null
           holder_address: string
@@ -3166,9 +3254,11 @@ export type Database = {
           account_number?: string | null
           authorization_accepted_at?: string | null
           authorization_version?: string | null
+          bank_beneficiary_status?: string | null
           bank_code?: string | null
           bbva_office_code?: string | null
           breb_key?: string | null
+          breb_key_type?: string | null
           created_at?: string
           created_by?: string | null
           holder_address?: string

@@ -1,14 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Banknote, Landmark, Settings2, Building2 } from 'lucide-react';
+import { Banknote, Landmark, Settings2, Building2, KeyRound } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { PayoutsTab } from './payouts-tab';
 import { BankAccountsTab } from './bank-accounts-tab';
 import { PayoutSettingsTab } from './payout-settings-tab';
 import { BanksTab } from './banks-tab';
+import { BankBeneficiariesTab } from './bank-beneficiaries-tab';
 
-type SubTab = 'payouts' | 'accounts' | 'settings' | 'banks';
+type SubTab = 'payouts' | 'accounts' | 'beneficiaries' | 'settings' | 'banks';
 
 const SUBTABS: { key: SubTab; label: string; icon: React.ElementType; description: string }[] = [
   {
@@ -24,6 +25,13 @@ const SUBTABS: { key: SubTab; label: string; icon: React.ElementType; descriptio
     icon: Landmark,
     description:
       'La cuenta bancaria o la llave Bre-B que registró cada tienda. Solo entra a la dispersión después de cotejarla contra su certificado bancario.',
+  },
+  {
+    key: 'beneficiaries',
+    label: 'Beneficiarios Bre-B',
+    icon: KeyRound,
+    description:
+      'BBVA solo paga a una llave Bre-B inscrita como beneficiario. Aquí se genera el archivo que las inscribe (o da de baja las que una tienda dejó de usar), se sube al portal y se confirma lo que respondió el banco. Hasta entonces, esa tienda queda fuera de la dispersión.',
   },
   {
     key: 'settings',
@@ -76,6 +84,7 @@ export function PayoutsSection({ query }: { query: string }) {
 
       {activo === 'payouts' && <PayoutsTab query={query} />}
       {activo === 'accounts' && <BankAccountsTab />}
+      {activo === 'beneficiaries' && <BankBeneficiariesTab />}
       {activo === 'settings' && <PayoutSettingsTab />}
       {activo === 'banks' && <BanksTab />}
     </div>

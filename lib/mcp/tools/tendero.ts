@@ -50,7 +50,7 @@ export function registerTendero(server: McpServer) {
       description:
         'Lo que se le paga a la tienda de la persona del teléfono: lo vendido (pedidos entregados y pagados del periodo), lo pagado en ' +
         'el periodo, el próximo pago (fecha de la siguiente liquidación, valor y descuentos por devoluciones que asume la tienda) y lo ' +
-        'retenido con su razón (sin cuenta verificada, sin factura, con un caso abierto o aún en el periodo de espera). ' +
+        'retenido con su razón (sin cuenta verificada, llave Bre-B sin inscribir en el banco, sin factura, con un caso abierto o aún en el periodo de espera). ' +
         'A la tienda se le paga el valor de sus productos; MercaMesa cobra lo suyo al comprador. `retenciones` es null: el sistema no las calcula.',
       inputSchema: z.object({
         telefono,

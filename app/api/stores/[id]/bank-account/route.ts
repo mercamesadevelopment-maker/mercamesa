@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { validateNitCheckDigit } from '@/lib/identification/nit';
 import { PAYOUT_AUTHORIZATION_VERSION } from '@/lib/payouts/authorization';
+import { estadoInscripcion, validarLlave } from '@/lib/payouts/breb-key';
 
 /**
  * A dónde se le paga a una tienda: una cuenta bancaria o una llave Bre-B. La
@@ -20,11 +21,8 @@ import { PAYOUT_AUTHORIZATION_VERSION } from '@/lib/payouts/authorization';
  */
 const TIPOS_DOCUMENTO = ['01', '02', '03', '04', '05'];
 
-/** Lo que cabe en el campo del archivo donde va la llave. */
-const LARGO_MAXIMO_LLAVE = 17;
-
 /** Las columnas que devuelve la API; la misma lista en el GET y en el POST. */
-const COLUMNAS = `id, payment_method, breb_key,
+const COLUMNAS = `id, payment_method, breb_key, breb_key_type, bank_beneficiary_status, is_current,
          bank_code, account_kind, account_number, bbva_office_code,
          holder_document_type, holder_document_number, holder_document_dv,
          holder_name, holder_address, holder_email,
@@ -79,6 +77,7 @@ export async function POST(
 
     const paymentMethod = body.paymentMethod === 'breb' ? 'breb' : 'account';
     const brebKey = String(body.brebKey ?? '').trim();
+    const brebKeyType = body.brebKeyType;
     const bankCode = String(body.bankCode ?? '').trim();
     const accountKind = String(body.accountKind ?? '');
     const accountNumber = String(body.accountNumber ?? '').replace(/\D/g, '');
@@ -91,20 +90,10 @@ export async function POST(
     const holderEmail = String(body.holderEmail ?? '').trim();
 
     if (paymentMethod === 'breb') {
-      // La llave va tal cual en un campo de 17 caracteres del archivo. Una más
-      // larga —un correo, casi siempre— no tendría cómo pagarse, y una con tildes
-      // o espacios no se puede escribir.
-      if (!brebKey) {
-        return NextResponse.json({ error: 'Escribe tu llave Bre-B.' }, { status: 400 });
-      }
-      if (brebKey.length > LARGO_MAXIMO_LLAVE || !/^[!-~]+$/.test(brebKey)) {
-        return NextResponse.json(
-          {
-            error: `La llave Bre-B debe tener máximo ${LARGO_MAXIMO_LLAVE} caracteres, sin espacios ni tildes. Si tu llave es un correo largo, usa tu celular o tu cédula, o registra una cuenta bancaria.`,
-          },
-          { status: 400 }
-        );
-      }
+      // BBVA solo inscribe llaves de celular o de identificación, en números
+      // (`lib/payouts/bbva-beneficiary-file.ts`): un correo o un alias no se puede pagar.
+      const llaveError = validarLlave(brebKeyType, brebKey);
+      if (llaveError) return NextResponse.json({ error: llaveError }, { status: 400 });
     } else {
       if (!/^\d{4}$/.test(bankCode)) {
         return NextResponse.json({ error: 'Selecciona el banco.' }, { status: 400 });
@@ -212,6 +201,7 @@ export async function POST(
         // Lo que no corresponde al método elegido se guarda vacío, para que la
         // fila no diga dos cosas distintas sobre a dónde va la plata.
         breb_key: paymentMethod === 'breb' ? brebKey : null,
+        breb_key_type: paymentMethod === 'breb' ? brebKeyType : null,
         bank_code: paymentMethod === 'account' ? bankCode : null,
         account_kind: paymentMethod === 'account' ? accountKind : null,
         account_number: paymentMethod === 'account' ? accountNumber : null,
@@ -248,6 +238,14 @@ function aCamello(row: any) {
     id: row.id,
     paymentMethod: row.payment_method,
     brebKey: row.breb_key,
+    brebKeyType: row.breb_key_type,
+    /** En qué va la inscripción de la llave como beneficiario en BBVA. */
+    bankBeneficiaryStatus: estadoInscripcion({
+      paymentMethod: row.payment_method,
+      status: row.status,
+      isCurrent: row.is_current,
+      bankBeneficiaryStatus: row.bank_beneficiary_status,
+    }),
     bankCode: row.bank_code,
     bankName: row.banks?.name ?? null,
     accountKind: row.account_kind,

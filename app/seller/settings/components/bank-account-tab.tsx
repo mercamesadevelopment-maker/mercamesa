@@ -33,6 +33,9 @@ interface Cuenta {
   id: string;
   paymentMethod: Metodo;
   brebKey: string | null;
+  brebKeyType: 'celular' | 'identificacion' | null;
+  /** En qué va la inscripción de la llave en BBVA (`lib/payouts/breb-key.ts`). */
+  bankBeneficiaryStatus: 'por_inscribir' | 'enviada' | 'inscrita' | 'por_retirar' | 'retirada' | null;
   bankCode: string | null;
   bankName: string | null;
   accountKind: 'checking' | 'savings' | null;
@@ -63,8 +66,10 @@ const TIPOS_DOCUMENTO = [
 
 const BBVA = '0013';
 
-/** Lo que cabe en el archivo del banco donde va la llave. */
-const LARGO_MAXIMO_LLAVE = 17;
+const TIPOS_LLAVE = [
+  { code: 'celular', label: 'Mi celular' },
+  { code: 'identificacion', label: 'Mi cédula' },
+] as const;
 
 const ESTADOS: Record<Cuenta['status'], { label: string; icon: React.ElementType; clase: string }> = {
   pending: { label: 'Pendiente de verificación', icon: Clock, clase: 'border-amber-200 bg-amber-50 text-amber-900' },
@@ -88,6 +93,7 @@ export function BankAccountTab({ storeId }: { storeId: string }) {
   const [form, setForm] = useState({
     paymentMethod: 'account' as Metodo,
     brebKey: '',
+    brebKeyType: 'celular' as 'celular' | 'identificacion',
     bankCode: '',
     accountKind: 'savings' as 'checking' | 'savings',
     accountNumber: '',
@@ -170,7 +176,10 @@ export function BankAccountTab({ storeId }: { storeId: string }) {
 
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {cuenta.paymentMethod === 'breb' ? (
-              <Dato etiqueta="Llave Bre-B" valor={cuenta.brebKey ?? ''} />
+              <Dato
+                etiqueta={cuenta.brebKeyType === 'identificacion' ? 'Llave Bre-B (cédula)' : cuenta.brebKeyType === 'celular' ? 'Llave Bre-B (celular)' : 'Llave Bre-B'}
+                valor={cuenta.brebKey ?? ''}
+              />
             ) : (
               <>
                 <Dato etiqueta="Banco" valor={cuenta.bankName ?? cuenta.bankCode ?? ''} />
@@ -244,20 +253,43 @@ export function BankAccountTab({ storeId }: { storeId: string }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {esLlave ? (
-              <div className="space-y-1 sm:col-span-2">
-                <Input
-                  label="Llave Bre-B"
-                  value={form.brebKey}
-                  maxLength={LARGO_MAXIMO_LLAVE}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setForm({ ...form, brebKey: e.target.value.replace(/\s/g, '') })
-                  }
-                  placeholder="Tu celular, tu cédula u otra llave de tu banco"
-                />
-                <p className="ml-1 text-xs text-mm-txw">
-                  La que tengas registrada en tu banco, de máximo {LARGO_MAXIMO_LLAVE} caracteres.
-                  Un correo largo no cabe: en ese caso usa tu celular o tu cédula.
-                </p>
+              <div className="space-y-3 sm:col-span-2">
+                <Campo etiqueta="Tu llave Bre-B es">
+                  <div className="flex gap-2">
+                    {TIPOS_LLAVE.map((t) => (
+                      <button
+                        key={t.code}
+                        type="button"
+                        onClick={() => setForm({ ...form, brebKeyType: t.code })}
+                        className={cn(
+                          'flex-1 rounded-2xl border px-4 py-2.5 text-sm font-bold transition-all',
+                          form.brebKeyType === t.code
+                            ? 'border-mm-g bg-mm-gbg text-mm-g'
+                            : 'border-mm-crd bg-white text-mm-txs hover:border-mm-g/40'
+                        )}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </Campo>
+                <div className="space-y-1">
+                  <Input
+                    label={form.brebKeyType === 'celular' ? 'Celular de la llave' : 'Cédula de la llave'}
+                    value={form.brebKey}
+                    inputMode="numeric"
+                    maxLength={form.brebKeyType === 'celular' ? 10 : 15}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setForm({ ...form, brebKey: e.target.value.replace(/\D/g, '') })
+                    }
+                    placeholder={form.brebKeyType === 'celular' ? '3001234567' : 'Solo números'}
+                  />
+                  <p className="ml-1 text-xs text-mm-txw">
+                    Tal como la tienes registrada en tu banco. El banco solo acepta llaves de celular o
+                    de cédula: si la tuya es un correo o un alias, registra una de estas o una cuenta
+                    bancaria.
+                  </p>
+                </div>
               </div>
             ) : (
               <>
@@ -428,7 +460,14 @@ function EstadoCuenta({ cuenta }: { cuenta: Cuenta }) {
         {cuenta.status === 'rejected' && cuenta.rejectionReason && (
           <p>{cuenta.rejectionReason} — corrige y vuelve a registrarlos.</p>
         )}
-        {cuenta.status === 'verified' && <p>Tus pagos se consignan a {destino}.</p>}
+        {cuenta.status === 'verified' && cuenta.paymentMethod === 'breb' && cuenta.bankBeneficiaryStatus !== 'inscrita' ? (
+          <p>
+            Falta que el banco inscriba tu llave para poder pagarte por ella; MercaMesa
+            ya la está tramitando y tus pedidos entregados esperan mientras tanto.
+          </p>
+        ) : (
+          cuenta.status === 'verified' && <p>Tus pagos se consignan a {destino}.</p>
+        )}
       </div>
     </div>
   );
