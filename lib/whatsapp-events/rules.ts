@@ -11,7 +11,9 @@ export type AvisoTipo =
   | 'parte_estado'
   | 'domicilio_en_camino'
   | 'codigo_recogida'
-  | 'domicilio_recogido';
+  | 'domicilio_recogido'
+  /** Al equipo de cada tienda del pedido, cuando se aprueba el pago. Sale del evento `pedido_confirmado`. */
+  | 'pedido_nuevo_tienda';
 
 /** A quién va el aviso, en el lenguaje de Meteor. */
 export type RolDestinatario = 'comprador' | 'tendero' | 'logistica' | 'patinador';
@@ -38,6 +40,18 @@ export function pickupHandlerRole(
   if (fulfillment !== 'consolidated') return 'tendero';
   if (receiverOf(cfg) === 'logistics') return 'logistica';
   return carrierOf(cfg) === 'runner' ? 'patinador' : 'tendero';
+}
+
+/** Partes que no se avisan a la tienda: ya no van, o la tienda misma registró la venta. */
+const PARTE_SIN_AVISO = new Set(['cancelled', 'returned']);
+
+/**
+ * Las partes de un pedido recién pagado que se le avisan a su tienda. Una venta
+ * de mostrador no: la registró la misma tienda. Una parte cancelada o devuelta
+ * cuando Meteor consulta, tampoco.
+ */
+export function partesParaAvisoDeTienda<T extends { status: string; inStore: boolean }>(parts: T[]): T[] {
+  return parts.filter((p) => !p.inStore && !PARTE_SIN_AVISO.has(p.status));
 }
 
 /**

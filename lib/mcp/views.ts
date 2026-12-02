@@ -202,7 +202,13 @@ export function toStoreQueueView(p: StoreQueuePart) {
     notas_del_comprador: p.buyerNotes,
     notas_de_empaque: p.packingNotes,
     valor: p.subtotal,
-    productos: p.products.map((i) => ({ nombre: i.name, cantidad: i.quantity, unidad: i.unit, total: i.total })),
+    productos: p.products.map((i) => ({
+      nombre: i.name,
+      cantidad: i.quantity,
+      unidad: i.unit,
+      precio_unitario: i.unitPrice,
+      total: i.total,
+    })),
     domicilio: p.delivery
       ? { estado: p.delivery.statusLabel, conductor: p.delivery.driverName, placa: p.delivery.vehiclePlates }
       : null,

@@ -1,11 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getBuyerOrder, type BuyerOrderDetail } from '@/lib/orders/buyer-orders';
-import { toAviso, toPickupCodeAviso, type Aviso, type BookingCodes } from './build-payload';
-import { pickupRecipients } from './recipients';
+import { loadStoreParts } from '@/lib/orders/store-queue';
+import { toAviso, toPickupCodeAviso, toStoreNewOrderAviso, type Aviso, type BookingCodes } from './build-payload';
+import { pickupRecipients, type PickupRecipient } from './recipients';
 import {
   feedWindow,
   isNotifiable,
   nextCursor,
+  partesParaAvisoDeTienda,
   pickupHandlerRole,
   PICKUP_AVISOS,
   skipReason,
@@ -52,7 +54,9 @@ async function readBookings(service: SupabaseClient<any>, events: EventRow[]): P
  * por encima: no tiene sentido volver a leerlo.
  *
  * El código de recogida sale como un aviso por cada persona que entrega el
- * paquete (`pickupHandlerRole`); el resto, uno al comprador.
+ * paquete (`pickupHandlerRole`). El pago aprobado (`pedido_confirmado`) sale al
+ * comprador y, además, a cada persona del equipo de cada tienda del pedido
+ * (`pedido_nuevo_tienda`). El resto, uno al comprador.
  */
 export async function readFeed(
   service: SupabaseClient<any>,
@@ -108,6 +112,15 @@ export async function readFeed(
 
   const bookings = await readBookings(service, events);
 
+  // El pedido nuevo para las tiendas: las partes de los pedidos recién pagados y su equipo.
+  const confirmedOrderIds = [...new Set(events.filter((e) => e.event_type === 'pedido_confirmado').map((e) => e.order_id))];
+  const storeParts = partesParaAvisoDeTienda(await loadStoreParts(service, confirmedOrderIds));
+  const teams = new Map<string, Promise<PickupRecipient[]>>();
+  const teamOf = (orderId: string, storeId: string) => {
+    if (!teams.has(storeId)) teams.set(storeId, pickupRecipients(service, 'tendero', orderId, [storeId]));
+    return teams.get(storeId)!;
+  };
+
   // Un pedido con varios avisos en la misma página se lee una sola vez.
   const details = new Map<string, Promise<BuyerOrderDetail | null>>();
   const avisos: Aviso[] = [];
@@ -144,6 +157,14 @@ export async function readFeed(
         if (!skipReason(r)) avisos.push(toPickupCodeAviso(ev, r, ctx));
       }
       continue;
+    }
+
+    if (ev.event_type === 'pedido_confirmado') {
+      for (const parte of storeParts.filter((p) => p.orderId === order.id)) {
+        for (const r of await teamOf(order.id, parte.storeId)) {
+          if (!skipReason(r)) avisos.push(toStoreNewOrderAviso(ev, r, parte));
+        }
+      }
     }
 
     const recipient = buyerById.get(order.buyer_id) ?? null;
