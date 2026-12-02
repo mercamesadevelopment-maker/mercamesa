@@ -121,8 +121,9 @@ export function toStoreNewOrderAviso(
       barrio: parte.neighborhood,
       refrigerado: parte.refrigerated,
       varias_tiendas: parte.multiStore,
-      notas_del_comprador: parte.buyerNotes,
-      notas_de_empaque: parte.packingNotes,
+      // Sin notas es `null`, no texto vacío: así lo lee la plantilla.
+      notas_del_comprador: parte.buyerNotes?.trim() || null,
+      notas_de_empaque: parte.packingNotes?.trim() || null,
       productos: parte.products.map((i) => ({
         nombre: i.name,
         cantidad: i.quantity,

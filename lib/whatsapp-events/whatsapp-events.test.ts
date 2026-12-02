@@ -235,6 +235,12 @@ describe('pedido nuevo para la tienda', () => {
     expect(toStoreNewOrderAviso(ev, { ...diana, id: 'u10' }, { ...parte, storeName: 'x' }).id).not.toBe(aviso.id);
   });
 
+  it('sin notas manda null, no texto vacío', () => {
+    const aviso = toStoreNewOrderAviso(ev, diana, { ...parte, buyerNotes: '', packingNotes: '  ', storeName: 'x' });
+    expect(aviso.parte.notas_del_comprador).toBeNull();
+    expect(aviso.parte.notas_de_empaque).toBeNull();
+  });
+
   it('no se avisan las partes canceladas o devueltas ni las ventas de mostrador', () => {
     const p = (status: string, inStore = false) => ({ status, inStore });
     expect(partesParaAvisoDeTienda([p('confirmed'), p('paid'), p('cancelled'), p('returned'), p('confirmed', true)])).toEqual([
