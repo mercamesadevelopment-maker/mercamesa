@@ -1,4 +1,5 @@
 import type { BuyerOrderDetail } from '@/lib/orders/buyer-orders';
+import type { StoreQueuePart } from '@/lib/orders/store-queue';
 import { ORDER_STATUS_LABELS } from '@/lib/orders/status-labels';
 import { toOrderDetailView } from '@/lib/mcp/views';
 import { avisoId, lineaFor, type EventRow, type Recipient } from './rules';
@@ -95,4 +96,47 @@ export function toPickupCodeAviso(ev: EventRow, recipient: PickupRecipient, ctx:
   };
 }
 
-export type Aviso = ReturnType<typeof toAviso> | ReturnType<typeof toPickupCodeAviso>;
+/**
+ * El pedido nuevo, para cada persona del equipo de la tienda, cuando se aprueba
+ * el pago. Lo que necesita para empacar: los productos de su tienda con precio,
+ * el total de su parte, las notas, si es refrigerado y el barrio. Del comprador
+ * nada más: ni nombre, ni contacto, ni dirección. Sin códigos.
+ */
+export function toStoreNewOrderAviso(
+  ev: EventRow,
+  recipient: PickupRecipient,
+  parte: StoreQueuePart & { storeName: string }
+) {
+  return {
+    id: avisoId(ev.id, recipient.id),
+    seq: Number(ev.seq),
+    tipo: 'pedido_nuevo_tienda' as const,
+    linea: lineaFor('tendero'),
+    ocurrio_en: ev.created_at,
+    destinatario: { telefono: recipient.phone, nombre: recipient.full_name ?? '', rol: 'tendero' as const },
+    pedido: { codigo: parte.orderCode },
+    parte: {
+      codigo: parte.code,
+      tienda: parte.storeName,
+      barrio: parte.neighborhood,
+      refrigerado: parte.refrigerated,
+      varias_tiendas: parte.multiStore,
+      // Sin notas es `null`, no texto vacío: así lo lee la plantilla.
+      notas_del_comprador: parte.buyerNotes?.trim() || null,
+      notas_de_empaque: parte.packingNotes?.trim() || null,
+      productos: parte.products.map((i) => ({
+        nombre: i.name,
+        cantidad: i.quantity,
+        unidad: i.unit,
+        precio_unitario: i.unitPrice,
+        total: i.total,
+      })),
+      total: parte.subtotal,
+    },
+  };
+}
+
+export type Aviso =
+  | ReturnType<typeof toAviso>
+  | ReturnType<typeof toPickupCodeAviso>
+  | ReturnType<typeof toStoreNewOrderAviso>;

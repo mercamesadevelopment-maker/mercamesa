@@ -488,6 +488,10 @@ está en `development`; producción, lo que está en `main`.
     - el de recogida (`codigo_recogida`) a quien entrega el paquete: la tienda o, en la bahía, logística o
       el patinador (`pickupHandlerRole`);
     - el de entrega (`domicilio_recogido`) al comprador.
+  - el pago aprobado (`pedido_confirmado`) sale también como `pedido_nuevo_tienda`, una vez por persona del
+    equipo de cada tienda del pedido (`toStoreNewOrderAviso`): su parte armada con `loadStoreParts`
+    (`lib/orders/store-queue.ts`, la misma de `pedidos_del_tendero`), con el barrio y sin datos del comprador.
+    No sale para una venta de mostrador ni para una parte cancelada o devuelta (`partesParaAvisoDeTienda`).
   - Las herramientas del MCP nunca dan códigos.
 
 ## Marca

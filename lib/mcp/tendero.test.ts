@@ -62,15 +62,28 @@ describe('pedidos_del_tendero', () => {
   it('del comprador solo el primer nombre y el barrio; nada de dirección, teléfono ni códigos', () => {
     const [p] = toStoreQueue(
       [parte({})],
-      [{ order_id: 'o1', catalog_name: 'Chorizo', unit_name: 'lb', quantity: 2, total_price: 20000 }],
+      [{ order_id: 'o1', catalog_name: 'Chorizo', unit_name: 'lb', quantity: 2, unit_price: 10000, total_price: 20000 }],
       [{ store_order_id: 'p1', status_cd: 2, driver_name: 'Juan', driver_phone: '3110000000', pickup_validation_code: '9876', validation_code: '1234' } as any]
     );
     const vista = JSON.stringify(toStoreQueueView(p));
+    expect(toStoreQueueView(p).productos).toEqual([
+      { nombre: 'Chorizo', cantidad: 2, unidad: 'lb', precio_unitario: 10000, total: 20000 },
+    ]);
     expect(p.buyerFirstName).toBe('María');
     expect(p.neighborhood).toBe('Laureles');
     for (const prohibido of ['Calle 1', '3001234567', '3110000000', '9876', '1234', 'Ríos']) {
       expect(vista).not.toContain(prohibido);
     }
+  });
+
+  it('con partes de varias tiendas del mismo pedido, cada una lleva solo sus productos', () => {
+    const items = [
+      { order_id: 'o1', catalog_name: 'Chorizo', unit_name: 'lb', quantity: 2, unit_price: 10000, total_price: 20000, store_products: { store_id: 'a' } },
+      { order_id: 'o1', catalog_name: 'Queso', unit_name: 'und', quantity: 1, unit_price: 8000, total_price: 8000, store_products: { store_id: 'b' } },
+    ];
+    const cola = toStoreQueue([parte({ id: 'pa', code: 'A', store_id: 'a' }), parte({ id: 'pb', code: 'B', store_id: 'b' })], items, []);
+    expect(cola.find((p) => p.code === 'A')!.products.map((i) => i.name)).toEqual(['Chorizo']);
+    expect(cola.find((p) => p.code === 'B')!.products.map((i) => i.name)).toEqual(['Queso']);
   });
 
   it('marca la venta de mostrador', () => {

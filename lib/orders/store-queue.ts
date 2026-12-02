@@ -32,6 +32,8 @@ const URGENCIA: Record<string, number> = {
 export interface StoreQueueRow {
   id: string;
   order_id: string;
+  /** Para separar los productos cuando se leen partes de varias tiendas a la vez (`loadStoreParts`). */
+  store_id?: string;
   code: string;
   status: string;
   created_at: string;
@@ -53,7 +55,10 @@ export interface StoreQueueItem {
   catalog_name: string;
   unit_name: string | null;
   quantity: number;
+  unit_price: number;
   total_price: number;
+  /** La tienda del producto; sin ella, todos los productos del pedido son de la parte. */
+  store_products?: { store_id: string } | null;
 }
 
 export interface StoreQueuePart {
@@ -73,7 +78,7 @@ export interface StoreQueuePart {
   buyerNotes: string | null;
   packingNotes: string | null;
   subtotal: number;
-  products: { name: string; quantity: number; unit: string | null; total: number }[];
+  products: { name: string; quantity: number; unit: string | null; unitPrice: number; total: number }[];
   delivery: { statusLabel: string; driverName: string | null; vehiclePlates: string | null } | null;
 }
 
@@ -110,8 +115,14 @@ export function toStoreQueue(
         packingNotes: p.packing_notes,
         subtotal: Number(p.subtotal),
         products: items
-          .filter((i) => i.order_id === p.order_id)
-          .map((i) => ({ name: i.catalog_name, quantity: Number(i.quantity), unit: i.unit_name, total: Number(i.total_price) })),
+          .filter((i) => i.order_id === p.order_id && (!p.store_id || !i.store_products || i.store_products.store_id === p.store_id))
+          .map((i) => ({
+            name: i.catalog_name,
+            quantity: Number(i.quantity),
+            unit: i.unit_name,
+            unitPrice: Number(i.unit_price),
+            total: Number(i.total_price),
+          })),
         // Sin el teléfono del conductor, como en el chat del comprador.
         delivery: vista
           ? { statusLabel: vista.statusLabel, driverName: vista.driver?.name ?? null, vehiclePlates: vista.driver?.plates ?? null }
@@ -122,6 +133,58 @@ export function toStoreQueue(
 
 export const STORE_QUEUE_MAX = 30;
 
+const PART_COLUMNS = `id, order_id, store_id, code, status, created_at, subtotal, notes, packing_notes, has_refrigerated,
+       orders!inner ( code, fulfillment, client_id, payment_status, delivery_address_snapshot, profiles ( full_name ) )`;
+
+/** Los productos y el domicilio de las partes leídas, y la parte armada. */
+async function completeParts(
+  service: SupabaseClient<any>,
+  partes: StoreQueueRow[],
+  storeIds: string[]
+): Promise<StoreQueuePart[]> {
+  if (partes.length === 0) return [];
+  const orderIds = Array.from(new Set(partes.map((p) => p.order_id)));
+  const partIds = partes.map((p) => p.id);
+  const [items, bookings] = await Promise.all([
+    service
+      .from('order_items')
+      .select('order_id, catalog_name, unit_name, quantity, unit_price, total_price, store_products!inner ( store_id )')
+      .in('order_id', orderIds)
+      .in('store_products.store_id', storeIds),
+    service
+      .from('pibox_bookings')
+      .select('booking_id, order_id, store_order_id, status_cd, package_status_cd, driver_name, vehicle_plates, is_active, updated_at')
+      .eq('is_active', true)
+      .or(`store_order_id.in.(${partIds.join(',')}),order_id.in.(${orderIds.join(',')})`),
+  ]);
+  if (items.error) throw new Error(`No se pudieron leer los productos: ${items.error.message}`);
+  if (bookings.error) throw new Error(`No se pudo leer el domicilio: ${bookings.error.message}`);
+  return toStoreQueue(partes, (items.data ?? []) as unknown as StoreQueueItem[], (bookings.data ?? []) as Partial<PiboxBookingRow>[]);
+}
+
+/**
+ * Todas las partes de unos pedidos, de cualquier tienda, armadas igual que en la cola del tendero.
+ * Las usa el aviso de pedido nuevo (`lib/whatsapp-events/feed.ts`). Trae el
+ * `store_id` y el nombre de la tienda de cada una.
+ */
+export async function loadStoreParts(
+  service: SupabaseClient<any>,
+  orderIds: string[]
+): Promise<(StoreQueuePart & { storeOrderId: string; storeId: string; storeName: string; orderId: string })[]> {
+  if (orderIds.length === 0) return [];
+  const { data, error } = await service
+    .from('store_orders')
+    .select(`${PART_COLUMNS}, stores ( name )`)
+    .in('order_id', orderIds);
+  if (error) throw new Error(`No se pudieron leer las partes: ${error.message}`);
+  const filas = (data ?? []) as unknown as (StoreQueueRow & { store_id: string; stores: { name: string } | null })[];
+  const armadas = await completeParts(service, filas, Array.from(new Set(filas.map((f) => f.store_id))));
+  return armadas.map((parte) => {
+    const fila = filas.find((f) => f.code === parte.code)!;
+    return { ...parte, storeOrderId: fila.id, storeId: fila.store_id, storeName: fila.stores?.name ?? '', orderId: fila.order_id };
+  });
+}
+
 /** Las partes de la tienda: las abiertas o, con `includeClosed`, también las de los últimos días. */
 export async function loadStoreQueue(
   service: SupabaseClient<any>,
@@ -131,10 +194,7 @@ export async function loadStoreQueue(
   const limite = Math.min(opts.limit ?? STORE_QUEUE_MAX, STORE_QUEUE_MAX);
   let query = service
     .from('store_orders')
-    .select(
-      `id, order_id, code, status, created_at, subtotal, notes, packing_notes, has_refrigerated,
-       orders!inner ( code, fulfillment, client_id, payment_status, delivery_address_snapshot, profiles ( full_name ) )`
-    )
+    .select(PART_COLUMNS)
     .eq('store_id', storeId)
     .eq('orders.payment_status', 'approved')
     .order('created_at', { ascending: false })
@@ -145,27 +205,8 @@ export async function loadStoreQueue(
 
   const filas = (data ?? []) as unknown as StoreQueueRow[];
   const partes = filas.slice(0, limite);
-  if (partes.length === 0) return { parts: [], truncated: false };
-
-  const orderIds = Array.from(new Set(partes.map((p) => p.order_id)));
-  const partIds = partes.map((p) => p.id);
-  const [items, bookings] = await Promise.all([
-    service
-      .from('order_items')
-      .select('order_id, catalog_name, unit_name, quantity, total_price, store_products!inner ( store_id )')
-      .in('order_id', orderIds)
-      .eq('store_products.store_id', storeId),
-    service
-      .from('pibox_bookings')
-      .select('booking_id, order_id, store_order_id, status_cd, package_status_cd, driver_name, vehicle_plates, is_active, updated_at')
-      .eq('is_active', true)
-      .or(`store_order_id.in.(${partIds.join(',')}),order_id.in.(${orderIds.join(',')})`),
-  ]);
-  if (items.error) throw new Error(`No se pudieron leer los productos: ${items.error.message}`);
-  if (bookings.error) throw new Error(`No se pudo leer el domicilio: ${bookings.error.message}`);
-
   return {
-    parts: toStoreQueue(partes, (items.data ?? []) as unknown as StoreQueueItem[], (bookings.data ?? []) as Partial<PiboxBookingRow>[]),
+    parts: await completeParts(service, partes, [storeId]),
     truncated: filas.length > limite,
   };
 }
