@@ -5,7 +5,7 @@ import { Store as StoreIcon, Star, Phone, MapPin, Heart, Clock } from 'lucide-re
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
-import type { BusinessHours } from '@/components/ui/business-hours/business-hours-editor';
+import type { BusinessHours, HolidayHours } from '@/components/ui/business-hours/business-hours-editor';
 import { WeeklyHoursSummary } from '@/components/ui/business-hours/weekly-hours-summary';
 import { openStatus } from '@/components/ui/business-hours/summarize-hours';
 import { salesTypeLabel } from '@/lib/stores/sales-type';
@@ -24,6 +24,8 @@ export interface StoreHeaderData {
   phone?: string | null;
   local_address?: string | null;
   business_hours?: BusinessHours | null;
+  /** El horario de los festivos de Colombia; null es igual que el día de la semana. */
+  holiday_hours?: HolidayHours;
   marketplaces?: { name?: string | null } | null;
   categories?: { id: string; name: string }[];
 }
@@ -54,7 +56,8 @@ export function StoreHeader({
 }: StoreHeaderProps) {
   const hours =
     Array.isArray(store.business_hours) && store.business_hours.length === 7 ? store.business_hours : null;
-  const status = store.is_active === false ? null : hours ? openStatus(hours) : null;
+  const holidayHours = store.holiday_hours ?? null;
+  const status = store.is_active === false ? null : hours ? openStatus(hours, new Date(), holidayHours) : null;
   // A quién le vende la tienda. Es un dato distinto de sus categorías: antes las
   // dos salían como la misma insignia dorada y «Minorista» nunca se mostraba.
   const salesType = salesTypeLabel(store);
@@ -139,7 +142,7 @@ export function StoreHeader({
           {hours && (
             <div className="mt-4 flex items-start justify-center md:justify-start gap-2">
               <Clock className="w-4 h-4 mt-0.5 text-mm-txw shrink-0" />
-              <WeeklyHoursSummary hours={hours} className="text-left" />
+              <WeeklyHoursSummary hours={hours} holidayHours={holidayHours} className="text-left" />
             </div>
           )}
         </div>

@@ -45,6 +45,19 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '2.9.0',
+    fecha: '2026-12-03',
+    resumen: 'Las tiendas tienen horario de festivos, y si están abiertas se calcula con él.',
+    cambios: [
+      {
+        tipo: 'cambio',
+        donde: 'consultar_cobertura',
+        detalle:
+          'En un festivo de Colombia, `abierta` y el texto del horario de cada tienda salen de su horario de festivos (cerrada o un horario especial), si lo tiene. El texto lo dice: «Cerrada por festivo · abre mañana a las 08:00», «Abierta · horario de festivo, cierra a las 14:00» o «abre mañana (festivo) a las 09:00». Una tienda sin horario de festivos sigue igual que antes. No cambia ningún campo.',
+      },
+    ],
+  },
+  {
     version: '2.8.0',
     fecha: '2026-12-02',
     resumen: 'La tienda se entera sola de un pedido nuevo: un aviso por persona de su equipo cuando se aprueba el pago.',

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DeliveryQuoteUnavailableError, quoteDeliveryFee } from '@/lib/pricing/delivery-quote';
 import { loadOrderMinPrice } from '@/lib/pricing/settings';
-import { openStatus, type BusinessHours } from '@/lib/stores/business-hours';
+import { openStatus, type BusinessHours, type HolidayHours } from '@/lib/stores/business-hours';
 
 /**
  * Qué le puede llegar al comprador a una de sus direcciones, para el chat de
@@ -21,6 +21,8 @@ export interface CoverageStoreRow {
   name: string;
   pickup_group: string | null;
   business_hours: BusinessHours | null;
+  /** El horario de festivos; sin él, un festivo es un día cualquiera. */
+  holiday_hours?: HolidayHours;
   marketplaces: { name: string; is_active: boolean } | null;
 }
 
@@ -40,7 +42,7 @@ export function pickupPoints(rows: CoverageStoreRow[], now: Date = new Date()): 
   const puntos = new Map<string, PickupPoint>();
   for (const r of rows) {
     if (!r.pickup_group || !r.marketplaces?.is_active) continue;
-    const estado = r.business_hours?.length ? openStatus(r.business_hours, now) : null;
+    const estado = r.business_hours?.length ? openStatus(r.business_hours, now, r.holiday_hours ?? null) : null;
     const tienda = {
       name: r.name,
       open: estado?.isOpen ?? false,
@@ -93,7 +95,7 @@ export async function loadCoverage(
   const [{ data: stores, error: storesError }, minimo] = await Promise.all([
     service
       .from('stores')
-      .select('id, name, pickup_group, business_hours, marketplaces ( name, is_active )')
+      .select('id, name, pickup_group, business_hours, holiday_hours, marketplaces ( name, is_active )')
       .eq('is_active', true),
     loadOrderMinPrice(service),
   ]);

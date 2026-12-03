@@ -8,6 +8,7 @@ import {
   WeeklyHoursEditor,
   createDefaultBusinessHours,
   type BusinessHours,
+  type HolidayHours,
 } from '@/components/ui/business-hours/business-hours-editor';
 import { uploadImageDirect } from '@/lib/supabase/client-upload';
 import { StoreContactFields } from '@/features/stores/components/StoreContactFields';
@@ -57,6 +58,8 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
     address: '', city: '', department: '', latitude: '', longitude: '',
   });
   const [businessHours, setBusinessHours] = useState<BusinessHours>(createDefaultBusinessHours());
+  // null: los festivos atiende como el día de la semana.
+  const [holidayHours, setHolidayHours] = useState<HolidayHours>(null);
   // NIT o cédula de la tienda; el tendero también la edita desde su perfil.
   const [identification, setIdentification] = useState<StoreIdentificationValues>(EMPTY_STORE_IDENTIFICATION);
   const [identificationError, setIdentificationError] = useState<string | null>(null);
@@ -110,6 +113,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
           ? initialHours
           : createDefaultBusinessHours()
       );
+      setHolidayHours(((initialData as any).holiday_hours as HolidayHours) ?? null);
       setPickup({
         address: (initialData as any).address || '',
         city: (initialData as any).city || '',
@@ -130,6 +134,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
       setCategoryIds([]);
       setSalesType({ is_wholesale: false, is_retail: true });
       setBusinessHours(createDefaultBusinessHours());
+      setHolidayHours(null);
       setPickup({ address: '', city: '', department: '', latitude: '', longitude: '' });
       setIdentification(EMPTY_STORE_IDENTIFICATION);
       setLogoPreview(null);
@@ -219,6 +224,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
       const payload: Record<string, unknown> = {
         ...formData,
         business_hours: businessHours,
+        holiday_hours: holidayHours,
         category_ids: categoryIds,
         ...salesType,
         ...pickup,
@@ -369,7 +375,12 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
         </div>
 
         {/* Horario de atención */}
-        <WeeklyHoursEditor value={businessHours} onChange={setBusinessHours} />
+        <WeeklyHoursEditor
+          value={businessHours}
+          onChange={setBusinessHours}
+          holiday={holidayHours}
+          onHolidayChange={setHolidayHours}
+        />
 
         {/* Dónde recoge el mensajero: la bahía de la plaza o la dirección propia. */}
         <StorePickupFields

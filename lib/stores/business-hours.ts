@@ -4,6 +4,8 @@
  * `components/ui/business-hours` y el MCP (`consultar_cobertura`).
  */
 
+import { isColombianHoliday } from './colombian-holidays';
+
 export interface BusinessHourEntry {
   day: number; // ISO weekday: 1 = Lunes ... 7 = Domingo
   is_closed: boolean;
@@ -12,6 +14,47 @@ export interface BusinessHourEntry {
 }
 
 export type BusinessHours = BusinessHourEntry[];
+
+/**
+ * El horario de los festivos de Colombia (`stores.holiday_hours`): uno para todos.
+ * `null` es «igual que el día de la semana».
+ */
+export type HolidayHours = Omit<BusinessHourEntry, 'day'> | null;
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function isValidSchedule(entry: unknown): boolean {
+  if (typeof entry !== 'object' || entry === null) return false;
+  const e = entry as Record<string, unknown>;
+  if (typeof e.is_closed !== 'boolean') return false;
+  if (e.is_closed) return e.open_time == null && e.close_time == null;
+  return (
+    typeof e.open_time === 'string' && TIME_RE.test(e.open_time) &&
+    typeof e.close_time === 'string' && TIME_RE.test(e.close_time)
+  );
+}
+
+/** Siete días, uno por día ISO, cerrados sin horas o abiertos con las dos. */
+export function isValidBusinessHours(value: unknown): value is BusinessHours {
+  if (!Array.isArray(value) || value.length !== 7) return false;
+  const seen = new Set<number>();
+  return value.every((entry) => {
+    const day = (entry as { day?: unknown })?.day;
+    if (typeof day !== 'number' || day < 1 || day > 7 || seen.has(day)) return false;
+    seen.add(day);
+    return isValidSchedule(entry);
+  });
+}
+
+/** `null` (igual que el día de la semana), cerrado, o un horario con las dos horas. */
+export function isValidHolidayHours(value: unknown): value is HolidayHours {
+  return value === null || isValidSchedule(value);
+}
+
+/** «Cerrado» o «09:00 – 14:00», para el resumen. */
+export function holidayHoursLabel(h: NonNullable<HolidayHours>): string {
+  return h.is_closed ? 'Cerrado' : `${hhmm(h.open_time)} – ${hhmm(h.close_time)}`;
+}
 
 export const DAY_LABELS: Record<number, string> = {
   1: 'Lunes',
@@ -86,17 +129,31 @@ function minutes(time: string | null): number {
 
 const WEEKDAYS: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
 
-/** Día ISO y minutos del día en Colombia, sin depender de la zona del navegador. */
-function nowInBogota(now: Date): { day: number; minute: number } {
+/** Fecha, día ISO y minutos del día en Colombia, sin depender de la zona del navegador. */
+function nowInBogota(now: Date): { date: string; day: number; minute: number } {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return { day: WEEKDAYS[get('weekday')] ?? 1, minute: Number(get('hour')) * 60 + Number(get('minute')) };
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    day: WEEKDAYS[get('weekday')] ?? 1,
+    minute: Number(get('hour')) * 60 + Number(get('minute')),
+  };
+}
+
+/** `YYYY-MM-DD` más `n` días. */
+function plusDays(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }
 
 /**
@@ -105,32 +162,48 @@ function nowInBogota(now: Date): { day: number; minute: number } {
  * La insignia «Abierta» salía de `stores.is_active`, que dice si la tienda está
  * habilitada en la plataforma, no si atiende: marcaba «Abierta» un domingo a
  * medianoche.
+ *
+ * Con `holidayHours`, un festivo de Colombia usa ese horario en vez del de su día
+ * de la semana. Sin él (o con `null`), los festivos son un día cualquiera.
  */
-export function openStatus(hours: BusinessHours, now: Date = new Date()): OpenStatus {
+export function openStatus(hours: BusinessHours, now: Date = new Date(), holidayHours: HolidayHours = null): OpenStatus {
   const byDay = new Map(hours.map((h) => [h.day, h]));
-  const { day, minute } = nowInBogota(now);
+  const { date, day, minute } = nowInBogota(now);
 
-  const today = byDay.get(day);
+  /** El horario que rige `offset` días después de hoy, y si es por festivo. */
+  const scheduleFor = (offset: number) => {
+    const weekday = ((day - 1 + offset) % 7) + 1;
+    if (holidayHours && isColombianHoliday(plusDays(date, offset))) {
+      return { entry: { ...holidayHours, day: weekday }, holiday: true };
+    }
+    return { entry: byDay.get(weekday), holiday: false };
+  };
+
+  const { entry: today, holiday: todayIsHoliday } = scheduleFor(0);
   if (today && !today.is_closed) {
     const open = minutes(today.open_time);
     // Un cierre igual o anterior a la apertura se lee como «hasta medianoche».
     const close = minutes(today.close_time) > open ? minutes(today.close_time) : 24 * 60;
 
     if (minute >= open && minute < close) {
-      return { isOpen: true, label: `Abierta · cierra a las ${hhmm(today.close_time)}` };
+      const festivo = todayIsHoliday ? 'horario de festivo, ' : '';
+      return { isOpen: true, label: `Abierta · ${festivo}cierra a las ${hhmm(today.close_time)}` };
     }
     if (minute < open) {
-      return { isOpen: false, label: `Cerrada · abre hoy a las ${hhmm(today.open_time)}` };
+      const festivo = todayIsHoliday ? ' (festivo)' : '';
+      return { isOpen: false, label: `Cerrada · abre hoy${festivo} a las ${hhmm(today.open_time)}` };
     }
   }
 
+  const cerrada = todayIsHoliday && today?.is_closed ? 'Cerrada por festivo' : 'Cerrada';
   for (let offset = 1; offset <= 7; offset++) {
-    const next = byDay.get(((day - 1 + offset) % 7) + 1);
+    const { entry: next, holiday } = scheduleFor(offset);
     if (next && !next.is_closed) {
       const when = offset === 1 ? 'mañana' : `el ${DAY_LABELS[next.day].toLowerCase()}`;
-      return { isOpen: false, label: `Cerrada · abre ${when} a las ${hhmm(next.open_time)}` };
+      const festivo = holiday ? ' (festivo)' : '';
+      return { isOpen: false, label: `${cerrada} · abre ${when}${festivo} a las ${hhmm(next.open_time)}` };
     }
   }
 
-  return { isOpen: false, label: 'Cerrada' };
+  return { isOpen: false, label: cerrada };
 }

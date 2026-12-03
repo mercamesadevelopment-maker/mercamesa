@@ -4,6 +4,7 @@ import { toE164 } from '@/lib/phone/phone';
 import { parseCategoryIds, setStoreCategories, CategoryLinksError } from './category-links';
 import { validateStoreFields } from './validate-store';
 import { parsePickupAddress } from './pickup-address';
+import { isValidHolidayHours } from './business-hours';
 import { processStoreImage } from './store-images';
 import { resolveStoreIdentification } from './store-identification';
 import { storeError, type StoreResult } from './store-result';
@@ -126,6 +127,10 @@ export function buildStoreUpdate(
   }
 
   if (body.business_hours !== undefined) updateData.business_hours = body.business_hours || null;
+  if (body.holiday_hours !== undefined) {
+    if (!isValidHolidayHours(body.holiday_hours)) return { error: 'El horario de festivos no es válido.' };
+    updateData.holiday_hours = body.holiday_hours;
+  }
 
   return { updateData: updateData as Partial<StoreUpdate>, categoryIds };
 }
