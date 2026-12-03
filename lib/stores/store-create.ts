@@ -9,6 +9,7 @@ import { isValidHolidayHours } from './business-hours';
 import { processStoreImage } from './store-images';
 import { resolveStoreIdentification } from './store-identification';
 import { storeError, type StoreResult } from './store-result';
+import { ownDeliveryFieldsFrom } from '@/lib/delivery/own-delivery';
 
 type StoreInsert = Database['public']['Tables']['stores']['Insert'];
 
@@ -59,6 +60,10 @@ export function buildStoreInsert(
   const holidayHours = body.holiday_hours ?? null;
   if (!isValidHolidayHours(holidayHours)) return { error: 'El horario de festivos no es válido.' };
 
+  // Domiciliario propio: sin la sección, entrega Pibox (los valores por defecto de la tabla).
+  const domicilio = ownDeliveryFieldsFrom(body);
+  if (domicilio && 'error' in domicilio) return { error: domicilio.error };
+
   return {
     categoryIds,
     insert: {
@@ -85,6 +90,7 @@ export function buildStoreInsert(
       business_hours: body.business_hours || null,
       holiday_hours: holidayHours,
       ...recogida.fields,
+      ...(domicilio && 'value' in domicilio ? domicilio.value : {}),
     },
   };
 }

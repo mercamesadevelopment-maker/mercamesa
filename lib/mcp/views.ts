@@ -86,17 +86,27 @@ export function toOrderSummaryView(o: OrderSummary) {
 }
 
 export function toOrderDetailView(o: OrderDetail) {
+  const conceptos = buyerInvoiceConcepts(o.subtotal, o.total, o.storeDelivery ?? null);
   return {
     ...toOrderSummaryView(o),
     // Los dos conceptos de la factura: lo del tendero y todo lo de MercaMesa
     // (domicilio, gastos administrativos y operativos). Nunca «servicio».
     valores: {
-      productos_de_terceros: buyerInvoiceConcepts(o.subtotal, o.total).thirdPartyProducts,
-      domicilio: buyerInvoiceConcepts(o.subtotal, o.total).delivery,
+      productos_de_terceros: conceptos.thirdPartyProducts,
+      domicilio: conceptos.delivery,
+      // Con domiciliario propio del comercio: su domicilio va aparte y, si se
+      // cobra por fuera, el comprador se lo paga al recibir.
+      ...(conceptos.storeDelivery
+        ? {
+            domicilio_del_comercio: conceptos.storeDelivery.fee,
+            domicilio_se_paga: conceptos.storeDelivery.collection === 'mercamesa' ? 'con_el_pedido' : 'al_recibir',
+          }
+        : {}),
       descuento: o.discount,
       saldo_a_favor_usado: o.creditApplied,
       total: o.total,
     },
+    entrega: o.storeDelivery ? 'comercio' : 'pibox',
     direccion: o.deliveryAddress
       ? { municipio: o.deliveryAddress.municipality, barrio: o.deliveryAddress.neighborhood, direccion: o.deliveryAddress.addressLine }
       : null,
@@ -176,6 +186,12 @@ export function toCoverageView(c: Coverage) {
       plaza: p.marketplace,
       sale_de: p.from === 'plaza' ? 'la bahía de la plaza' : 'la dirección propia del comercio',
       domicilio: p.deliveryFee,
+      // Lo entrega el domiciliario propio del comercio (sin Pibox), y si el
+      // domicilio va en el pago o se le paga al comercio al recibir.
+      entrega: p.storeDelivery ? 'comercio' : 'pibox',
+      ...(p.storeDelivery
+        ? { domicilio_se_paga: p.storeDelivery.collection === 'mercamesa' ? 'con_el_pedido' : 'al_recibir' }
+        : {}),
       tiendas: p.stores.map((t) => ({ nombre: t.name, abierta: t.open, horario: t.hoursLabel })),
     })),
     incompleto: c.truncated,

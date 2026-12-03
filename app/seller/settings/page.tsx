@@ -1,19 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { Clock, FileText, Loader2, Star, Store, Info, Landmark } from 'lucide-react';
+import { Bike, Clock, FileText, Loader2, Star, Store, Info, Landmark } from 'lucide-react';
 import { useSellerStore } from '@/app/seller/hooks/use-seller-store';
 import { StoreHoursTab } from './components/store-hours-tab';
 import { StoreProfileTab } from './components/store-profile-tab';
 import { StoreReputationTab } from './components/store-reputation-tab';
 import { BankAccountTab } from './components/bank-account-tab';
 import { StoreDocumentsTab } from './components/store-documents-tab';
+import { StoreDeliveryTab } from './components/store-delivery-tab';
 
-type TabKey = 'profile' | 'hours' | 'reputation' | 'bank' | 'documents';
+type TabKey = 'profile' | 'hours' | 'delivery' | 'reputation' | 'bank' | 'documents';
 
 const TABS: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: 'profile', label: 'Datos del comercio', icon: Store },
   { key: 'hours', label: 'Horario', icon: Clock },
+  { key: 'delivery', label: 'Domicilios', icon: Bike },
   { key: 'reputation', label: 'Calificaciones', icon: Star },
   { key: 'bank', label: 'Datos bancarios', icon: Landmark },
   // El tendero solo veía su documentación desde /seller/onboarding, y solo
@@ -104,6 +106,7 @@ export default function SellerSettingsPage() {
       <div className="bg-white p-6 rounded-3xl border border-mm-crd shadow-sm">
         {activeTab === 'profile' && <StoreProfileTab storeId={storeId} />}
         {activeTab === 'hours' && <StoreHoursTab storeId={storeId} />}
+        {activeTab === 'delivery' && <StoreDeliveryTab storeId={storeId} />}
         {activeTab === 'reputation' && <StoreReputationTab storeId={storeId} />}
         {activeTab === 'bank' && <BankAccountTab storeId={storeId} />}
         {activeTab === 'documents' && <StoreDocumentsTab storeId={storeId} />}

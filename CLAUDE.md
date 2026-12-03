@@ -398,6 +398,29 @@ Lo editan, con `WeeklyHoursEditor`:
 
 Las plazas usan el mismo editor sin festivos.
 
+## Domiciliario propio del comercio
+
+Un comercio puede entregar con su propio domiciliario (`stores.own_delivery`). En ese caso MercaMesa no pide Pibox y
+el domiciliario no tiene cuenta en la plataforma. Lo configuran el admin (`StoreModal`) y el comerciante (Ajustes →
+Domicilios), con `StoreOwnDeliveryFields` de `features/stores`.
+
+- **Valor:** `own_delivery_fee` es fijo y 0 es gratis.
+- **Quién lo cobra** (`own_delivery_collection`):
+  - `mercamesa`: va en el total y se le dispersa completo en la liquidación. MercaMesa no cobra comisión sobre él.
+  - `outside`: el comprador lo paga al recibir y no entra al total.
+- **Nunca multicomercio:** `pickup_group` pasa a `propio:<id>`.
+- **Cobertura:** solo su ciudad, la suya o la de su plaza (`deliveryCityOf`).
+- **El pedido copia** `delivery_mode = 'store'`, `store_delivery_fee` y `store_delivery_collection`, así que cambiar
+  el comercio no afecta los pedidos en curso. `delivery_fee` queda en 0: es solo el de Pibox.
+- **Reglas:** en `lib/delivery/own-delivery.ts`, con pruebas.
+- **Cotización:** `quoteOrderDelivery` (`lib/pricing/delivery-quote.ts`) la usan la canasta, `createOrder` y la
+  cobertura del MCP.
+- **Estados:** «Preparando» → «En camino» → «Entregado», sin «Listo Recogida» (`checkTransition(..., mode)`).
+  `requestDeliveryForStoreOrder` rechaza estos pedidos.
+- **Factura:** «Domicilio» lleva solo lo de MercaMesa. El domicilio del comercio cobrado con el pedido va como línea
+  de terceros: «Domicilio del comercio», con el código de «Productos de terceros».
+- **Liquidación:** `payoutDeliveryAmount`.
+
 ## Listas de compras
 
 `shopping_lists` y `shopping_list_items`: listas del comprador. Cada renglón es un producto de una tienda

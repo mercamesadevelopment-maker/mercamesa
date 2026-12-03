@@ -12,6 +12,7 @@ import {
 } from '../config';
 import type { BuyerForSiigo } from '../services/customer.service';
 import type { SiigoInvoiceItem, SiigoInvoicePayload } from '../types';
+import { payoutDeliveryAmount } from '@/lib/delivery/own-delivery';
 
 /**
  * Error de datos: la factura no se puede armar porque falta información en la
@@ -40,6 +41,12 @@ export interface OrderInvoiceContext {
   messagesAmount: number;
   /** Comisión de plataforma (15% del neto). En la factura va dentro de «Domicilio». */
   platformCommission: number;
+  /**
+   * El domicilio del comercio con domiciliario propio que el comprador pagó con
+   * el pedido. Es del comercio, no de MercaMesa: va como línea de terceros.
+   * Opcional: 0 si no hay.
+   */
+  storeDeliveryInTotal?: number;
   paymentMethod: string | null;
   /** Lo que el comprador pagó con saldo a favor. El resto entró por la pasarela. */
   creditApplied: number;
@@ -81,6 +88,7 @@ export async function loadOrderInvoiceContext(
     .select(
       `id, code, total, subtotal, delivery_fee, discount, credit_applied,
        service_commission_amount, messages_amount, platform_commission_amount,
+       delivery_mode, store_delivery_fee, store_delivery_collection,
        profiles (
          document_number, full_name, business_name, contact_name, email, phone,
          identification_types ( siigo_id_type ),
@@ -154,6 +162,7 @@ export async function loadOrderInvoiceContext(
     serviceCommission: Number((order as any).service_commission_amount ?? 0),
     messagesAmount: Number((order as any).messages_amount ?? 0),
     platformCommission: Number((order as any).platform_commission_amount ?? 0),
+    storeDeliveryInTotal: payoutDeliveryAmount(order as any),
     deliveryProductCode:
       pricingRow?.siigo_delivery_product_code || SIIGO_DELIVERY_PRODUCT_CODE,
     thirdPartyProductCode:
@@ -175,6 +184,9 @@ export async function loadOrderInvoiceContext(
     items,
   };
 }
+
+/** La descripción de la línea del domicilio del comercio en la factura y en la nota crédito. */
+export const STORE_DELIVERY_INVOICE_LINE = 'Domicilio del comercio';
 
 /** Redondea a 2 decimales evitando el arrastre binario de los flotantes. */
 function money(value: number): number {
@@ -216,6 +228,18 @@ export function buildInvoicePayload(ctx: OrderInvoiceContext): SiigoInvoicePaylo
     // `taxed_price` es el precio unitario: Siigo multiplica por la cantidad.
     taxed_price: money(item.unitPrice),
   }));
+
+  // El domicilio del comercio con domiciliario propio, si se cobró con el
+  // pedido: es plata del comercio, como sus productos, y se le dispersa completo.
+  const domicilioComercio = money(ctx.storeDeliveryInTotal ?? 0);
+  if (domicilioComercio > 0) {
+    items.push({
+      code: ctx.thirdPartyProductCode,
+      description: STORE_DELIVERY_INVOICE_LINE,
+      quantity: 1,
+      taxed_price: domicilioComercio,
+    });
+  }
 
   const productos = items.reduce((sum, item) => sum + (item.taxed_price ?? 0) * item.quantity, 0);
 

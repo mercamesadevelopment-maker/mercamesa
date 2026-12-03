@@ -95,3 +95,26 @@ describe('buildInvoicePayload: productos de terceros y domicilio', () => {
     expect(Math.round(p.payments.reduce((s, x) => s + x.value, 0) * 100) / 100).toBe(c.total);
   });
 });
+
+describe('buildInvoicePayload: domicilio del comercio con domiciliario propio', () => {
+  // Sin Pibox: el domicilio de MercaMesa es 0 y el del comercio ($5.000) va en el total.
+  const propio = (over: Partial<OrderInvoiceContext> = {}) =>
+    ctx({ deliveryFee: 0, storeDeliveryInTotal: 5000, total: 50000 + 1495 + 720 + 7832.25 + 5000, ...over });
+
+  it('va como línea de terceros, y «Domicilio» lleva solo los gastos de MercaMesa', () => {
+    const p = buildInvoicePayload(propio());
+    expect(p.items).toContainEqual({
+      code: 'Productos-de-Terceros',
+      description: 'Domicilio del comercio',
+      quantity: 1,
+      taxed_price: 5000,
+    });
+    expect(p.items.find((i) => i.description === 'Domicilio')?.taxed_price).toBe(1495 + 720 + 7832.25);
+    expect(suma(p.items)).toBe(propio().total);
+  });
+
+  it('cobrado por fuera no aparece en la factura', () => {
+    const p = buildInvoicePayload(ctx({ deliveryFee: 0, total: 50000 + 1495 + 720 + 7832.25 }));
+    expect(p.items.some((i) => i.description === 'Domicilio del comercio')).toBe(false);
+  });
+});

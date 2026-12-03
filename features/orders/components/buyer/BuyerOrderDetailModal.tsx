@@ -6,6 +6,7 @@ import { formatOrderCode } from '@/lib/orders/order-code';
 import { fechaCompleta } from '@/lib/dates/relative-time';
 import { buyerInvoiceConcepts } from '@/lib/pricing/buyer-concepts';
 import { buyerOrderProgress } from '@/lib/orders/buyer-progress';
+import { OWN_DELIVERY_LABEL, PAY_ON_DELIVERY_LABEL, storeDeliveryFeeLabel } from '@/lib/delivery/own-delivery';
 import { formatCOP } from '@/lib/utils/format';
 import { OrderStatusTimeline } from '@/features/orders/components/OrderStatusTimeline';
 import { InvoiceLink } from '@/features/orders/components/InvoiceLink';
@@ -46,7 +47,9 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
   );
 
   // El domicilio de Pibox existe desde «Listo Recogida».
-  const hasDelivery = !!order?.status && DELIVERY_STATUSES.includes(order.status);
+  // Con domiciliario propio del comercio no hay reserva de Pibox que consultar.
+  const ownDelivery = order?.delivery_mode === 'store';
+  const hasDelivery = !ownDelivery && !!order?.status && DELIVERY_STATUSES.includes(order.status);
   const tracking = useDeliveryTracking(
     order?.order_id && order?.store_id ? { orderId: order.order_id, storeId: order.store_id } : null,
     isOpen && hasDelivery
@@ -56,7 +59,7 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
 
   const delivery = tracking.data?.delivery ?? null;
   const payable = isPayable(order.payable_until);
-  const progress = buyerOrderProgress(order.status, delivery, { payable });
+  const progress = buyerOrderProgress(order.status, delivery, { payable, ownDelivery });
 
   const paymentStatusInfo = order.payment_status
     ? { label: PAYMENT_STATUS_LABELS[order.payment_status], ...PAYMENT_STATUS_CONFIG[order.payment_status] }
@@ -68,7 +71,16 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
   // Los dos conceptos de la factura: lo del tendero y todo lo de MercaMesa.
   const creditApplied = Number(order.credit_applied ?? 0);
   const orderTotal = Number(order.order_total ?? 0);
-  const { thirdPartyProducts, delivery: domicilio } = buyerInvoiceConcepts(Number(order.order_subtotal ?? 0), orderTotal);
+  const { thirdPartyProducts, delivery: domicilio, storeDelivery } = buyerInvoiceConcepts(
+    Number(order.order_subtotal ?? 0),
+    orderTotal,
+    ownDelivery
+      ? {
+          fee: Number(order.store_delivery_fee ?? 0),
+          collection: order.store_delivery_collection === 'mercamesa' ? 'mercamesa' : 'outside',
+        }
+      : null
+  );
   // Mientras se pueda pagar, lo que falta es lo que cobra la pasarela.
   const amountShown = payable ? orderTotal - creditApplied : orderTotal;
 
@@ -81,7 +93,8 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
     .join(' · ');
 
   // El código importa desde que el pedido avanza hasta que llega.
-  const conCodigo = progress.step !== null && progress.tone !== 'done';
+  // El código para el domiciliario es de Pibox: el del comercio no lo usa.
+  const conCodigo = !ownDelivery && progress.step !== null && progress.tone !== 'done';
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Tu pedido" maxWidth="max-w-2xl">
@@ -150,7 +163,13 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
 
             <div className="mt-4 space-y-2 border-t border-mm-crd/65 pt-4 text-sm text-mm-txs">
               <Linea label="Productos de terceros" valor={formatCOP(thirdPartyProducts)} />
-              <Linea label="Domicilio" valor={formatCOP(domicilio)} />
+              <Linea label={storeDelivery ? 'Gastos administrativos' : 'Domicilio'} valor={formatCOP(domicilio)} />
+              {storeDelivery && (
+                <Linea
+                  label={storeDelivery.payOnDelivery > 0 ? `${OWN_DELIVERY_LABEL} (${PAY_ON_DELIVERY_LABEL})` : OWN_DELIVERY_LABEL}
+                  valor={storeDeliveryFeeLabel(storeDelivery.fee)}
+                />
+              )}
               {/* Informativo: el IVA ya va dentro del precio de los productos. */}
               <Linea label="IVA (incluido)" valor={formatCOP(Number(order.order_iva_total ?? 0))} />
               {creditApplied > 0 && (

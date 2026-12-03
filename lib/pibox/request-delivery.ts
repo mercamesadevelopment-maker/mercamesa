@@ -25,6 +25,9 @@ export type DeliveryRequest =
   | { kind: 'existing'; booking: Record<string, unknown> }
   | { kind: 'created'; booking: Record<string, unknown> | null };
 
+/** Un pedido que entrega el comercio no lleva mensajero de Pibox. */
+export const OWN_DELIVERY_NO_PIBOX = 'Este pedido lo entrega el domiciliario del comercio: no se pide mensajero de Pibox.';
+
 export async function requestDeliveryForStoreOrder(
   service: SupabaseClient<any>,
   storeOrderId: string,
@@ -32,11 +35,13 @@ export async function requestDeliveryForStoreOrder(
 ): Promise<DeliveryRequest> {
   const { data: parte } = await service
     .from('store_orders')
-    .select('order_id, code, stores ( name ), orders ( fulfillment, runner_required, logistics_required )')
+    .select('order_id, code, stores ( name ), orders ( fulfillment, runner_required, logistics_required, delivery_mode )')
     .eq('id', storeOrderId)
     .maybeSingle();
 
   const pedido = (parte as any)?.orders;
+  // Lo entrega el domiciliario propio del comercio: MercaMesa nunca pide Pibox.
+  if (pedido?.delivery_mode === 'store') throw new PiboxDataError(OWN_DELIVERY_NO_PIBOX);
   if (pedido?.fulfillment === 'consolidated') {
     const cfg = { runnerRequired: Boolean(pedido.runner_required), logisticsRequired: Boolean(pedido.logistics_required) };
     const tienda = (parte as any).stores?.name ?? 'Un comercio';

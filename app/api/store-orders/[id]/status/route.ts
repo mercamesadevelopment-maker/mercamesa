@@ -50,9 +50,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (target === 'at_collection') {
       const evidencia = parseStoreEvidenceInput(body);
       if ('error' in evidencia) return NextResponse.json({ error: evidencia.error }, { status: 400 });
-      const { data: parte } = await service.from('store_orders').select('status').eq('id', id).maybeSingle();
+      const { data: parte } = await service
+        .from('store_orders')
+        .select('status, orders ( delivery_mode )')
+        .eq('id', id)
+        .maybeSingle();
       // Solo si el paso es válido: un paso inválido lo rechaza abajo `changeStoreOrderStatus`, sin guardar fotos.
-      const avanza = parte && checkTransition(parte.status, target).kind === 'advance';
+      // Con domiciliario propio del comercio «Listo Recogida» no existe.
+      const avanza = parte && checkTransition(parte.status, target, (parte as any).orders?.delivery_mode).kind === 'advance';
 
       if (avanza && (await storeOrderNeedsEvidence(service, id))) {
         const { photos } = evidencia.input;

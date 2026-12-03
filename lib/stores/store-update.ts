@@ -8,6 +8,7 @@ import { isValidHolidayHours } from './business-hours';
 import { processStoreImage } from './store-images';
 import { resolveStoreIdentification } from './store-identification';
 import { storeError, type StoreResult } from './store-result';
+import { ownDeliveryFieldsFrom } from '@/lib/delivery/own-delivery';
 
 type StoreUpdate = Database['public']['Tables']['stores']['Update'];
 
@@ -116,6 +117,11 @@ export function buildStoreUpdate(
   SALES_TYPE_FIELDS.forEach((field) => {
     if (body[field] !== undefined) updateData[field] = Boolean(body[field]);
   });
+
+  // Domiciliario propio: lo decide el comercio o el admin. Llegan los tres juntos.
+  const domicilio = ownDeliveryFieldsFrom(body);
+  if (domicilio && 'error' in domicilio) return { error: domicilio.error };
+  if (domicilio && 'value' in domicilio) Object.assign(updateData, domicilio.value);
 
   // Las categorías no son una columna de `stores`, así que no van en
   // `updateData`: se reconcilian aparte, después de guardar la tienda.

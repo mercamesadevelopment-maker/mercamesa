@@ -21,14 +21,15 @@ export async function changeStoreOrderStatus(
 ): Promise<{ changed: boolean }> {
   const { data: parte, error } = await service
     .from('store_orders')
-    .select('status')
+    .select('status, orders ( delivery_mode )')
     .eq('id', input.storeOrderId)
     .maybeSingle();
 
   if (error) throw error;
   if (!parte) throw new StoreOrderStatusError('No encontramos ese pedido.', 404);
 
-  const check = checkTransition(parte.status, input.target);
+  // Con domiciliario propio del comercio se salta «Listo Recogida».
+  const check = checkTransition(parte.status, input.target, (parte as any).orders?.delivery_mode);
   if (check.kind === 'invalid') throw new StoreOrderStatusError(check.reason, 409);
 
   if (check.kind === 'advance') {

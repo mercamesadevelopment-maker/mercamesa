@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { toDeliveryView } from '@/lib/pibox/delivery-view';
 import type { PiboxBookingRow } from '@/lib/pibox/types';
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from './status-labels';
+import type { StoreDelivery } from '@/lib/delivery/own-delivery';
 
 /**
  * Los pedidos de un comprador vistos desde afuera de la app (el chat de Meteor):
@@ -130,6 +131,8 @@ export interface BuyerOrderDetail extends BuyerOrderSummary {
   platformCommission: number;
   discount: number;
   creditApplied: number;
+  /** El domicilio del comercio con domiciliario propio, o `null` si entrega Pibox. */
+  storeDelivery: StoreDelivery | null;
   deliveryAddress: { municipality: string | null; neighborhood: string | null; addressLine: string | null } | null;
   parts: (BuyerOrderPart & {
     products: { name: string; quantity: number; unit: string | null; unitPrice: number; total: number }[];
@@ -158,6 +161,9 @@ export interface DetailRows {
     discount: number;
     credit_applied: number;
     delivery_address_snapshot: Record<string, any> | null;
+    delivery_mode?: string | null;
+    store_delivery_fee?: number | string | null;
+    store_delivery_collection?: string | null;
   };
   parts: PartRow[];
   items: { catalog_name: string; unit_name: string | null; quantity: number; unit_price: number; total_price: number; store_products: { store_id: string } | null }[];
@@ -185,6 +191,13 @@ export function toOrderDetail(rows: DetailRows): BuyerOrderDetail {
     platformCommission: Number(order.platform_commission_amount),
     discount: Number(order.discount),
     creditApplied: Number(order.credit_applied),
+    storeDelivery:
+      order.delivery_mode === 'store'
+        ? {
+            fee: Number(order.store_delivery_fee ?? 0),
+            collection: order.store_delivery_collection === 'mercamesa' ? 'mercamesa' : 'outside',
+          }
+        : null,
     deliveryAddress: snapshot
       ? {
           municipality: snapshot.municipality ?? null,
@@ -246,7 +259,8 @@ export async function getBuyerOrder(
     .from('orders')
     .select(
       `${ORDER_COLUMNS}, subtotal, delivery_fee, service_commission_amount, messages_amount,
-       platform_commission_amount, discount, credit_applied, delivery_address_snapshot`
+       platform_commission_amount, discount, credit_applied, delivery_address_snapshot,
+       delivery_mode, store_delivery_fee, store_delivery_collection`
     )
     .eq('buyer_id', buyerId)
     .eq('code', orderCode)

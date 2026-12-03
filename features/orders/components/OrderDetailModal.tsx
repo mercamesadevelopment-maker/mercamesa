@@ -17,6 +17,7 @@ import { BayReceptionCard } from './BayReceptionCard';
 import { StoreEvidenceCard } from './StoreEvidenceCard';
 import { useBayReception } from '../hooks/use-bay-reception';
 import { ConsolidatedNotice } from './ConsolidatedNotice';
+import { OwnDeliveryCard } from './OwnDeliveryCard';
 import { packingNotesEditable } from '@/lib/orders/packing-notes';
 
 /** Estados en los que el pedido ya tiene (o tuvo) domiciliario. */
@@ -56,7 +57,9 @@ export function OrderDetailModal({
   onSavePackingNotes,
 }: OrderDetailModalProps) {
   // Los hooks van antes del `return` temprano.
-  const hasDelivery = !!order && DELIVERY_STATUSES.includes(order.status);
+  // Con domiciliario propio del comercio no hay reserva de Pibox que seguir.
+  const ownDelivery = order?.deliveryMode === 'store';
+  const hasDelivery = !!order && !ownDelivery && DELIVERY_STATUSES.includes(order.status);
   const tracking = useDeliveryTracking(
     order?.storeOrderId ? { storeOrderId: String(order.storeOrderId) } : null,
     isOpen && hasDelivery
@@ -66,7 +69,7 @@ export function OrderDetailModal({
 
   if (!order) return null;
 
-  const statusConfig = getStatusConfig(order.status);
+  const statusConfig = getStatusConfig(order.status, order.deliveryMode);
   const canRevert = !!onStartRevert && getRevertTargets(order.status, order.history).length > 0;
   const formattedDate = new Date(order.date).toLocaleDateString([], {
     year: 'numeric',
@@ -213,6 +216,10 @@ export function OrderDetailModal({
                 )}
               </div>
             </div>
+
+            {ownDelivery && (
+              <OwnDeliveryCard fee={order.storeDeliveryFee ?? 0} collection={order.storeDeliveryCollection} />
+            )}
 
             {/* El domicilio de Pibox: existe desde «Listo Recogida». */}
             {hasDelivery && (
@@ -435,6 +442,16 @@ export function OrderDetailModal({
                   <div className="flex justify-between">
                     <span>Domicilio</span>
                     <span className="text-mm-g font-bold">{formatCOP(order.deliveryFee)}</span>
+                  </div>
+                )}
+
+                {ownDelivery && (
+                  <div className="flex justify-between">
+                    <span>
+                      Domicilio del comercio
+                      {order.storeDeliveryCollection === 'outside' ? ' (se cobra al entregar)' : ''}
+                    </span>
+                    <span className="text-mm-g font-bold">{formatCOP(order.storeDeliveryFee ?? 0)}</span>
                   </div>
                 )}
 
