@@ -12,7 +12,7 @@ export function registerDetallePedido(server: McpServer) {
     {
       title: 'Detalle de un pedido',
       description:
-        'Un pedido del comprador del teléfono: valores, dirección y, por cada tienda, sus productos, el historial de estados ' +
+        'Un pedido del comprador del teléfono: valores, dirección y, por cada comercio, sus productos, el historial de estados ' +
         'y el domicilio (estado, conductor, placa y enlace de seguimiento). Nunca trae los códigos de entrega.',
       inputSchema: z.object({
         telefono,

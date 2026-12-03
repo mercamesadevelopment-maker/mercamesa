@@ -54,7 +54,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       })
     ) {
       return NextResponse.json(
-        { error: 'Tu parte ya salió de la tienda: ya no se puede cambiar cómo va empacada.' },
+        { error: 'Tu parte ya salió del comercio: ya no se puede cambiar cómo va empacada.' },
         { status: 409 }
       );
     }

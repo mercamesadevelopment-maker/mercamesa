@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const result = await loadPriceHistory(supabase, createSupabaseServiceClient(), user.id, id);
     if (result.status === 'not_found') return NextResponse.json({ error: 'Producto no encontrado.' }, { status: 404 });
     if (result.status === 'forbidden') {
-      return NextResponse.json({ error: 'No tienes permisos sobre esta tienda.' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes permisos sobre este comercio.' }, { status: 403 });
     }
     return NextResponse.json({ changes: result.changes, current: result.current }, { status: 200 });
   } catch (error: unknown) {

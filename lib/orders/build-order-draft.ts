@@ -173,7 +173,7 @@ export async function buildOrderDraft(
     const storeId = String(producto.store_id);
     const parte = partes.get(storeId);
     if (parte) parte.subtotal += totalPrice;
-    else partes.set(storeId, { storeId, storeName: producto.stores?.name ?? 'Tienda', subtotal: totalPrice });
+    else partes.set(storeId, { storeId, storeName: producto.stores?.name ?? 'Comercio', subtotal: totalPrice });
 
     return {
       store_product_id: item.store_product_id,
@@ -229,7 +229,7 @@ export async function buildOrderDraft(
     for (const parte of storeParts) {
       if (await isBuyerBlocked(service, parte.storeId, options.blockedBuyerId)) {
         throw new OrderDraftError(
-          `${parte.storeName} no está recibiendo pedidos de tu cuenta. Puedes comprar en las demás tiendas; si crees que es un error, escríbenos desde «PQRS».`,
+          `${parte.storeName} no está recibiendo pedidos de tu cuenta. Puedes comprar en los demás comercios; si crees que es un error, escríbenos desde «PQRS».`,
           403,
           'buyer_blocked',
           { storeId: parte.storeId }

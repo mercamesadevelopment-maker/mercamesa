@@ -60,7 +60,7 @@ export async function GET(request: Request) {
       expired: vencida,
       invitationType: invite?.invitation_type ?? null,
       roleLabel,
-      storeName: (invite as any)?.stores?.name || 'su tienda asignada',
+      storeName: (invite as any)?.stores?.name || 'su comercio asignado',
       marketplaceName: (invite as any)?.marketplaces?.name ?? null,
     }, { status: 200 });
   } catch (error: unknown) {
@@ -326,7 +326,7 @@ export async function POST(request: Request) {
 
     if (memberError) {
       console.error('Error assigning member to store:', memberError);
-      return NextResponse.json({ error: `Error al asociar a la tienda: ${memberError.message}` }, { status: 400 });
+      return NextResponse.json({ error: `Error al asociar al comercio: ${memberError.message}` }, { status: 400 });
     }
 
     // 6. Delete invitation as it has been completed

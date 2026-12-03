@@ -89,7 +89,7 @@ export function useCheckout() {
   const cartByStore = storesInCart.map((storeId) => {
     const items = cartState.items.filter((i) => i.storeId === storeId);
     return {
-      store: { id: storeId, name: items[0]?.storeName || 'Tienda', emoji: '🏪' },
+      store: { id: storeId, name: items[0]?.storeName || 'Comercio', emoji: '🏪' },
       items,
     };
   });
@@ -356,7 +356,7 @@ export function useCheckout() {
       const paymentUrl = await iniciarPagoDeOrden(orderId, {
         perfil,
         storeName:
-          cartByStore.length === 1 ? cartByStore[0].store.name : `${cartByStore.length} tiendas`,
+          cartByStore.length === 1 ? cartByStore[0].store.name : `${cartByStore.length} comercios`,
         guardarTarjeta: CARD_TOKENIZATION_ENABLED && saveCard,
       });
 

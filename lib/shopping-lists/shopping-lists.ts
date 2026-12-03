@@ -115,7 +115,7 @@ async function loadItems(client: Client, storefront: Client, listId: string): Pr
       quantity: Number(f.quantity),
       name: product?.catalog_products.name ?? sp?.catalog_products?.name ?? 'Producto',
       storeId: sp?.store_id ?? product?.store_id ?? '',
-      storeName: sp?.stores?.name ?? product?.stores.name ?? 'Tienda',
+      storeName: sp?.stores?.name ?? product?.stores.name ?? 'Comercio',
       pickupGroup: sp?.stores?.pickup_group ?? null,
       product,
     };

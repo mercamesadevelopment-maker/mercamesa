@@ -88,7 +88,7 @@ export function OfferCard({ offer, onClick, destacada = false, index = 0 }: Offe
               no le dice al comprador de qué tienda es cada oferta cuando ve
               todas a la vez. */}
           <p className={cn('truncate font-mono text-[10px] uppercase tracking-widest', tono.sub)}>
-            {offer.store_products?.stores?.name || 'Tienda'}
+            {offer.store_products?.stores?.name || 'Comercio'}
           </p>
           {offer.max_qty_per_order != null && (
             <p className={cn('mt-1 truncate font-mono text-[10px] font-bold uppercase tracking-widest', tono.sub)}>

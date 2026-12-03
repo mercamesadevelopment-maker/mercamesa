@@ -30,13 +30,13 @@ export function marketplaceRules(m: MarketplaceRow): MarketplaceRules {
   const cfg = { runnerRequired: m.runner_enabled, logisticsRequired: m.logistics_enabled };
   const lleva =
     carrierOf(cfg) === 'runner'
-      ? 'un patinador de la plaza recoge cada parte en su tienda y la lleva'
-      : 'cada tienda lleva su parte';
+      ? 'un patinador de la plaza recoge cada parte en su comercio y la lleva'
+      : 'cada comercio lleva su parte';
   const recibe =
     receiverOf(cfg) === 'logistics'
       ? 'a la bahía de la plaza, donde la recibe logística; cuando están todas, sale un solo domicilio'
       : 'a la bahía de la plaza, de donde sale un solo domicilio con todo';
-  return { name: m.name, multiStore: true, howItLeaves: `En un pedido de varias tiendas, ${lleva} ${recibe}.` };
+  return { name: m.name, multiStore: true, howItLeaves: `En un pedido de varios comercios, ${lleva} ${recibe}.` };
 }
 
 export interface PurchaseRules {
@@ -52,7 +52,7 @@ export function purchaseRules(minimumOrder: number | null, marketplaces: Marketp
     minimumOrder,
     maxStoresPerOrder: MAX_STORES_PER_ORDER,
     sameMarketplaceOnly:
-      'Un pedido sale en un solo domicilio: solo junta tiendas de la misma plaza que despachan desde ella. Una tienda con dirección propia va en un pedido aparte.',
+      'Un pedido sale en un solo domicilio: solo junta comercios de la misma plaza que despachan desde ella. Un comercio con dirección propia va en un pedido aparte.',
     offers:
       'Algunas ofertas tienen un máximo por pedido (`maximo_por_pedido` en buscar_productos y detalle_producto). Más allá de ese máximo, el producto no entra al pedido.',
     marketplaces: marketplaces.map(marketplaceRules),

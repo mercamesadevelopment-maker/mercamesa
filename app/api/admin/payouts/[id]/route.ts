@@ -67,7 +67,7 @@ export async function GET(
       if (!tienda) {
         tienda = {
           storeId: item.store_id,
-          storeName: item.stores?.name ?? 'Tienda',
+          storeName: item.stores?.name ?? 'Comercio',
           holderName: cuenta?.holder_name ?? null,
           paymentMethod: cuenta?.payment_method ?? 'account',
           bankCode: cuenta?.bank_code ?? null,

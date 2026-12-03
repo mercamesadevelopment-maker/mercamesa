@@ -80,7 +80,7 @@ export async function DELETE(
 
     if ((docCount ?? 0) > 0) {
       return NextResponse.json({
-        error: `No se puede eliminar porque hay ${docCount} documento(s) de tienda asociado(s).`
+        error: `No se puede eliminar porque hay ${docCount} documento(s) de comercio asociado(s).`
       }, { status: 400 });
     }
 

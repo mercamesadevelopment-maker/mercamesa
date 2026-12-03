@@ -66,7 +66,7 @@ export function PqrsSettingsTab() {
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-mm-txw" />
         <p className="text-xs leading-relaxed text-mm-txs">
           El plazo para reclamar debe ser menor que los días de espera de la dispersión
-          (Dispersiones → Parámetros): así el reclamo llega antes de que se le pague a la tienda.
+          (Dispersiones → Parámetros): así el reclamo llega antes de que se le pague al comercio.
         </p>
       </div>
 
@@ -75,7 +75,7 @@ export function PqrsSettingsTab() {
           <h3 className="mb-4 text-sm font-bold text-mm-g">Vigente</h3>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Dato etiqueta="Plazo para reclamar por un producto" valor={`${vigente.claimWindowHours} horas desde la entrega`} />
-            <Dato etiqueta="Plazo de respuesta de la tienda" valor={`${vigente.storeResponseHours} horas`} />
+            <Dato etiqueta="Plazo de respuesta del comercio" valor={`${vigente.storeResponseHours} horas`} />
           </dl>
         </div>
       )}
@@ -92,8 +92,8 @@ export function PqrsSettingsTab() {
             {history.slice(1).map((h) => (
               <div key={h.id} className="px-4 py-3 text-xs">
                 <p className="text-mm-txs">
-                  Reclamo: <span className="font-bold text-mm-g">{h.claimWindowHours} h</span> · respuesta de la
-                  tienda: <span className="font-bold text-mm-g">{h.storeResponseHours} h</span>
+                  Reclamo: <span className="font-bold text-mm-g">{h.claimWindowHours} h</span> · respuesta del
+                  comercio: <span className="font-bold text-mm-g">{h.storeResponseHours} h</span>
                 </p>
                 <p className="text-mm-txw">
                   {fechaCompleta(h.createdAt)}
@@ -120,7 +120,7 @@ export function PqrsSettingsTab() {
               onChange={(e) => setForm({ ...form, claimWindowHours: soloNumeros(e.target.value) })}
             />
             <Input
-              label="Horas que tiene la tienda para responder"
+              label="Horas que tiene el comercio para responder"
               inputMode="numeric"
               value={String(form.storeResponseHours)}
               onChange={(e) => setForm({ ...form, storeResponseHours: soloNumeros(e.target.value) })}

@@ -36,7 +36,7 @@ export function toProductDetail(
     imageOriginalUrl: imagePath ? getSupabaseImageUrl('products', imagePath) : null,
     store: {
       id: item.store_id,
-      name: item.stores.name ?? 'Tienda',
+      name: item.stores.name ?? 'Comercio',
       slug: item.stores.slug ?? '',
       marketplace: item.stores.marketplaces?.name ?? null,
       logoUrl: store?.logo_url ? getSupabaseImageUrl('stores', store.logo_url, PRESET_LOGO) : null,

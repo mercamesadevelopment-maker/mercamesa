@@ -82,7 +82,7 @@ export function buildStoreUpdate(
   }
 
   // `name` es obligatorio en la tabla: no se puede vaciar.
-  if (updateData.name === null) return { error: 'El nombre de la tienda es obligatorio.' };
+  if (updateData.name === null) return { error: 'El nombre del comercio es obligatorio.' };
 
   // Solo se valida lo que llegó: si `description` no viene, no se revalida la
   // longitud de lo que ya estaba guardado.
@@ -166,12 +166,12 @@ export async function updateStore(
       .neq('id', storeId)
       .maybeSingle();
     if (checkError) throw checkError;
-    if (existingStore) return storeError(400, 'El correo de contacto ya está registrado en otra tienda.');
+    if (existingStore) return storeError(400, 'El correo de contacto ya está registrado en otro comercio.');
   }
 
   for (const field of ['cover_image_url', 'logo_url'] as const) {
     if (body[field] && !isStoreImagePath(body[field], storeId)) {
-      return storeError(400, 'La imagen no pertenece a esta tienda.');
+      return storeError(400, 'La imagen no pertenece a este comercio.');
     }
   }
 
@@ -219,7 +219,7 @@ export async function updateStore(
     } catch (e) {
       return storeError(
         400,
-        e instanceof CategoryLinksError ? e.message : 'No se pudieron actualizar las categorías de la tienda.'
+        e instanceof CategoryLinksError ? e.message : 'No se pudieron actualizar las categorías del comercio.'
       );
     }
   }

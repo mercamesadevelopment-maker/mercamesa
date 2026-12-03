@@ -21,7 +21,7 @@ export function ConsolidatedNotice({ config }: { config: ConsolidationConfig }) 
     <div className="flex items-start gap-2.5 bg-mm-gbg/40 border border-mm-crd/60 rounded-2xl p-4">
       <ShoppingBag className="w-4 h-4 shrink-0 mt-0.5 text-mm-g" />
       <p className="text-xs text-mm-txs leading-relaxed">
-        <span className="font-bold text-mm-g">Pedido compartido con otras tiendas de la plaza.</span> {queHacer}{' '}
+        <span className="font-bold text-mm-g">Pedido compartido con otros comercios de la plaza.</span> {queHacer}{' '}
         Sale un solo mensajero para todo el pedido: no tienes que pedir el domicilio. Cuenta cómo va empacada tu
         parte en «¿Cómo va empacado?».
       </p>

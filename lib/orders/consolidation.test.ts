@@ -103,12 +103,12 @@ describe('packingNotesForCourier', () => {
         { storeName: 'Fruver Ana', packingNotes: '2 bolsas,\n fríos en la azul' },
         { storeName: 'Carnes Toro', packingNotes: 'Todo en una bolsa blanca' },
       ])
-    ).toBe('Pedido de 2 tiendas · Fruver Ana: 2 bolsas, fríos en la azul · Carnes Toro: Todo en una bolsa blanca');
+    ).toBe('Pedido de 2 comercios · Fruver Ana: 2 bolsas, fríos en la azul · Carnes Toro: Todo en una bolsa blanca');
   });
 
   it('una tienda sin nota aparece igual, para que se sepa que falta su parte', () => {
     expect(packingNotesForCourier([{ storeName: 'A', packingNotes: null }, { storeName: 'B', packingNotes: ' ' }])).toBe(
-      'Pedido de 2 tiendas · A · B'
+      'Pedido de 2 comercios · A · B'
     );
   });
 

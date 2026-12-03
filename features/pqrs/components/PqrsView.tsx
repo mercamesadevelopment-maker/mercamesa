@@ -35,7 +35,7 @@ function partes(item: PqrsSummary, scope: PqrsViewer): string {
   const datos: (string | null)[] = [];
   if (scope !== 'seller') datos.push(item.storeName);
   if (scope !== 'buyer') {
-    datos.push(item.openedAs === 'seller' ? `Radicó la tienda (${item.openedByName ?? 'equipo'})` : item.buyerName);
+    datos.push(item.openedAs === 'seller' ? `Radicó el comercio (${item.openedByName ?? 'equipo'})` : item.buyerName);
   }
   datos.push(item.orderCode ? `Pedido ${item.orderCode}` : null);
   return datos.filter(Boolean).join(' · ');

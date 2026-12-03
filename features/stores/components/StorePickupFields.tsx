@@ -100,8 +100,8 @@ export function StorePickupFields({
           </label>
           <p>
             {desdePlaza
-              ? `Despacha desde la bahía de ${plaza} y se puede juntar en un pedido con las demás tiendas que despachan desde ahí.`
-              : 'Despacha desde su propia dirección: no se junta en un pedido con otras tiendas.'}
+              ? `Despacha desde la bahía de ${plaza} y se puede juntar en un pedido con los demás comercios que despachan desde ahí.`
+              : 'Despacha desde su propia dirección: no se junta en un pedido con otros comercios.'}
           </p>
         </div>
       </div>

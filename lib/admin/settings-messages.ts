@@ -22,7 +22,7 @@ export const categorySlugMessage = (slug: string) =>
   `Ya existe otra categoría con el slug "${slug}". Cambia el slug o edita la categoría que ya lo usa.`;
 
 export const storeCategorySlugMessage = (slug: string) =>
-  `Ya existe otra categoría de tienda con el slug "${slug}".`;
+  `Ya existe otra categoría de comercio con el slug "${slug}".`;
 
 export const documentTypeSlugMessage = (slug: string) =>
   `Ya existe otro tipo de documento con el slug "${slug}".`;

@@ -27,7 +27,7 @@ export function useStoreProfile(storeId: string | null) {
       setStore(data);
       setCategories(cats || []);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Error cargando la tienda');
+      setError(e instanceof Error ? e.message : 'Error cargando el comercio');
     } finally {
       setLoading(false);
     }
@@ -68,7 +68,7 @@ export function useStoreProfile(storeId: string | null) {
         await fetchStore();
         return true;
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : 'Error guardando la tienda');
+        setError(e instanceof Error ? e.message : 'Error guardando el comercio');
         return false;
       } finally {
         setSaving(false);

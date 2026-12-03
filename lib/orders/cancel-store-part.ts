@@ -70,11 +70,11 @@ export async function cancelStorePart(
   if (!parte) throw new CancelPartError('No encontramos ese pedido.', 404);
 
   const order = (parte as any).orders;
-  const storeName = (parte as any).stores?.name ?? 'La tienda';
+  const storeName = (parte as any).stores?.name ?? 'El comercio';
 
   if (order.fulfillment !== 'consolidated') {
     throw new CancelPartError(
-      'Este pedido es solo de tu tienda. Para anularlo escríbele a MercaMesa desde «PQRS».'
+      'Este pedido es solo de tu comercio. Para anularlo escríbele a MercaMesa desde «PQRS».'
     );
   }
   if (order.payment_status !== 'approved' || !order.buyer_id) {
@@ -84,7 +84,7 @@ export async function cancelStorePart(
   const yaCancelada = parte.status === 'cancelled';
   if (!yaCancelada) {
     if (order.bay_ready_at || (parte as any).collected_at || (parte as any).bay_received_at) {
-      throw new CancelPartError('Tu parte ya salió de la tienda: se la entregaste al patinador o a la bahía.');
+      throw new CancelPartError('Tu parte ya salió del comercio: se la entregaste al patinador o a la bahía.');
     }
     if (!CANCELABLE.includes(parte.status)) {
       throw new CancelPartError('En el estado en que está, esta parte ya no se puede cancelar.');
@@ -102,7 +102,7 @@ export async function cancelStorePart(
     await service.from('store_order_status_history').insert({
       store_order_id: parte.id,
       status: 'cancelled',
-      notes: `La tienda no pudo cumplir su parte: ${reason}`,
+      notes: `El comercio no pudo cumplir su parte: ${reason}`,
       changed_by: params.actorId,
     });
   }
@@ -185,7 +185,7 @@ export async function cancelStorePart(
     const monto = `$${refunded.toLocaleString('es-CO')}`;
     await createNotification({
       type: 'order_part_cancelled',
-      title: lastActivePart ? 'Tu pedido se canceló' : 'Una tienda no pudo cumplir tu pedido',
+      title: lastActivePart ? 'Tu pedido se canceló' : 'Un comercio no pudo cumplir tu pedido',
       message: lastActivePart
         ? `${storeName} no pudo cumplir el pedido ${order.code}. Te abonamos ${monto} como saldo a favor.`
         : `${storeName} no pudo cumplir su parte del pedido ${order.code}: ${reason} El resto sigue en camino y te abonamos ${monto} como saldo a favor.`,
@@ -197,7 +197,7 @@ export async function cancelStorePart(
 
     await notifyMarketplaceStaffOfOrder(
       order.id,
-      lastActivePart ? 'Pedido cancelado' : 'Una tienda canceló su parte',
+      lastActivePart ? 'Pedido cancelado' : 'Un comercio canceló su parte',
       lastActivePart
         ? `El pedido ${order.code} se canceló completo: ya no hay nada que recoger.`
         : `${storeName} canceló su parte del pedido ${order.code}. Ya no hay que esperarla.`

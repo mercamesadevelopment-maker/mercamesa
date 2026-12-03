@@ -12,12 +12,12 @@ interface ReviewsPanelProps {
 
 export function ReviewsPanel({ isOpen, onClose, reviews }: ReviewsPanelProps) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Reseñas de la tienda" maxWidth="max-w-2xl">
+    <Modal isOpen={isOpen} onClose={onClose} title="Reseñas del comercio" maxWidth="max-w-2xl">
       <div className="p-6">
         {reviews.length === 0 ? (
           <div className="py-12 bg-mm-gbg/30 rounded-3xl border border-mm-crd text-center text-mm-txw flex flex-col items-center gap-3">
             <MessageSquare className="w-10 h-10 text-mm-txw" />
-            Todavía no hay reseñas para esta tienda.
+            Todavía no hay reseñas para este comercio.
           </div>
         ) : (
           <div className="space-y-4">

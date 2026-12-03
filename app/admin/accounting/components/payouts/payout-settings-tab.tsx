@@ -73,8 +73,8 @@ export function PayoutSettingsTab() {
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-mm-txw" />
         <p className="text-xs leading-relaxed text-mm-txs">
           El archivo es de una línea por pago. Los datos de cada línea —titular, documento,
-          dirección, y la cuenta o la llave Bre-B— salen de la cuenta verificada de cada tienda
-          en «Cuentas bancarias». Aquí solo va el concepto que la tienda verá en su extracto y la
+          dirección, y la cuenta o la llave Bre-B— salen de la cuenta verificada de cada comercio
+          en «Cuentas bancarias». Aquí solo va el concepto que el comercio verá en su extracto y la
           espera tras la entrega.
         </p>
       </div>
@@ -128,7 +128,7 @@ export function PayoutSettingsTab() {
               value={form.paymentConcept}
               maxLength={MAX_CONCEPTO}
               onChange={(v) => setForm({ ...form, paymentConcept: v })}
-              hint={`Lo que verá la tienda en su extracto. ${form.paymentConcept.length} / ${MAX_CONCEPTO}`}
+              hint={`Lo que verá el comercio en su extracto. ${form.paymentConcept.length} / ${MAX_CONCEPTO}`}
             />
             <Campo
               label="Días de espera tras la entrega"

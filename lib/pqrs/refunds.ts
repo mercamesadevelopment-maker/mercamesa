@@ -22,7 +22,7 @@ const MENSAJES: Record<string, string> = {
   SALDO_INSUFICIENTE: 'El comprador ya usó parte de ese saldo, así que no se puede cambiar por dinero.',
   DEVOLUCION_YA_EN_DINERO: 'Esta devolución ya se había pasado a dinero.',
   DEVOLUCION_NO_EXISTE: 'Este caso no tiene una devolución.',
-  SIN_DESCUENTO_VIGENTE: 'Esta devolución no tiene un descuento vigente a la tienda.',
+  SIN_DESCUENTO_VIGENTE: 'Esta devolución no tiene un descuento vigente al comercio.',
   DESCUENTO_YA_LIQUIDADO: 'El descuento ya entró a una liquidación. Si es un borrador, cancélalo primero.',
 };
 
@@ -156,7 +156,7 @@ export async function createRefundForPqrs(
   const { pqrs } = params;
 
   if (!pqrs.order_id || !pqrs.store_id || !pqrs.buyer_id) {
-    throw new PqrsInputError('Este caso no tiene pedido, tienda o comprador: no se puede devolver nada.');
+    throw new PqrsInputError('Este caso no tiene pedido, comercio o comprador: no se puede devolver nada.');
   }
 
   const cuenta = await quoteRefund(service, pqrs, params.scope, params.quantities, params.liable);

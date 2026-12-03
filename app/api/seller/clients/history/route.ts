@@ -21,13 +21,13 @@ export async function GET(request: Request) {
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
     const storeId = new URL(request.url).searchParams.get('store_id') ?? '';
-    if (!storeId) return NextResponse.json({ error: 'Falta la tienda.' }, { status: 400 });
+    if (!storeId) return NextResponse.json({ error: 'Falta el comercio.' }, { status: 400 });
 
     const service = createSupabaseServiceClient() as unknown as SupabaseClient<any>;
     const esPlataforma = await isPlatformAdmin(supabase, user.id);
 
     if (storeId !== 'all' && !(await canManageStore(supabase, storeId, user.id))) {
-      return NextResponse.json({ error: 'No tienes acceso a esta tienda.' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes acceso a este comercio.' }, { status: 403 });
     }
 
     const stores = await storesInScope(service, user.id, storeId, esPlataforma);

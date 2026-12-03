@@ -76,7 +76,7 @@ export function DeliveryTracking({
       ) : !delivery ? (
         <p className="text-xs text-mm-txs">
           {viewer === 'buyer'
-            ? 'Cuando la tienda tenga tu pedido listo, aquí verás al domiciliario que lo lleva.'
+            ? 'Cuando el comercio tenga tu pedido listo, aquí verás al domiciliario que lo lleva.'
             : 'Todavía no se ha solicitado el domiciliario. Se pide solo al marcar el pedido como «Listo Recogida».'}
         </p>
       ) : (
@@ -125,7 +125,7 @@ function DeliveryBody({
           <span>
             {delivery.statusLabel}.{' '}
             {viewer === 'buyer'
-              ? 'La tienda va a solicitar otro domiciliario.'
+              ? 'El comercio va a solicitar otro domiciliario.'
               : 'El pedido sigue en «Listo Recogida»: solicita otro domiciliario.'}
           </span>
         </p>
@@ -199,7 +199,7 @@ function DeliveryBody({
 
       {/* Códigos: el de recogida es de la tienda; el de entrega, del comprador. */}
       {delivery.pickupValidationCode && stage !== 'delivered' && viewer !== 'buyer' && (
-        <CodeLine label="Código de recogida (lo valida el conductor en la tienda)" code={delivery.pickupValidationCode} />
+        <CodeLine label="Código de recogida (lo valida el conductor en el comercio)" code={delivery.pickupValidationCode} />
       )}
       {delivery.deliveryValidationCode && stage !== 'delivered' && viewer !== 'store' && (
         <CodeLine label="Código de entrega (dalo solo al recibir el pedido)" code={delivery.deliveryValidationCode} />

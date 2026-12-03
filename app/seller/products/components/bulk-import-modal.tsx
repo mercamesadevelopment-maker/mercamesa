@@ -99,7 +99,7 @@ export function BulkImportModal({
               </p>
               <p className="text-sm text-mm-txs leading-relaxed">
                 ¿Vendes algo que no está en el catálogo? Agrégalo en la hoja{' '}
-                <strong>Productos nuevos</strong>. Se publica en tu tienda de una vez, sin foto, y
+                <strong>Productos nuevos</strong>. Se publica en tu comercio de una vez, sin foto, y
                 queda en revisión hasta que el equipo de MercaMesa lo sume al catálogo.
               </p>
               <p className="text-xs text-mm-txw">

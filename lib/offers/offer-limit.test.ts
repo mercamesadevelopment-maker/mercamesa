@@ -48,7 +48,7 @@ describe('máximo por pedido de una oferta', () => {
 describe('tope de tiendas', () => {
   it('son 9, y el mensaje dice cuántas tiene el pedido', () => {
     expect(MAX_STORES_PER_ORDER).toBe(9);
-    expect(tooManyStoresMessage(10)).toContain('hasta 9 tiendas, y el tuyo tiene 10');
+    expect(tooManyStoresMessage(10)).toContain('hasta 9 comercios, y el tuyo tiene 10');
   });
 });
 

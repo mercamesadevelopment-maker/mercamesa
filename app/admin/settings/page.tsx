@@ -54,16 +54,16 @@ const TABS: { key: TabKey; label: string; icon: React.ElementType; description: 
   },
   {
     key: 'store_categories',
-    label: 'Categorías de Tienda',
+    label: 'Categorías de Comercio',
     icon: Store,
-    description: 'Clasificación del tipo de negocio de cada tienda (Frutería, Carnicería, etc.)',
+    description: 'Clasificación del tipo de negocio de cada comercio (Frutería, Carnicería, etc.)',
   },
   {
     key: 'store_groups',
-    label: 'Grupos de Tiendas',
+    label: 'Grupos de Comercios',
     icon: Users,
     description:
-      'Tiendas de un mismo dueño que comparten los productos del catálogo marcados como exclusivos de su grupo',
+      'Comercios de un mismo dueño que comparten los productos del catálogo marcados como exclusivos de su grupo',
   },
   {
     key: 'identification',
@@ -97,7 +97,7 @@ const TABS: { key: TabKey; label: string; icon: React.ElementType; description: 
     label: 'PQRSF',
     icon: LifeBuoy,
     description:
-      'Cuánto tiempo tiene el comprador para reclamar por un producto y cuánto la tienda para responder antes de que el caso pase a MercaMesa.',
+      'Cuánto tiempo tiene el comprador para reclamar por un producto y cuánto el comercio para responder antes de que el caso pase a MercaMesa.',
   },
 ];
 

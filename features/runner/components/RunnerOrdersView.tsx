@@ -44,7 +44,7 @@ export function RunnerOrdersView() {
         <div>
           <h1 className="text-4xl font-bold text-mm-g mb-2">Pedidos por recoger</h1>
           <p className="text-mm-txs">
-            Recoge la parte de cada tienda y llévala a la bahía. Revisa cómo la empacó cada tendero.
+            Recoge la parte de cada comercio y llévala a la bahía. Revisa cómo la empacó cada comerciante.
           </p>
         </div>
         <Button variant="outline" onClick={refresh} disabled={loading} className="flex items-center gap-2 px-4 py-2">
@@ -117,14 +117,14 @@ export function RunnerOrdersView() {
           confirmando?.receiver === 'logistics' ? (
             <>
               Confirma que logística recibió el pedido{' '}
-              <strong className="font-bold text-mm-g">{confirmando?.code}</strong> con los productos de todas las
-              tiendas. Ella pide el mensajero.
+              <strong className="font-bold text-mm-g">{confirmando?.code}</strong> con los productos de todos los
+              comercios. Ella pide el mensajero.
             </>
           ) : (
             <>
               Al confirmar se pide el mensajero para el pedido{' '}
               <strong className="font-bold text-mm-g">{confirmando?.code}</strong>. Revisa que estén los productos de
-              todas las tiendas.
+              todos los comercios.
             </>
           )
         }

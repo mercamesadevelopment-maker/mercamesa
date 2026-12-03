@@ -69,7 +69,7 @@ describe('reglas_de_compra', () => {
     expect(r.minimumOrder).toBe(30000);
     expect(r.maxStoresPerOrder).toBe(MAX_STORES_PER_ORDER);
     expect(r.marketplaces[0].howItLeaves).toMatch(/patinador.*logística/);
-    expect(r.marketplaces[1].howItLeaves).toMatch(/cada tienda lleva su parte/);
+    expect(r.marketplaces[1].howItLeaves).toMatch(/cada (tienda|comercio) lleva su parte/);
   });
 });
 
@@ -111,8 +111,8 @@ describe('consultar_cobertura: puntos de recogida', () => {
       festivo
     );
     expect(p.stores).toEqual([
-      { name: 'Arepas', open: true, hoursLabel: 'Abierta · cierra a las 18:00' },
-      { name: 'Carnes', open: false, hoursLabel: 'Cerrada por festivo · abre mañana a las 06:00' },
+      { name: 'Arepas', open: true, hoursLabel: 'Abierto · cierra a las 18:00' },
+      { name: 'Carnes', open: false, hoursLabel: 'Cerrado por festivo · abre mañana a las 06:00' },
     ]);
   });
 

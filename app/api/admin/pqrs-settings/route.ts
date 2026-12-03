@@ -72,7 +72,7 @@ export async function POST(request: Request) {
 
     const plazos: [number, string][] = [
       [claimWindowHours, 'El plazo para reclamar'],
-      [storeResponseHours, 'El plazo de respuesta de la tienda'],
+      [storeResponseHours, 'El plazo de respuesta del comercio'],
     ];
     for (const [valor, nombre] of plazos) {
       if (!Number.isInteger(valor) || valor < 1 || valor > MAX_HORAS) {

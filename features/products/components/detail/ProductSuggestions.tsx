@@ -70,7 +70,7 @@ export function ProductSuggestions({
   return (
     <>
       <Fila titulo={`Más de ${storeName}`} productos={deLaTienda} />
-      <Fila titulo="Parecidos en otras tiendas" productos={deOtras} />
+      <Fila titulo="Parecidos en otros comercios" productos={deOtras} />
     </>
   );
 }

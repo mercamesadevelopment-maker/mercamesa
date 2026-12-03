@@ -19,7 +19,7 @@ export function parseCategoryIds(raw: unknown): string[] | null {
   if (raw === null) return [];
 
   if (!Array.isArray(raw) || raw.some((v) => typeof v !== 'string')) {
-    throw new CategoryLinksError('Las categorías de la tienda no tienen un formato válido.');
+    throw new CategoryLinksError('Las categorías del comercio no tienen un formato válido.');
   }
 
   // Un mismo id repetido reventaría contra el único compuesto de la tabla.
@@ -62,7 +62,7 @@ export async function setStoreCategories(
 
   if (readError) {
     console.error('store_category_links: lectura falló', readError);
-    throw new CategoryLinksError('No se pudieron leer las categorías actuales de la tienda.');
+    throw new CategoryLinksError('No se pudieron leer las categorías actuales del comercio.');
   }
 
   const actuales = new Set((current ?? []).map((r: { category_id: string }) => r.category_id));
@@ -80,7 +80,7 @@ export async function setStoreCategories(
 
     if (error) {
       console.error('store_category_links: borrado falló', error);
-      throw new CategoryLinksError('No se pudieron actualizar las categorías de la tienda.');
+      throw new CategoryLinksError('No se pudieron actualizar las categorías del comercio.');
     }
   }
 
@@ -91,7 +91,7 @@ export async function setStoreCategories(
 
     if (error) {
       console.error('store_category_links: inserción falló', error);
-      throw new CategoryLinksError('No se pudieron actualizar las categorías de la tienda.');
+      throw new CategoryLinksError('No se pudieron actualizar las categorías del comercio.');
     }
   }
 }

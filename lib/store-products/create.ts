@@ -86,7 +86,7 @@ export async function assignToStores(
   }
 
   const allowed = await Promise.all(tiendas.storeIds.map((storeId) => canManageStore(supabase, storeId, userId)));
-  if (allowed.some((ok) => !ok)) return falla(403, 'No tienes permisos sobre alguna de las tiendas.');
+  if (allowed.some((ok) => !ok)) return falla(403, 'No tienes permisos sobre alguno de los comercios.');
 
   const violations = await findExclusivityViolations(
     supabase,
@@ -100,7 +100,7 @@ export async function assignToStores(
       403,
       violations.length === items.length
         ? EXCLUSIVE_PRODUCT_MESSAGE
-        : `${violations.length} de las tiendas seleccionadas no pueden publicar este producto porque es exclusivo de otro grupo.`
+        : `${violations.length} de los comercios seleccionados no pueden publicar este producto porque es exclusivo de otro grupo.`
     );
   }
 
@@ -122,7 +122,7 @@ export async function createStoreProduct(
   // store_products no tiene RLS: esta verificación es el control de acceso, y
   // por acá también se evadía la exclusividad del catálogo.
   if (!(await canManageStore(supabase, body.store_id, userId))) {
-    return falla(403, 'No tienes permisos sobre esta tienda.');
+    return falla(403, 'No tienes permisos sobre este comercio.');
   }
 
   const par = { storeId: body.store_id, catalogProductId: body.catalog_product_id };

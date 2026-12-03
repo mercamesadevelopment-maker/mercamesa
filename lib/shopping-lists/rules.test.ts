@@ -7,6 +7,7 @@ import {
   mergeItem,
   ownerFirstName,
   planCartFromList,
+  SKIP_REASON_LABELS,
   validateListName,
   validateQuantity,
   type PlannableItem,
@@ -151,5 +152,12 @@ describe('ownerFirstName', () => {
   it('solo el primer nombre', () => {
     expect(ownerFirstName('  Ana María Gómez ')).toBe('Ana');
     expect(ownerFirstName(null)).toBeNull();
+  });
+});
+
+describe('textos de lo que no pasa a la canasta', () => {
+  it('hablan de comercios, no de tiendas ni tenderos', () => {
+    for (const label of Object.values(SKIP_REASON_LABELS)) expect(label).not.toMatch(/tiend|tender/i);
+    expect(SKIP_REASON_LABELS.tope_tiendas).toBe(`pasa de ${MAX_STORES_PER_ORDER} comercios`);
   });
 });

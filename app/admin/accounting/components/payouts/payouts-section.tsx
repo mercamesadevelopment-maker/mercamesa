@@ -16,21 +16,21 @@ const SUBTABS: { key: SubTab; label: string; icon: React.ElementType; descriptio
     label: 'Liquidaciones',
     icon: Banknote,
     description:
-      'Liquidaciones de pago a las tiendas. El sistema arma un borrador los martes y jueves; aprobarlo genera el archivo que se sube al portal del banco. Los filtros de arriba aplican aquí.',
+      'Liquidaciones de pago a los comercios. El sistema arma un borrador los martes y jueves; aprobarlo genera el archivo que se sube al portal del banco. Los filtros de arriba aplican aquí.',
   },
   {
     key: 'accounts',
     label: 'Cuentas bancarias',
     icon: Landmark,
     description:
-      'La cuenta bancaria o la llave Bre-B que registró cada tienda. Solo entra a la dispersión después de cotejarla contra su certificado bancario.',
+      'La cuenta bancaria o la llave Bre-B que registró cada comercio. Solo entra a la dispersión después de cotejarla contra su certificado bancario.',
   },
   {
     key: 'settings',
     label: 'Parámetros',
     icon: Settings2,
     description:
-      'El concepto de pago que va en cada línea del archivo y los días de espera tras la entrega. El resto de cada línea sale de la cuenta verificada de la tienda.',
+      'El concepto de pago que va en cada línea del archivo y los días de espera tras la entrega. El resto de cada línea sale de la cuenta verificada del comercio.',
   },
   {
     key: 'banks',

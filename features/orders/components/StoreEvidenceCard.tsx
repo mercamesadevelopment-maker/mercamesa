@@ -18,7 +18,7 @@ export function StoreEvidenceCard({ evidence }: { evidence: StoreEvidence | null
           <Camera className="h-5 w-5" />
         </div>
         <div>
-          <h4 className="text-sm font-bold text-mm-g">Evidencia de la tienda</h4>
+          <h4 className="text-sm font-bold text-mm-g">Evidencia del comercio</h4>
           <p className="text-xs text-mm-txs">
             {fechaCompleta(evidence.at)}
             {evidence.byName ? ` · ${evidence.byName}` : ''}
@@ -31,7 +31,7 @@ export function StoreEvidenceCard({ evidence }: { evidence: StoreEvidence | null
       {evidence.observation ? (
         <p className="text-sm leading-relaxed text-mm-g">{evidence.observation}</p>
       ) : (
-        <p className="text-xs text-mm-txw">La tienda no dejó observaciones.</p>
+        <p className="text-xs text-mm-txw">El comercio no dejó observaciones.</p>
       )}
     </div>
   );

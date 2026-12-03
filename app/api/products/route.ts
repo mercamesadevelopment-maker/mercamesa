@@ -30,12 +30,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     if (!(await canManageStore(supabase, storeId, user.id))) {
-      return NextResponse.json({ error: 'No tienes permisos sobre esta tienda.' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes permisos sobre este comercio.' }, { status: 403 });
     }
     try {
       storeGroupId = await getStoreGroupId(supabase, storeId);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Error resolviendo la tienda';
+      const message = error instanceof Error ? error.message : 'Error resolviendo el comercio';
       return NextResponse.json({ error: message }, { status: 400 });
     }
   }

@@ -45,7 +45,7 @@ serve(async (req) => {
     <html>
     <head>
       <meta charset="utf-8">
-      <title>Asignación de Tienda en Mercamesa</title>
+      <title>Asignación de comercio en Mercamesa</title>
       <style>
         body {
           font-family: Arial, sans-serif;
@@ -141,14 +141,14 @@ serve(async (req) => {
         </div>
         <div class="content">
           <h2 class="title">¡Hola, ${fullName}!</h2>
-          <p class="text">Queremos informarte que has sido asignado a una tienda dentro de la plataforma Mercamesa. A continuación se presentan los detalles de tu nueva asignación:</p>
+          <p class="text">Queremos informarte que has sido asignado a un comercio dentro de la plataforma Mercamesa. A continuación se presentan los detalles de tu nueva asignación:</p>
           
           <div class="card">
-            <div class="card-item"><span class="card-label">Tienda:</span> ${storeName}</div>
+            <div class="card-item"><span class="card-label">Comercio:</span> ${storeName}</div>
             <div class="card-item"><span class="card-label">Rol:</span> ${roleLabel}</div>
           </div>
           
-          <p class="text">Ya puedes ingresar a tu panel de administración para empezar a gestionar la tienda.</p>
+          <p class="text">Ya puedes ingresar a tu panel de administración para empezar a gestionar el comercio.</p>
           
           <div class="button-container">
             <a href="${appRedirectUrl}" class="btn" style="color: #ffffff;">Acceder a mi panel</a>
@@ -172,7 +172,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: resendFromEmail,
         to: email,
-        subject: `Has sido asignado a la tienda "${storeName}" - Mercamesa`,
+        subject: `Has sido asignado al comercio "${storeName}" - Mercamesa`,
         html: htmlContent
       })
     })

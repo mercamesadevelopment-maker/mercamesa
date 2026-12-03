@@ -11,7 +11,7 @@ import type { RunnerOrder, RunnerPart } from '@/lib/runner/orders';
 
 /** Cómo se le dice al patinador en qué va cada pedido. */
 const ETAPA: Record<RunnerOrder['stage'], { label: string; variant: 'default' | 'success' | 'warning' | 'info' | 'oro' }> = {
-  preparing: { label: 'Las tiendas están alistando', variant: 'default' },
+  preparing: { label: 'Los comercios están alistando', variant: 'default' },
   collecting: { label: 'Hay partes por recoger', variant: 'warning' },
   ready_for_bay: { label: 'Todo recogido', variant: 'oro' },
   at_bay: { label: 'Entregado en la bahía', variant: 'info' },
@@ -21,11 +21,11 @@ const ETAPA: Record<RunnerOrder['stage'], { label: string; variant: 'default' | 
 
 /** El estado de una parte, dicho desde lo que el patinador tiene que hacer. */
 function estadoDeParte(part: RunnerPart): { label: string; listo: boolean } {
-  if (part.status === 'cancelled' || part.status === 'returned') return { label: 'La tienda canceló su parte', listo: false };
+  if (part.status === 'cancelled' || part.status === 'returned') return { label: 'El comercio canceló su parte', listo: false };
   if (part.collectedAt) return { label: 'Recogido', listo: true };
   if (part.status === 'at_collection') return { label: 'Lista para recoger', listo: false };
   if (part.status === 'dispatched' || part.status === 'delivered') return { label: 'Despachado', listo: true };
-  return { label: 'La tienda la está alistando', listo: false };
+  return { label: 'El comercio la está alistando', listo: false };
 }
 
 interface RunnerOrderCardProps {

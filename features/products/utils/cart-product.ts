@@ -31,6 +31,6 @@ export function toCartProduct(product: CartableProduct, role: string | null | un
     image: product.imageSignedUrl || null,
     plazaId: 1,
     storeId: product.store_id,
-    storeName: product.stores?.name || 'Tienda',
+    storeName: product.stores?.name || 'Comercio',
   } as any as Product;
 }

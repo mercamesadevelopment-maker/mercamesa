@@ -140,7 +140,7 @@ export function OrderDetailModal({
                 <Clock className="w-3.5 h-3.5 text-mm-txw" /> {formattedTime}
               </span>
               <span>•</span>
-              <span className="font-semibold text-mm-g">Tienda: {order.storeName}</span>
+              <span className="font-semibold text-mm-g">Comercio: {order.storeName}</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -208,7 +208,7 @@ export function OrderDetailModal({
 
                 {order.items.length === 0 && (
                   <div className="text-center py-10 text-mm-txw">
-                    No hay productos asociados a esta tienda.
+                    No hay productos asociados a este comercio.
                   </div>
                 )}
               </div>

@@ -77,7 +77,7 @@ export function useStores() {
   };
 
   const deleteStore = async (id: string) => {
-    if (!confirm('¿Estás seguro de eliminar esta tienda?')) return;
+    if (!confirm('¿Estás seguro de eliminar este comercio?')) return;
     
     try {
       const response = await fetch(`/api/stores/${id}`, { method: 'DELETE' });

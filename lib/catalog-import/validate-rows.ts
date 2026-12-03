@@ -136,12 +136,12 @@ export function validateCatalogRows(
       const groupMatches = lookups.storeGroupIdsByText.get(normalizeLookupKey(row.ownerGroup!)) ?? [];
       if (groupMatches.length === 0) {
         fail(
-          `El grupo de tiendas "${row.ownerGroup}" no existe. Elige uno de la lista desplegable o deja la columna "${CATALOG_HEADERS.ownerGroup}" vacía para que el producto sea público.`
+          `El grupo de comercios "${row.ownerGroup}" no existe. Elige uno de la lista desplegable o deja la columna "${CATALOG_HEADERS.ownerGroup}" vacía para que el producto sea público.`
         );
         continue;
       }
       if (groupMatches.length > 1) {
-        fail(`Hay varios grupos de tiendas llamados "${row.ownerGroup}". Renómbralos para distinguirlos.`);
+        fail(`Hay varios grupos de comercios llamados "${row.ownerGroup}". Renómbralos para distinguirlos.`);
         continue;
       }
       ownerGroupId = groupMatches[0];

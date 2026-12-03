@@ -68,7 +68,7 @@ export function StoreContactFields({
         value={values.contact_email}
         onChange={(e) => onChange('contact_email', e.target.value)}
         onBlur={() => setEmailTouched(true)}
-        placeholder="tienda@correo.com"
+        placeholder="comercio@correo.com"
         error={emailError || formatError || undefined}
         disabled={disabled}
       />

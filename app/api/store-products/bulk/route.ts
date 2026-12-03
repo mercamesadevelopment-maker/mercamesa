@@ -43,13 +43,13 @@ export async function POST(request: Request) {
     const file = formData.get('file');
 
     if (!storeId) {
-      return NextResponse.json({ error: 'Falta la tienda a la que se va a importar.' }, { status: 400 });
+      return NextResponse.json({ error: 'Falta el comercio al que se va a importar.' }, { status: 400 });
     }
 
     // store_products no tiene RLS: esta verificación es el control de acceso.
     if (!(await canManageStore(supabase, storeId, user.id))) {
       return NextResponse.json(
-        { error: 'No tienes permisos para publicar productos en esta tienda.' },
+        { error: 'No tienes permisos para publicar productos en este comercio.' },
         { status: 403 }
       );
     }

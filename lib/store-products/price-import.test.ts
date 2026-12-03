@@ -159,6 +159,11 @@ describe('mapHeaders', () => {
       [5, 'isActive'],
     ]);
   });
+
+  it('reconoce la columna del comercio con el encabezado nuevo y con el de antes («Tienda»)', () => {
+    expect([...mapHeaders(['ID', 'Comercio']).entries()]).toEqual([[0, 'id'], [1, 'store']]);
+    expect([...mapHeaders(['ID', 'Tienda']).entries()]).toEqual([[0, 'id'], [1, 'store']]);
+  });
 });
 
 describe('summarizeImport', () => {

@@ -146,11 +146,11 @@ export function StoreGroupsTab() {
     },
     {
       key: 'stores',
-      label: 'Tiendas',
+      label: 'Comercios',
       render: (item: StoreGroupRow) => {
         const list = item.stores ?? [];
         if (list.length === 0) {
-          return <span className="text-mm-txw italic text-sm">Sin tiendas</span>;
+          return <span className="text-mm-txw italic text-sm">Sin comercios</span>;
         }
         return (
           <div className="flex flex-wrap gap-1.5">
@@ -163,7 +163,7 @@ export function StoreGroupsTab() {
     },
   ];
 
-  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando grupos de tiendas...</div>;
+  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando grupos de comercios...</div>;
   if (error) return <div className="p-8 text-center text-r">Error: {error}</div>;
 
   return (
@@ -239,10 +239,10 @@ export function StoreGroupsTab() {
               </button>
 
               <h3 className="text-2xl font-display text-mm-g mb-2">
-                {editingGroup ? 'Editar Grupo de Tiendas' : 'Nuevo Grupo de Tiendas'}
+                {editingGroup ? 'Editar Grupo de Comercios' : 'Nuevo Grupo de Comercios'}
               </h3>
               <p className="text-xs text-mm-txs mb-6">
-                Las tiendas de un grupo comparten los productos del catálogo marcados como
+                Los comercios de un grupo comparten los productos del catálogo marcados como
                 exclusivos de ese grupo, con sus imágenes.
               </p>
 
@@ -272,7 +272,7 @@ export function StoreGroupsTab() {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-mm-txs ml-1">Tiendas del grupo</label>
+                  <label className="text-sm font-medium text-mm-txs ml-1">Comercios del grupo</label>
                   <div className="border border-mm-crd rounded-xl divide-y divide-mm-crd/50 max-h-64 overflow-y-auto">
                     {stores.map((store) => {
                       const ownerId = groupIdByStoreId.get(store.id);
@@ -303,7 +303,7 @@ export function StoreGroupsTab() {
                       );
                     })}
                     {stores.length === 0 && (
-                      <p className="px-4 py-3 text-sm text-mm-txw italic">No hay tiendas.</p>
+                      <p className="px-4 py-3 text-sm text-mm-txw italic">No hay comercios.</p>
                     )}
                   </div>
                 </div>
@@ -326,7 +326,7 @@ export function StoreGroupsTab() {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Eliminar grupo de tiendas"
+        title="Eliminar grupo de comercios"
         message={
           <>
             ¿Eliminar <span className="font-bold text-mm-g">{deleteTarget?.name}</span>?
@@ -334,7 +334,7 @@ export function StoreGroupsTab() {
               <>
                 {'\n\n'}
                 Tiene <span className="font-bold text-mm-g">{deleteTarget?.exclusive_product_count} producto(s) exclusivos</span>.
-                Al eliminarlo quedarán públicos y cualquier tienda podrá publicarlos con sus imágenes.
+                Al eliminarlo quedarán públicos y cualquier comercio podrá publicarlos con sus imágenes.
               </>
             )}
           </>

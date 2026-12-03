@@ -35,7 +35,7 @@ export async function loadFormContext(
     : [];
 
   if (esTienda && tiendas.length === 0) {
-    throw new PqrsInputError('Solo el equipo de una tienda puede radicar estos casos.', 403);
+    throw new PqrsInputError('Solo el equipo de un comercio puede radicar estos casos.', 403);
   }
 
   // Un caso es contra una tienda, así que la parte de esa tienda identifica al de

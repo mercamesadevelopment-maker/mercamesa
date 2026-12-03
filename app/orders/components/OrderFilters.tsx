@@ -78,7 +78,7 @@ export function OrderFilters({
           onChange={(e) => onStoreChange(e.target.value || null)}
           className={SELECT_CLASS}
         >
-          <option value="">Todas las tiendas</option>
+          <option value="">Todos los comercios</option>
           {stores.map((store) => (
             <option key={store.id} value={store.id}>
               {store.name}

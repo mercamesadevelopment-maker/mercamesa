@@ -124,15 +124,15 @@ export async function buildTemplateWorkbook(input: TemplateInput): Promise<Buffe
     [
       `1. En la hoja "${SHEET_NAMES.catalog}" están los productos del catálogo que puedes vender y aún no publicas.`,
       `2. Llena las columnas en verde claro SOLO en los productos que vendes: "${TEMPLATE_HEADERS.retailPrice}" y "${TEMPLATE_HEADERS.stock}" son obligatorias. Las filas que dejes vacías se ignoran: no hace falta borrarlas.`,
-      `3. "${TEMPLATE_HEADERS.productCode}" es el código con el que reconoces el producto en tu tienda, como el de su etiqueta. Es opcional: si lo dejas vacío, MercaMesa le asigna uno (por ejemplo MM-000123). Si lo escribes, no puede repetirse entre tus productos y admite máximo ${PRODUCT_CODE_MAX_LENGTH} caracteres.`,
+      `3. "${TEMPLATE_HEADERS.productCode}" es el código con el que reconoces el producto en tu comercio, como el de su etiqueta. Es opcional: si lo dejas vacío, MercaMesa le asigna uno (por ejemplo MM-000123). Si lo escribes, no puede repetirse entre tus productos y admite máximo ${PRODUCT_CODE_MAX_LENGTH} caracteres.`,
       `4. "${TEMPLATE_HEADERS.wholesalePrice}", "${TEMPLATE_HEADERS.wholesaleMinQty}" y "${TEMPLATE_HEADERS.minOrderQty}" son opcionales. El mayorista no puede superar al minorista.`,
       `5. "${TEMPLATE_HEADERS.unit}" ya viene sugerida; cámbiala solo si vendes en otra, eligiéndola de la lista.`,
       '6. Las columnas en gris son del catálogo y no se cambian.',
-      `7. Están los productos del catálogo público y los de tu grupo de tiendas, si tienes uno; los que ya publicaste no se repiten. Puedes llenar todas las filas que necesites, hasta las ${input.products.length} de esta plantilla, y subirla de una sola vez.`,
+      `7. Están los productos del catálogo público y los de tu grupo de comercios, si tienes uno; los que ya publicaste no se repiten. Puedes llenar todas las filas que necesites, hasta las ${input.products.length} de esta plantilla, y subirla de una sola vez.`,
       `8. ¿Vendes algo que no está en "${SHEET_NAMES.catalog}"? Búscalo primero ahí (Ctrl + B). Si no está, agrégalo en la hoja "${SHEET_NAMES.newProducts}": una fila por producto, con "${NEW_PRODUCT_HEADERS.category}" y "${NEW_PRODUCT_HEADERS.unit}" elegidas de la lista.`,
-      '9. Los productos nuevos se publican en tu tienda de una vez, sin foto, y quedan en revisión: el equipo de MercaMesa los revisa antes de sumarlos al catálogo de todas las tiendas. La foto la puedes agregar después desde Productos.',
+      '9. Los productos nuevos se publican en tu comercio de una vez, sin foto, y quedan en revisión: el equipo de MercaMesa los revisa antes de sumarlos al catálogo de todos los comercios. La foto la puedes agregar después desde Productos.',
       '10. Guarda el archivo como Excel (.xlsx) y súbelo desde Productos → Carga masiva. Si lo guardas como CSV, solo se lee la hoja "Productos".',
-      `11. Fotos: si tu tienda tiene productos propios (de tu grupo de tiendas o propuestos por ti), nombra cada foto con su "${TEMPLATE_HEADERS.catalogCode}", por ejemplo papa-criolla.jpg, y súbelas todas juntas desde Productos → Cargar imágenes.`,
+      `11. Fotos: si tu comercio tiene productos propios (de tu grupo de comercios o propuestos por ti), nombra cada foto con su "${TEMPLATE_HEADERS.catalogCode}", por ejemplo papa-criolla.jpg, y súbelas todas juntas desde Productos → Cargar imágenes.`,
     ]
   );
 

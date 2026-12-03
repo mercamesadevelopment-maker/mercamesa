@@ -177,7 +177,7 @@ export default function StoreDetailPage() {
     [reviews]
   );
 
-  if (loadingStore) return <div className="p-12 text-center text-mm-txs">Cargando tienda...</div>;
+  if (loadingStore) return <div className="p-12 text-center text-mm-txs">Cargando comercio...</div>;
   if (error || !store) return <div className="p-12 text-center text-r">{error || 'No encontrada'}</div>;
 
   return (
@@ -186,7 +186,7 @@ export default function StoreDetailPage() {
         onClick={() => router.push('/stores')}
         className="flex items-center gap-2 text-mm-g font-bold mb-6 hover:translate-x-1 transition-transform"
       >
-        <ArrowLeft className="w-5 h-5" /> Volver a tiendas
+        <ArrowLeft className="w-5 h-5" /> Volver a comercios
       </button>
 
       <StoreHeader
@@ -211,7 +211,7 @@ export default function StoreDetailPage() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-mm-txw" />
               <input 
                 type="text" 
-                placeholder="¿Qué estás buscando en esta tienda?" 
+                placeholder="¿Qué estás buscando en este comercio?" 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full bg-white border border-mm-crd rounded-full py-2.5 pl-11 pr-4 text-sm outline-none focus:border-mm-g transition-all"

@@ -12,7 +12,7 @@ export const tienda = z
   .string()
   .max(120)
   .optional()
-  .describe('El nombre de la tienda, solo si la persona tiene varias. Con una, no hace falta.');
+  .describe('El nombre del comercio, solo si la persona tiene varios. Con uno, no hace falta.');
 
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha AAAA-MM-DD');
 
@@ -23,11 +23,11 @@ export function registerTendero(server: McpServer) {
   server.registerTool(
     'pedidos_del_tendero',
     {
-      title: 'Pedidos de la tienda',
+      title: 'Pedidos del comercio',
       description:
-        'Las partes de pedido de la tienda de la persona del teléfono, lo más urgente primero: las que hay que preparar, las que se ' +
-        'están empacando, las listas para recoger y las que van en camino. Solo pedidos pagados. De cada una: productos de su tienda, ' +
-        'notas del comprador y de empaque, si es refrigerado, si va junto con otras tiendas, el estado del domicilio y `siguiente` ' +
+        'Las partes de pedido del comercio de la persona del teléfono, lo más urgente primero: las que hay que preparar, las que se ' +
+        'están empacando, las listas para recoger y las que van en camino. Solo pedidos pagados. De cada una: productos de su comercio, ' +
+        'notas del comprador y de empaque, si es refrigerado, si va junto con otros comercios, el estado del domicilio y `siguiente` ' +
         '(el paso que sigue, para cambiar_estado_subpedido). Del comprador solo el primer nombre y el barrio. Nunca trae códigos.',
       inputSchema: z.object({
         telefono,
@@ -46,12 +46,12 @@ export function registerTendero(server: McpServer) {
   server.registerTool(
     'liquidacion_del_tendero',
     {
-      title: 'Liquidación de la tienda',
+      title: 'Liquidación del comercio',
       description:
-        'Lo que se le paga a la tienda de la persona del teléfono: lo vendido (pedidos entregados y pagados del periodo), lo pagado en ' +
-        'el periodo, el próximo pago (fecha de la siguiente liquidación, valor y descuentos por devoluciones que asume la tienda) y lo ' +
+        'Lo que se le paga al comercio de la persona del teléfono: lo vendido (pedidos entregados y pagados del periodo), lo pagado en ' +
+        'el periodo, el próximo pago (fecha de la siguiente liquidación, valor y descuentos por devoluciones que asume el comercio) y lo ' +
         'retenido con su razón (sin cuenta verificada, sin factura, con un caso abierto o aún en el periodo de espera). ' +
-        'A la tienda se le paga el valor de sus productos; MercaMesa cobra lo suyo al comprador. `retenciones` es null: el sistema no las calcula.',
+        'Al comercio se le paga el valor de sus productos; MercaMesa cobra lo suyo al comprador. `retenciones` es null: el sistema no las calcula.',
       inputSchema: z.object({
         telefono,
         tienda,
@@ -73,17 +73,17 @@ export function registerTendero(server: McpServer) {
   server.registerTool(
     'inventario_del_tendero',
     {
-      title: 'Inventario de la tienda',
+      title: 'Inventario del comercio',
       description:
-        'Los productos de la tienda de la persona del teléfono, también los que no están publicados, sin precio o sin existencias ' +
+        'Los productos del comercio de la persona del teléfono, también los que no están publicados, sin precio o sin existencias ' +
         '(buscar_productos solo trae lo publicado). De cada uno: `id` y `codigo` (los que recibe actualizar_precio), nombre, categoría, ' +
         'unidad, precio, precio y mínimo mayorista, existencias, si está publicado y `falta_precio`. Los productos exclusivos de un grupo ' +
-        'de tiendas le llegan a la tienda sin publicar y en $0: con `filtro: "sin_precio"` salen los que esperan precio. ' +
+        'de comercios le llegan al comercio sin publicar y en $0: con `filtro: "sin_precio"` salen los que esperan precio. ' +
         'Búsqueda tolerante a errores de ortografía. 20 por página.',
       inputSchema: z.object({
         telefono,
         tienda,
-        texto: z.string().max(80).optional().describe('Lo que busca el tendero, por ejemplo "huevo".'),
+        texto: z.string().max(80).optional().describe('Lo que busca el comerciante, por ejemplo "huevo".'),
         filtro: z
           .enum(['todos', 'sin_publicar', 'sin_precio', 'sin_stock'])
           .optional()

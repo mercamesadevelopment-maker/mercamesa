@@ -20,7 +20,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ch
       case 'not_found':
         return NextResponse.json({ error: 'Ese cambio no existe.' }, { status: 404 });
       case 'forbidden':
-        return NextResponse.json({ error: 'No tienes permisos sobre esta tienda.' }, { status: 403 });
+        return NextResponse.json({ error: 'No tienes permisos sobre este comercio.' }, { status: 403 });
       case 'conflict':
         return NextResponse.json({ error: result.message }, { status: 409 });
       case 'invalid':

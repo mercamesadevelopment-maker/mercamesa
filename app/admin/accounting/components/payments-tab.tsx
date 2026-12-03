@@ -46,7 +46,7 @@ export function PaymentsTab({ query, pagination }: AccountingTabProps) {
     },
     {
       key: 'stores',
-      label: 'Tienda y plaza',
+      label: 'Comercio y plaza',
       render: (p: PaymentRow) => (
         <div className="text-xs">
           <p className="text-mm-txs">{p.storeNames.join(', ') || '—'}</p>

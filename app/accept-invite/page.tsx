@@ -277,7 +277,7 @@ export default function AcceptInvite() {
                   </>
                 ) : (
                   <>
-                    Tu perfil de vendedor ha sido creado exitosamente y has sido asignado como miembro de la tienda{' '}
+                    Tu perfil de vendedor ha sido creado exitosamente y has sido asignado como miembro del comercio{' '}
                     <span className="font-bold text-mm-g">{storeName}</span>.
                   </>
                 )}

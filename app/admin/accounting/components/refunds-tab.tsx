@@ -75,7 +75,7 @@ export function RefundsTab({ query, pagination }: AccountingTabProps) {
     },
     {
       key: 'store',
-      label: 'Tienda y plaza',
+      label: 'Comercio y plaza',
       render: (r: RefundRow) => (
         <div className="text-xs">
           <p className="text-mm-txs">{r.storeName ?? '—'}</p>

@@ -67,7 +67,7 @@ export function toStoreOrderCard(so: any, itemsData: any[]): Order {
     bayReceivedAt: so.bay_received_at ?? null,
     date: so.created_at || new Date().toISOString(),
     storeId: so.store_id,
-    storeName: so.stores?.name || 'Mi Tienda',
+    storeName: so.stores?.name || 'Mi comercio',
     storeEmoji: '🏪',
     items: storeItems,
     total: Number(so.subtotal),

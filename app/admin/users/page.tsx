@@ -279,7 +279,7 @@ export default function AdminUsersPage() {
     },
     {
       key: 'stores',
-      label: 'Tiendas',
+      label: 'Comercios',
       render: (u: AdminUser) =>
         u.stores.length === 0 ? (
           <span className="text-xs text-mm-txw">—</span>

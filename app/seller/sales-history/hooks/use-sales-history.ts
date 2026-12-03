@@ -186,7 +186,7 @@ export function useSalesHistory() {
     selectedItem,
     setSelectedItem,
     totalHistoricalRevenue,
-    storeName: storeName || 'Mi Tienda',
+    storeName: storeName || 'Mi comercio',
     loading: loading || !storeId,
     stores,
     storeId,

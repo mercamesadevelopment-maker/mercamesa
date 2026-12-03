@@ -127,12 +127,12 @@ export function OffersView() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-4xl font-display text-mm-g mb-2">Ofertas por Tienda</h1>
+            <h1 className="text-4xl font-display text-mm-g mb-2">Ofertas por Comercio</h1>
             <p className="text-mm-txs">Registra y administra ofertas y promociones especiales.</p>
           </div>
           {stores.length > 1 && (
             <div className="flex flex-col gap-1 min-w-[200px] ml-4">
-              <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Tienda Activa</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Comercio Activo</label>
               <select
                 value={storeId || ''}
                 onChange={(e) => selectStore(e.target.value)}
@@ -171,7 +171,7 @@ export function OffersView() {
           data={offers}
           columns={columns}
           actions={actions}
-          emptyMessage="No hay ofertas registradas en esta tienda."
+          emptyMessage="No hay ofertas registradas en este comercio."
         />
       </div>
 

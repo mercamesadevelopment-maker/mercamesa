@@ -27,10 +27,10 @@ export interface StoreFieldsInput {
 export function validateStoreFields(input: StoreFieldsInput): string | null {
   const name = input.name?.trim() ?? '';
   if (input.name !== undefined && !name) {
-    return 'El nombre de la tienda es obligatorio.';
+    return 'El nombre del comercio es obligatorio.';
   }
   if (name.length > NAME_MAX_LENGTH) {
-    return `El nombre de la tienda no puede superar los ${NAME_MAX_LENGTH} caracteres.`;
+    return `El nombre del comercio no puede superar los ${NAME_MAX_LENGTH} caracteres.`;
   }
 
   if (input.description && input.description.length > STORE_DESCRIPTION_MAX_LENGTH) {

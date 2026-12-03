@@ -81,7 +81,7 @@ export function ProductsView() {
     grid,
     targets: gridRows,
     units,
-    storeLabel: stores.length > 1 ? 'mis tiendas' : storeName || 'mi tienda',
+    storeLabel: stores.length > 1 ? 'mis comercios' : storeName || 'mi comercio',
     withStore: stores.length > 1,
     products: () =>
       gridRows.map((r) => ({
@@ -307,7 +307,7 @@ export function ProductsView() {
               }}
               className="w-full px-4 py-2.5 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none transition-all text-sm text-mm-g cursor-pointer"
             >
-              <option value="" className="text-mm-txw">Todas las tiendas</option>
+              <option value="" className="text-mm-txw">Todos los comercios</option>
               {stores.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -462,7 +462,7 @@ export function ProductsView() {
               lo permite.
               {'\n\n'}
               Lo que sí puedes hacer es <span className="font-bold">desactivarlo</span>: deja de
-              mostrarse en tu tienda de inmediato y los pedidos viejos siguen completos. Puedes
+              mostrarse en tu comercio de inmediato y los pedidos viejos siguen completos. Puedes
               volver a publicarlo cuando quieras.
             </>
           ) : (

@@ -73,7 +73,7 @@ export function HomeMission({ onLogin, onRegister, onPlayVideo }: HomeMissionPro
           {play('sm')}
         </div>
         <p className="m-0 mt-5 text-[15px] leading-[1.6] text-tinta-texto">
-          Nuestra misión es que la plaza llegue a más mesas, y que a cada tendero y campesino le llegue un mejor precio
+          Nuestra misión es que la plaza llegue a más mesas, y que a cada comerciante y campesino le llegue un mejor precio
           por su trabajo.
         </p>
         <Values className="mt-4 flex flex-wrap gap-2" />
@@ -87,7 +87,7 @@ export function HomeMission({ onLogin, onRegister, onPlayVideo }: HomeMissionPro
             Llegamos a revolucionar la forma en que mercas.
           </h2>
           <p className="m-0 mt-[22px] text-[17px] leading-[1.6] text-tinta-texto">
-            Nuestra misión es que la plaza llegue a más mesas, y que a cada tendero y campesino le llegue un mejor
+            Nuestra misión es que la plaza llegue a más mesas, y que a cada comerciante y campesino le llegue un mejor
             precio por su trabajo. Tú ahorras tiempo y dinero; ellos venden más.
           </p>
           <Values className="mt-[22px] flex flex-wrap gap-2" />

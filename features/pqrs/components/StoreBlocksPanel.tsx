@@ -15,7 +15,7 @@ export function StoreBlocksPanel({ storeId }: { storeId: string | null | undefin
 
   return (
     <div className="bg-white rounded-3xl border border-mm-crd p-4 sm:p-5 mb-4 text-sm">
-      <Disclosure label={`Compradores bloqueados en tu tienda (${blocks.length})`}>
+      <Disclosure label={`Compradores bloqueados en tu comercio (${blocks.length})`}>
         <ul className="divide-y divide-mm-crd/60 mt-3">
           {blocks.map((b) => (
             <li key={b.id} className="py-2.5">

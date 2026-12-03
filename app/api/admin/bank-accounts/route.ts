@@ -51,7 +51,7 @@ export async function GET() {
           accounts: cuentas.map((c) => ({
             id: c.id,
             storeId: c.store_id,
-            storeName: c.stores?.name ?? 'Tienda',
+            storeName: c.stores?.name ?? 'Comercio',
             paymentMethod: c.payment_method,
             brebKey: c.breb_key,
             bankCode: c.bank_code,

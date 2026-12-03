@@ -13,7 +13,7 @@ import { PqrsPhotos } from './PqrsPhotos';
 
 const AUTHOR_LABELS: Record<PqrsMessage['authorAs'], string> = {
   buyer: 'Comprador',
-  seller: 'Tienda',
+  seller: 'Comercio',
   admin: 'MercaMesa',
   system: 'Sistema',
 };

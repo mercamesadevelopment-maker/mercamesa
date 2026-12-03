@@ -39,7 +39,7 @@ export async function PATCH(request: Request) {
         .maybeSingle();
 
       if (!group) {
-        return NextResponse.json({ error: 'El grupo de tiendas no existe.' }, { status: 400 });
+        return NextResponse.json({ error: 'El grupo de comercios no existe.' }, { status: 400 });
       }
     }
 

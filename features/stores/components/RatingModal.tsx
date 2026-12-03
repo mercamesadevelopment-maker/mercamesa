@@ -71,7 +71,7 @@ export function RatingModal({
               ¿Qué tal tu compra?
             </h2>
             <p className="text-mm-txs mb-8 font-medium">
-              Califica a <span className="text-mm-g font-bold">{storeName || 'la tienda'}</span>
+              Califica a <span className="text-mm-g font-bold">{storeName || 'el comercio'}</span>
             </p>
 
             <div className="flex justify-center gap-2 mb-8">

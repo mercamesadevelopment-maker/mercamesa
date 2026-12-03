@@ -19,9 +19,9 @@ export const HOME_NAV = [
 export type StepIcon = 'chat' | 'compare' | 'home';
 
 export const HOME_STEPS: { icon: StepIcon; title: string; subtitle: string }[] = [
-  { icon: 'chat', title: '1. Chatea con la IA', subtitle: 'Carolina, nuestra tendera digital' },
+  { icon: 'chat', title: '1. Chatea con la IA', subtitle: 'Carolina, nuestra comerciante digital' },
   { icon: 'compare', title: '2. Compara y arma', subtitle: 'Lo fresco y el mejor precio de la plaza' },
-  { icon: 'home', title: '3. Llega a tu mesa', subtitle: 'Escogido por los tenderos para ti' },
+  { icon: 'home', title: '3. Llega a tu mesa', subtitle: 'Escogido por los comerciantes para ti' },
 ];
 
 export const HOME_VIDEO_CARD = { title: 'Mira el video', subtitle: 'La historia de la plaza · 1:24' };

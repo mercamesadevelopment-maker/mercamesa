@@ -11,11 +11,11 @@
 export const MAX_STORES_PER_ORDER = 9;
 
 export function tooManyStoresMessage(count: number): string {
-  return `Un pedido puede tener productos de hasta ${MAX_STORES_PER_ORDER} tiendas, y el tuyo tiene ${count}. Quita los de alguna tienda para continuar.`;
+  return `Un pedido puede tener productos de hasta ${MAX_STORES_PER_ORDER} comercios, y el tuyo tiene ${count}. Quita los de algún comercio para continuar.`;
 }
 
 /** El mensaje cuando la canasta ya está en el tope y se intenta sumar otra tienda. */
-export const STORE_LIMIT_REACHED_MESSAGE = `Tu canasta ya tiene productos de ${MAX_STORES_PER_ORDER} tiendas, el máximo para un pedido. Termina este pedido o quita los de alguna tienda para agregar de otra.`;
+export const STORE_LIMIT_REACHED_MESSAGE = `Tu canasta ya tiene productos de ${MAX_STORES_PER_ORDER} comercios, el máximo para un pedido. Termina este pedido o quita los de algún comercio para agregar de otro.`;
 
 /**
  * Hasta dónde deja subir el contador: las existencias o, si es menor, el máximo

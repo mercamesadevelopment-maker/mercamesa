@@ -21,9 +21,9 @@ const bogota = (fechaHora: string) => new Date(`${fechaHora}-05:00`);
 
 describe('openStatus sin horario de festivos (como antes)', () => {
   it('abierta, antes de abrir y domingo cerrado', () => {
-    expect(openStatus(semana, bogota('2026-12-03T10:00'))).toEqual({ isOpen: true, label: 'Abierta · cierra a las 18:00' });
-    expect(openStatus(semana, bogota('2026-12-03T07:00')).label).toBe('Cerrada · abre hoy a las 08:00');
-    expect(openStatus(semana, bogota('2026-12-06T12:00')).label).toBe('Cerrada · abre mañana a las 08:00');
+    expect(openStatus(semana, bogota('2026-12-03T10:00'))).toEqual({ isOpen: true, label: 'Abierto · cierra a las 18:00' });
+    expect(openStatus(semana, bogota('2026-12-03T07:00')).label).toBe('Cerrado · abre hoy a las 08:00');
+    expect(openStatus(semana, bogota('2026-12-06T12:00')).label).toBe('Cerrado · abre mañana a las 08:00');
   });
 
   it('un festivo es un día cualquiera si la tienda no tiene horario de festivos', () => {
@@ -36,26 +36,26 @@ describe('openStatus con horario de festivos', () => {
   it('cerrada el festivo', () => {
     expect(openStatus(semana, bogota('2026-12-08T10:00'), cerrado)).toEqual({
       isOpen: false,
-      label: 'Cerrada por festivo · abre mañana a las 08:00',
+      label: 'Cerrado por festivo · abre mañana a las 08:00',
     });
   });
 
   it('con horario especial el festivo', () => {
     expect(openStatus(semana, bogota('2026-12-08T10:00'), especial)).toEqual({
       isOpen: true,
-      label: 'Abierta · horario de festivo, cierra a las 14:00',
+      label: 'Abierto · horario de festivo, cierra a las 14:00',
     });
-    expect(openStatus(semana, bogota('2026-12-08T08:30'), especial).label).toBe('Cerrada · abre hoy (festivo) a las 09:00');
-    expect(openStatus(semana, bogota('2026-12-08T15:00'), especial).label).toBe('Cerrada · abre mañana a las 08:00');
+    expect(openStatus(semana, bogota('2026-12-08T08:30'), especial).label).toBe('Cerrado · abre hoy (festivo) a las 09:00');
+    expect(openStatus(semana, bogota('2026-12-08T15:00'), especial).label).toBe('Cerrado · abre mañana a las 08:00');
   });
 
   it('la víspera, «abre mañana» respeta el festivo', () => {
-    expect(openStatus(semana, bogota('2026-12-07T20:00'), especial).label).toBe('Cerrada · abre mañana (festivo) a las 09:00');
-    expect(openStatus(semana, bogota('2026-12-07T20:00'), cerrado).label).toBe('Cerrada · abre el miércoles a las 08:00');
+    expect(openStatus(semana, bogota('2026-12-07T20:00'), especial).label).toBe('Cerrado · abre mañana (festivo) a las 09:00');
+    expect(openStatus(semana, bogota('2026-12-07T20:00'), cerrado).label).toBe('Cerrado · abre el miércoles a las 08:00');
   });
 
   it('un día normal no cambia', () => {
-    expect(openStatus(semana, bogota('2026-12-03T10:00'), cerrado).label).toBe('Abierta · cierra a las 18:00');
+    expect(openStatus(semana, bogota('2026-12-03T10:00'), cerrado).label).toBe('Abierto · cierra a las 18:00');
   });
 });
 

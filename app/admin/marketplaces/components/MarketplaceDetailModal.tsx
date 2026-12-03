@@ -149,7 +149,7 @@ export function MarketplaceDetailModal({
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-mm-g uppercase tracking-widest">
-                  Tiendas Asociadas ({data.stores_count || 0})
+                  Comercios Asociados ({data.stores_count || 0})
                 </h3>
               </div>
 
@@ -186,7 +186,7 @@ export function MarketplaceDetailModal({
                 </div>
               ) : (
                 <div className="text-center p-8 bg-mm-gbg/30 rounded-2xl border border-mm-crd/50 text-mm-txw text-sm">
-                  Esta plaza aún no tiene tiendas registradas.
+                  Esta plaza aún no tiene comercios registrados.
                 </div>
               )}
             </div>

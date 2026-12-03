@@ -15,7 +15,7 @@ export function CartStoreConflictModal() {
       isOpen={conflict !== null}
       onClose={handleClose}
       onConfirm={handleClose}
-      title={conflict?.storeLimit ? 'Llegaste al máximo de tiendas.' : 'Estas tiendas no despachan juntas.'}
+      title={conflict?.storeLimit ? 'Llegaste al máximo de comercios.' : 'Estos comercios no despachan juntos.'}
       message={
         conflict?.storeLimit ? (
           STORE_LIMIT_REACHED_MESSAGE
@@ -23,10 +23,10 @@ export function CartStoreConflictModal() {
         <>
           Tu carrito tiene productos de{' '}
           <strong className="font-bold text-mm-g">
-            {conflict?.currentStoreName ?? 'otra tienda'}
+            {conflict?.currentStoreName ?? 'otro comercio'}
           </strong>
-          . En un mismo pedido puedes juntar tiendas de la misma plaza, porque
-          salen en una sola entrega; esta tienda despacha desde otro lugar.
+          . En un mismo pedido puedes juntar comercios de la misma plaza, porque
+          salen en una sola entrega; este comercio despacha desde otro lugar.
           Termina tu pedido o vacía el carrito para comprar acá.
         </>
         )
