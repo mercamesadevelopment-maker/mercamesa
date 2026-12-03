@@ -152,6 +152,9 @@ export async function PUT(
     }
 
     updateData.last_price_update = new Date().toISOString();
+    // Para el historial de precios (el disparador las lee y las vacía).
+    updateData.price_changed_by = user.id;
+    updateData.price_change_origin = 'panel';
 
     const { data, error } = await supabase.from('store_products').update(updateData).eq('id', id).select().single();
 

@@ -35,6 +35,8 @@ import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
 import { ORDER_STATUS_LABELS, type OrderStatus } from '@/app/orders/types/order.types';
 import { useSellerDashboard, type Trend } from '../hooks/use-seller-dashboard';
+import { useStockReminder } from '../hooks/use-stock-reminder';
+import { PriceStockReminder } from './price-stock-reminder';
 
 const LOCAL_COLOR = '#4C7A5E';
 const DIGITAL_COLOR = '#E8734A';
@@ -65,6 +67,7 @@ export function DashboardView() {
     reputation,
     hasSales,
   } = useSellerDashboard();
+  const reminder = useStockReminder();
 
   const channelData = [
     { name: 'Ventas en local', value: metrics.localRevenue, fill: LOCAL_COLOR },
@@ -74,6 +77,8 @@ export function DashboardView() {
 
   return (
     <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-12 bg-mm-gbg/10 min-h-screen">
+      {reminder.visible && <PriceStockReminder onDismiss={reminder.dismiss} />}
+
       {/* Encabezado */}
       <div className="relative overflow-hidden bg-mm-g rounded-[48px] p-8 lg:p-12 text-white shadow-2xl shadow-mm-g/20">
         <div className="absolute top-0 right-0 w-64 h-64 bg-mm-oro opacity-10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-fields';
 import { StepBar } from '@/components/ui/step-bar';
 import { ROLE_ROUTES } from '@/lib/auth/roles';
+import { TENDERO_ENTRO_KEY } from '@/lib/sellers/stock-reminder';
 import { useAuthHooks } from '../hooks/useAuth';
 import { BrandLogo } from '@/components/ui/brand-logo';
 
@@ -52,6 +53,15 @@ export function LoginModal({
 
   const entrar = (roleKey: string) => {
     onClose();
+    // El tablero del tendero le recuerda tener precios e inventario al día, solo
+    // al entrar y no al recargar (`lib/sellers/stock-reminder.ts`).
+    if (roleKey === 'provider') {
+      try {
+        sessionStorage.setItem(TENDERO_ENTRO_KEY, '1');
+      } catch {
+        // Sin almacenamiento (modo privado estricto) no hay recordatorio; se entra igual.
+      }
+    }
     // Navegación completa (no router.push): el login corre en el servidor y deja
     // la sesión en cookies httpOnly. El cliente Supabase del navegador que usa
     // SessionProvider ya está montado desde antes del login y no se entera de esas

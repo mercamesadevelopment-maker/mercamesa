@@ -392,6 +392,30 @@ y el archivo sale con la cuenta verificada vigente de cada tienda (`payout_items
 ella). Mismos pedidos y montos, mismo nombre; queda `file_regenerated_at/by`. Si el banco ya pagó alguna
 línea, no se usa: pagaría dos veces.
 
+## Historial de precios
+
+Cada cambio del precio o del precio mayorista de un producto de tienda queda en `store_product_price_changes`:
+quién, cuándo, lo anterior, lo nuevo y desde dónde (`panel`, `tabla`, `whatsapp`, `reversion` o `sistema`). Lo
+escribe el disparador `registrar_cambio_de_precio`, así que queda por cualquier camino.
+
+- El actor es `auth.uid()` o, si se escribe con la llave de servicio (el MCP), la columna de paso
+  `store_products.price_changed_by`. El origen va en `price_change_origin`. El disparador vacía las dos.
+- Quien escriba un precio por un camino nuevo llena las dos columnas. Si no las llena, el cambio queda como
+  «sistema».
+- La tabla no tiene políticas: se lee y se revierte por el servidor (`lib/store-products/price-history.ts`), después
+  de `canManageStore`, que deja pasar al tendero de esa tienda, al admin y al superadmin.
+- Revertir pasa por `savePriceBatch`, con sus validaciones, y queda como un cambio nuevo con `reverts_id`. Solo se
+  revierte el último cambio de cada campo, y mientras lo guardado siga siendo lo que ese cambio dejó
+  (`puedeRevertir`, `price-history-rules.ts`).
+- Se ve en `PriceHistoryModal`, de `features/store-products`, desde «Mis productos» y desde Inventarios consolidados.
+
+El tablero del tendero le recuerda tener precios e inventario al día justo después de iniciar sesión, una vez al día
+en hora de Colombia y por navegador:
+
+- `LoginModal` deja la marca en `sessionStorage`;
+- la regla está en `lib/sellers/stock-reminder.ts`;
+- lo muestra `useStockReminder`, en `app/seller/dashboard`.
+
 ## Productos exclusivos de un grupo de tiendas
 
 Un producto del catálogo con `owner_group_id` es de ese grupo. Solo las tiendas del grupo lo pueden
