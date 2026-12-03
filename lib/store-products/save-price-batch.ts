@@ -41,9 +41,15 @@ export async function savePriceBatch(
   supabase: SupabaseClient<Database>,
   userId: string,
   rows: PriceBatchRow[],
-  /** De dónde viene el cambio, para la nota de la bitácora. */
-  origin: 'tabla' | 'whatsapp' = 'tabla'
+  /**
+   * De dónde viene el cambio: la nota de la bitácora de stock y el origen del
+   * historial de precios. Una reversión lleva el id del cambio que deshace.
+   */
+  origin: 'tabla' | 'whatsapp' | { revierte: string } = 'tabla'
 ): Promise<SavePriceBatchResult> {
+  const origenDelPrecio = typeof origin === 'string' ? origin : `reversion:${origin.revierte}`;
+  const notaDeStock =
+    origin === 'whatsapp' ? 'por WhatsApp' : origin === 'tabla' ? 'desde la tabla' : 'por una reversión de precio';
   const ids = rows.map((r) => r.id);
   const actuales = new Map<string, { storeId: string; values: PriceValues }>();
 
@@ -110,7 +116,13 @@ export async function savePriceBatch(
     if (row.stock !== undefined) update.stock = row.stock;
     if (row.unit_id !== undefined) update.unit_id = row.unit_id;
     if (row.is_active !== undefined) update.is_active = row.is_active;
-    if (row.price_per_unit !== undefined || row.wholesale_price !== undefined) update.last_price_update = ahora;
+    if (row.price_per_unit !== undefined || row.wholesale_price !== undefined) {
+      update.last_price_update = ahora;
+      // Para el historial de precios: el MCP escribe con la llave de servicio, sin
+      // sesión, y el disparador no sabría quién fue. Él mismo las vacía.
+      update.price_changed_by = userId;
+      update.price_change_origin = origenDelPrecio;
+    }
     if (Object.keys(update).length === 0) return;
 
     const { error } = await supabase.from('store_products').update(update).eq('id', row.id);
@@ -127,7 +139,7 @@ export async function savePriceBatch(
         type: 'adjustment',
         quantity: Math.abs(row.stock - values.stock),
         reference_type: 'adjustment_manual',
-        notes: `Ajuste ${origin === 'whatsapp' ? 'por WhatsApp' : 'desde la tabla'}: ${fmt(values.stock)} → ${fmt(row.stock)}`,
+        notes: `Ajuste ${notaDeStock}: ${fmt(values.stock)} → ${fmt(row.stock)}`,
         registered_by: userId,
       });
     }

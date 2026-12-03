@@ -1,8 +1,9 @@
 import React from 'react';
-import { Search, Plus, Edit2, Trash2, AlertCircle, CheckCircle2, Zap, History, Upload, ImagePlus, FileDown, FileUp, X } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, AlertCircle, CheckCircle2, Zap, History, Upload, ImagePlus, FileDown, FileUp, X, CircleDollarSign } from 'lucide-react';
 import { useProducts } from '../hooks/use-products';
 import { usePriceGrid } from '@/features/store-products/hooks/usePriceGrid';
 import { PriceGrid } from '@/features/store-products/components/PriceGrid';
+import { PriceHistoryModal } from '@/features/store-products/components/PriceHistoryModal';
 import { toPriceGridRow } from '../utils/price-grid-row';
 import { usePriceWorkbook } from '../hooks/use-price-workbook';
 import { StockChart } from './stock-chart';
@@ -61,6 +62,7 @@ export function ProductsView() {
   const [isHistoryOpen, setIsHistoryOpen] = React.useState(false);
   const [selectedProductForMovement, setSelectedProductForMovement] = React.useState<any | null>(null);
   const [isMovementOpen, setIsMovementOpen] = React.useState(false);
+  const [priceHistoryFor, setPriceHistoryFor] = React.useState<{ id: string; name: string } | null>(null);
 
   // La tabla tipo Excel trabaja sobre todos los productos (un filtro no borra
   // los cambios) y pinta los filtrados.
@@ -140,6 +142,13 @@ export function ProductsView() {
         title="Ver Bitácora de Inventario"
       >
         <History className="w-4 h-4" />
+      </button>
+      <button
+        className="p-2 hover:bg-mm-gbg rounded-full text-mm-txw hover:text-mm-g transition-colors"
+        onClick={() => setPriceHistoryFor({ id: String(item.id), name: item.name })}
+        title="Historial de precios"
+      >
+        <CircleDollarSign className="w-4 h-4" />
       </button>
       <button 
         className="p-2 hover:bg-mm-gbg rounded-full text-mm-txw hover:text-mm-g transition-colors"
@@ -398,6 +407,12 @@ export function ProductsView() {
         onClose={() => setIsImagesOpen(false)}
         onUploaded={fetchStoreProducts}
         storeId={storeId || undefined}
+      />
+
+      <PriceHistoryModal
+        product={priceHistoryFor}
+        onClose={() => setPriceHistoryFor(null)}
+        onReverted={fetchStoreProducts}
       />
 
       {/* Stock History Modal */}
