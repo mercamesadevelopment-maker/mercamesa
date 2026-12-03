@@ -9,27 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
-import { offerDisplayStatus } from '@/features/offers/utils/offer-display-status';
-
-const STATUS_LABELS: Record<string, string> = {
-  pending: 'Pendiente',
-  verified: 'Verificada',
-  active: 'Activa',
-  inactive: 'Inactiva',
-  expired: 'Vencida',
-  scheduled: 'Programada',
-};
-
-const STATUS_VARIANTS: Record<string, 'default' | 'success' | 'warning' | 'error'> = {
-  pending: 'warning',
-  verified: 'default',
-  active: 'success',
-  inactive: 'error',
-  // Aprobada pero ya no corre: el comprador no la ve. Ámbar y no rojo, porque
-  // no es un rechazo sino algo que el tendero puede renovar.
-  expired: 'warning',
-  scheduled: 'default',
-};
+import {
+  OFFER_STATUS_LABELS as STATUS_LABELS,
+  OFFER_STATUS_VARIANTS as STATUS_VARIANTS,
+  offerDisplayStatus,
+} from '@/features/offers/utils/offer-display-status';
 
 export function OffersView() {
   const router = useRouter();
