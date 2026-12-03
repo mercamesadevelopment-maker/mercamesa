@@ -11,6 +11,7 @@ import {
   Heart,
   User,
   Wallet,
+  ListChecks,
 } from 'lucide-react';
 
 import { DashboardTab } from './dashboard-tab';
@@ -19,8 +20,9 @@ import { PaymentsTab } from './payments-tab';
 import { FavoritesTab } from './favorites-tab';
 import { AccountTab } from './account-tab';
 import { CreditTab } from './credit-tab';
+import { ShoppingListsTab } from '@/features/shopping-lists/components/ShoppingListsTab';
 
-type TabId = 'dashboard' | 'addresses' | 'payments' | 'credit' | 'favorites' | 'account';
+type TabId = 'dashboard' | 'addresses' | 'payments' | 'credit' | 'favorites' | 'lists' | 'account';
 
 const TABS: { id: TabId; icon: React.ElementType; label: string }[] = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Inicio' },
@@ -28,14 +30,17 @@ const TABS: { id: TabId; icon: React.ElementType; label: string }[] = [
   { id: 'payments', icon: CreditCard, label: 'Pagos' },
   { id: 'credit', icon: Wallet, label: 'Saldo a favor' },
   { id: 'favorites', icon: Heart, label: 'Favoritos' },
+  { id: 'lists', icon: ListChecks, label: 'Mis listas' },
   { id: 'account', icon: User, label: 'Mi cuenta' },
 ];
 
-const BUYER_ONLY_TABS: TabId[] = ['addresses', 'payments', 'credit', 'favorites'];
+const BUYER_ONLY_TABS: TabId[] = ['addresses', 'payments', 'credit', 'favorites', 'lists'];
 
 export function ProfileLayout() {
   const session = useSession();
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  // La lista que abre un enlace directo (`?tab=lists&list=<id>`), p. ej. al guardar un pedido como lista.
+  const [initialListId, setInitialListId] = useState<string | null>(null);
   const isBuyer = session.role === 'retail' || session.role === 'wholesale';
   const visibleTabs = isBuyer ? TABS : TABS.filter((tab) => !BUYER_ONLY_TABS.includes(tab.id));
   const activeButtonRef = useRef<HTMLButtonElement>(null);
@@ -43,7 +48,12 @@ export function ProfileLayout() {
   // El checkout y el pago de un pedido mandan a `/profile?incomplete=1` cuando
   // faltan datos para facturar: se abre «Mi cuenta», que muestra el aviso.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('incomplete') === '1') setActiveTab('account');
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('incomplete') === '1') setActiveTab('account');
+    if (params.get('tab') === 'lists') {
+      setActiveTab('lists');
+      setInitialListId(params.get('list'));
+    }
   }, []);
 
   // En móvil las pestañas son una fila deslizable: si se llega a "Mi cuenta"
@@ -87,6 +97,7 @@ export function ProfileLayout() {
             {activeTab === 'payments' && <PaymentsTab key="payments" />}
             {activeTab === 'credit' && <CreditTab key="credit" />}
             {activeTab === 'favorites' && <FavoritesTab key="favorites" />}
+            {activeTab === 'lists' && <ShoppingListsTab key="lists" initialListId={initialListId} />}
             {activeTab === 'account' && <AccountTab key="account" />}
           </AnimatePresence>
         </div>

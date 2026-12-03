@@ -12,7 +12,12 @@ import { getSupabaseImageUrl } from '@/lib/supabase/supabase-image';
 import { getProductShareUrl, getProductPath } from '@/features/products/utils/share-link';
 import { ShareLinkButton } from '@/features/products/components/ShareLinkButton';
 import { useProductCart } from '@/features/products/hooks/use-product-cart';
+import { AddToListButton } from '@/features/shopping-lists/components/AddToListButton';
 import type { StoreProduct } from '@/app/products/hooks/usePublicProducts';
+
+/** Los botones redondos de la esquina de la foto: compartir y agregar a una lista. */
+const CORNER_BUTTON =
+  'w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center text-tinta transition-colors';
 
 interface ProductCardProps {
   product: StoreProduct;
@@ -70,14 +75,22 @@ export function ProductCard({ product, highlighted }: ProductCardProps) {
           {(product as any).is_featured && <Stamp tono="tinta">Destacado</Stamp>}
         </div>
         {product.id && (
-          <ShareLinkButton
-            url={getProductShareUrl(product.id)}
-            title={product.catalog_products?.name}
-            label="Compartir este producto"
-            wrapperClassName="absolute top-2 right-2 z-10"
-            className="w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center text-tinta transition-colors"
-            iconClassName="w-3.5 h-3.5"
-          />
+          <div className="absolute top-2 right-2 z-10 flex flex-col gap-1.5">
+            <ShareLinkButton
+              url={getProductShareUrl(product.id)}
+              title={product.catalog_products?.name}
+              label="Compartir este producto"
+              className={CORNER_BUTTON}
+              iconClassName="w-3.5 h-3.5"
+            />
+            <AddToListButton
+              storeProductId={product.id}
+              productName={productName}
+              unit={unit}
+              className={CORNER_BUTTON}
+              iconClassName="w-3.5 h-3.5"
+            />
+          </div>
         )}
         {/* La foto y el nombre llevan a la página del producto, donde está el zoom.
             El enlace es hermano del botón de compartir, no lo envuelve: compartir

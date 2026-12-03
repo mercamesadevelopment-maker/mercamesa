@@ -89,6 +89,9 @@ export async function listStorefront(
      */
     const productId = params.get('product_id');
     if (productId) query = query.eq('id', productId);
+    // Varios a la vez: los renglones de una lista de compras (`loadStorefrontByIds`).
+    const productIds = params.get('product_ids');
+    if (productIds) query = query.in('id', productIds.split(','));
 
     // Tolerante a errores de ortografía: «bino» encuentra «vino» (lib/search).
     if (parecidos) query = query.in('catalog_product_id', parecidos);
@@ -184,6 +187,25 @@ export async function listStorefront(
   }
 
   return { data: filas.map((fila) => toStorefrontItem(fila, precios.get(fila.id))), count, paginated, sugerido };
+}
+
+/**
+ * Estos productos tal como los muestra la vitrina, con la oferta vigente. Lo
+ * que la vitrina oculta (sin publicar, sin precio, exclusivo de otro grupo) no
+ * vuelve. Va por tandas para que la URL de PostgREST no se desborde.
+ */
+export async function loadStorefrontByIds(
+  supabase: SupabaseClient<any>,
+  ids: string[]
+): Promise<Map<string, ReturnType<typeof toStorefrontItem>>> {
+  const encontrados = new Map<string, ReturnType<typeof toStorefrontItem>>();
+  const unicos = [...new Set(ids)];
+  for (let i = 0; i < unicos.length; i += TANDA_DE_OFERTAS) {
+    const tanda = unicos.slice(i, i + TANDA_DE_OFERTAS);
+    const { data } = await listStorefront(supabase, new URLSearchParams({ product_ids: tanda.join(',') }), null);
+    data.forEach((item) => encontrados.set(item.id, item));
+  }
+  return encontrados;
 }
 
 /**
