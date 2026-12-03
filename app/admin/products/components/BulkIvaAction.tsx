@@ -43,7 +43,7 @@ export function BulkIvaAction({ selectedIds, onApplied }: BulkIvaActionProps) {
         onConfirm={() => bulk.apply(selectedIds)}
         title="Cambiar el IVA"
         message={
-          `${cuantos} producto(s) quedarán con IVA del ${ivaLabel(bulk.ivaRate)}, incluido en el precio de cada tienda. ` +
+          `${cuantos} producto(s) quedarán con IVA del ${ivaLabel(bulk.ivaRate)}, incluido en el precio de cada comercio. ` +
           'Los pedidos ya hechos no cambian.' +
           (bulk.ivaRate > 0 ? ' Hoy la factura no discrimina IVA: confírmalo antes con contabilidad.' : '')
         }

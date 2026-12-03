@@ -47,7 +47,7 @@ async function loadAndAuthorize(
 
   if (!(await canManageStore(supabase, current.store_id, userId))) {
     return {
-      response: NextResponse.json({ error: 'No tienes permisos sobre esta tienda.' }, { status: 403 }),
+      response: NextResponse.json({ error: 'No tienes permisos sobre este comercio.' }, { status: 403 }),
     };
   }
 
@@ -81,7 +81,7 @@ export async function PUT(
     if (targetStoreId !== current.store_id) {
       if (!(await canManageStore(supabase, targetStoreId, user.id))) {
         return NextResponse.json(
-          { error: 'No tienes permisos sobre la tienda destino.' },
+          { error: 'No tienes permisos sobre el comercio destino.' },
           { status: 403 }
         );
       }
@@ -207,7 +207,7 @@ export async function DELETE(
         `Este producto aparece en ${pedidos} ${pedidos === 1 ? 'pedido' : 'pedidos'} y no se puede eliminar:`,
         'borrarlo se llevaría por delante ese historial de ventas.',
         '',
-        'Desactívalo para que deje de mostrarse en la tienda sin perder nada.',
+        'Desactívalo para que deje de mostrarse en el comercio sin perder nada.',
       ].join('\n');
 
       return NextResponse.json({ error: message, orderCount: pedidos }, { status: 409 });

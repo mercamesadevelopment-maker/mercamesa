@@ -38,7 +38,7 @@ export async function POST(
     // cuenta rebotando entre los dos.
     if (!aprobar && !motivo) {
       return NextResponse.json(
-        { error: 'Escribe por qué se rechaza, para que la tienda sepa qué corregir.' },
+        { error: 'Escribe por qué se rechaza, para que el comercio sepa qué corregir.' },
         { status: 400 }
       );
     }
@@ -57,7 +57,7 @@ export async function POST(
     // dispersión solo mira la vigente.
     if (!cuenta.is_current) {
       return NextResponse.json(
-        { error: 'Esta cuenta ya no es la vigente de la tienda.' },
+        { error: 'Esta cuenta ya no es la vigente del comercio.' },
         { status: 409 }
       );
     }

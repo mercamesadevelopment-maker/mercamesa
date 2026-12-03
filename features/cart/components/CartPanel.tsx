@@ -288,7 +288,7 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                         <ShoppingBag className="w-4 h-4 shrink-0 mt-0.5 text-mm-g" />
                         <p className="text-xs text-mm-txs leading-relaxed">
                           <span className="font-bold text-mm-g">
-                            Tu pedido tiene productos de {cartByStore.length} tiendas.
+                            Tu pedido tiene productos de {cartByStore.length} comercios.
                           </span>{" "}
                           Se arma en la plaza y te llega en una sola entrega: pagas
                           un solo domicilio.

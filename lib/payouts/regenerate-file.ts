@@ -49,10 +49,10 @@ export async function regenerarArchivo(
     .in('store_id', storeIds)
     .eq('is_current', true)
     .eq('status', 'verified');
-  if (vigentesError) throw new Error('No se pudieron leer las cuentas de las tiendas.');
+  if (vigentesError) throw new Error('No se pudieron leer las cuentas de los comercios.');
 
   const plan = planearCuentas(
-    items.map((i) => ({ storeId: i.store_id, storeName: i.stores?.name ?? 'Tienda', bankAccountId: i.bank_account_id })),
+    items.map((i) => ({ storeId: i.store_id, storeName: i.stores?.name ?? 'Comercio', bankAccountId: i.bank_account_id })),
     (vigentes ?? []).map((c) => ({ storeId: c.store_id, id: c.id }))
   );
   if ('error' in plan) throw new RegenerarError(plan.error);

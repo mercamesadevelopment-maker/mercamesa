@@ -125,7 +125,7 @@ export function ReorderModal({
             image: line.image || null,
             plazaId: 1,
             storeId: line.storeId!,
-            storeName: line.storeName || 'Tienda',
+            storeName: line.storeName || 'Comercio',
           } as any,
           line.availableQty,
           line.offerId
@@ -154,7 +154,7 @@ export function ReorderModal({
       <div className="min-w-0 flex-grow">
         <p className="truncate text-sm font-medium text-mm-g">{line.name}</p>
         <p className="text-xs text-mm-txw">
-          {line.status === 'unavailable' && 'Ya no se vende en esta tienda'}
+          {line.status === 'unavailable' && 'Ya no se vende en este comercio'}
           {line.status === 'out_of_stock' && 'Sin existencias'}
           {line.status === 'partial' &&
             `Solo quedan ${line.availableQty} ${line.unit || ''} de los ${line.requestedQty} que pediste`}
@@ -216,8 +216,8 @@ export function ReorderModal({
                   <div className="mb-1 flex items-center gap-2 font-bold">
                     <AlertTriangle className="h-4 w-4" /> Tu carrito es de otra plaza
                   </div>
-                  En un pedido solo se juntan tiendas de la misma plaza. Si continúas, se vaciará tu
-                  carrito actual y quedarán solo los productos de {storeName || 'esta tienda'}.
+                  En un pedido solo se juntan comercios de la misma plaza. Si continúas, se vaciará tu
+                  carrito actual y quedarán solo los productos de {storeName || 'este comercio'}.
                 </div>
               )}
 

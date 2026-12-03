@@ -26,10 +26,10 @@ describe('toDeliveryTimeline', () => {
   it('cuenta la historia del domicilio en orden', () => {
     expect(toDeliveryTimeline(prueba, 'store').map((e) => e.text)).toEqual([
       'Buscando conductor',
-      'Álvaro Ruiz aceptó y va hacia la tienda',
+      'Álvaro Ruiz aceptó y va hacia el comercio',
       'Álvaro Ruiz canceló; Picap busca otro conductor',
       'Buscando conductor',
-      'Mateo Atehortúa aceptó y va hacia la tienda',
+      'Mateo Atehortúa aceptó y va hacia el comercio',
     ]);
   });
 

@@ -236,7 +236,7 @@ export async function collectPart(
       throw new StaffError('Este pedido ya está en la bahía.', 409);
     }
     if (parte.status !== 'at_collection') {
-      throw new StaffError(`${(parte as any).stores?.name ?? 'La tienda'} todavía no tiene lista su parte.`, 409);
+      throw new StaffError(`${(parte as any).stores?.name ?? 'El comercio'} todavía no tiene lista su parte.`, 409);
     }
 
     const { error } = await service
@@ -283,7 +283,7 @@ export async function markAtBay(
   const activas = activeParts(pedido.parts);
 
   if (activas.length === 0) {
-    throw new StaffError('Todas las tiendas cancelaron su parte: no hay nada que despachar.', 409);
+    throw new StaffError('Todos los comercios cancelaron su parte: no hay nada que despachar.', 409);
   }
 
   const pendientes = activas.filter((p) => p.status !== 'at_collection' || !p.collectedAt);

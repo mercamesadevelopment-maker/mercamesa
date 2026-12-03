@@ -12,7 +12,7 @@ export function registerListarPedidos(server: McpServer) {
     {
       title: 'Listar pedidos',
       description:
-        'Los pedidos del comprador del teléfono, del más reciente al más antiguo. Cada pedido trae una parte por tienda, ' +
+        'Los pedidos del comprador del teléfono, del más reciente al más antiguo. Cada pedido trae una parte por comercio, ' +
         'cada una con su propio estado. Para el detalle de uno, usa detalle_pedido con su código.',
       inputSchema: z.object({
         telefono,

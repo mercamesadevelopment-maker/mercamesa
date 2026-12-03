@@ -44,7 +44,7 @@ export function parseStoreIdentification(
   if (!numero) return { fields: { identification_type_id: null, document_number: null, document_dv: null } };
 
   const tipo = typeof body.identification_type_id === 'string' ? body.identification_type_id : '';
-  if (!tipo) return { error: 'Elige el tipo de identificación de la tienda.' };
+  if (!tipo) return { error: 'Elige el tipo de identificación del comercio.' };
   if (!slug) return { error: 'El tipo de identificación no existe.' };
 
   const errorNumero = validateDocumentNumber(numero, slug);

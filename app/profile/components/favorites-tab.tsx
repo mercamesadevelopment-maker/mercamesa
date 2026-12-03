@@ -45,7 +45,7 @@ export function FavoritesTab() {
       exit={{ opacity: 0, x: -20 }}
       className="@container space-y-4 sm:space-y-6"
     >
-      <h2 className="text-2xl sm:text-3xl font-display text-mm-g">Tiendas Favoritas</h2>
+      <h2 className="text-2xl sm:text-3xl font-display text-mm-g">Comercios Favoritos</h2>
 
       {error && (
         <div className="bg-rl text-r text-sm font-medium px-4 py-3 rounded-2xl">
@@ -68,7 +68,7 @@ export function FavoritesTab() {
           </div>
         ) : favoriteStores.length === 0 ? (
           <div className="col-span-full text-center py-12 bg-white rounded-3xl border border-mm-crd border-dashed">
-            <p className="text-mm-txw">Aún no tienes tiendas favoritas.</p>
+            <p className="text-mm-txw">Aún no tienes comercios favoritos.</p>
           </div>
         ) : (
           favoriteStores.map((store) => (
@@ -115,7 +115,7 @@ export function FavoritesTab() {
         message={
           <>
             <span className="font-bold text-mm-g">{storeToRemove?.name}</span> dejará de
-            aparecer en tus tiendas favoritas. Puedes volver a marcarla cuando quieras.
+            aparecer en tus comercios favoritos. Puedes volver a marcarlo cuando quieras.
           </>
         }
       />

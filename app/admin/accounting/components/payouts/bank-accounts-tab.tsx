@@ -49,7 +49,7 @@ export function BankAccountsTab() {
   const decidir = async (aprobar: boolean) => {
     if (!revisando) return;
     if (!aprobar && !motivo.trim()) {
-      setFallo('Escribe por qué se rechaza, para que la tienda sepa qué corregir.');
+      setFallo('Escribe por qué se rechaza, para que el comercio sepa qué corregir.');
       return;
     }
     setTrabajando(true);
@@ -84,7 +84,7 @@ export function BankAccountsTab() {
           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <p className="text-xs leading-relaxed text-amber-900">
             {pendientes} {pendientes === 1 ? 'cuenta espera' : 'cuentas esperan'} verificación.
-            Mientras tanto, los pedidos entregados de esas tiendas no entran a ninguna dispersión.
+            Mientras tanto, los pedidos entregados de esos comercios no entran a ninguna dispersión.
           </p>
         </div>
       )}
@@ -138,7 +138,7 @@ export function BankAccountsTab() {
         <div>
           <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-mm-txs">
             <AlertTriangle className="h-4 w-4 text-amber-600" />
-            {sinCuenta.length} {sinCuenta.length === 1 ? 'tienda activa sin cuenta' : 'tiendas activas sin cuenta'}
+            {sinCuenta.length} {sinCuenta.length === 1 ? 'comercio activo sin cuenta' : 'comercios activos sin cuenta'}
           </h3>
           <div className="flex flex-wrap gap-2">
             {sinCuenta.map((t) => (
@@ -148,7 +148,7 @@ export function BankAccountsTab() {
             ))}
           </div>
           <p className="mt-2 text-xs text-mm-txw">
-            No se les puede dispersar hasta que registren su cuenta desde Mi Tienda → Datos bancarios.
+            No se les puede dispersar hasta que registren su cuenta desde Mi comercio → Datos bancarios.
           </p>
         </div>
       )}
@@ -165,7 +165,7 @@ export function BankAccountsTab() {
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-mm-txw" />
               <p className="text-xs leading-relaxed text-mm-txs">
                 Compara estos datos con el certificado bancario de{' '}
-                <span className="font-bold text-mm-g">{revisando.storeName}</span>, en Tiendas →
+                <span className="font-bold text-mm-g">{revisando.storeName}</span>, en Comercios →
                 Documentos. El nombre y el documento del titular tienen que coincidir con los del
                 banco, o la transferencia rebota.
               </p>
@@ -203,7 +203,7 @@ export function BankAccountsTab() {
                 value={motivo}
                 onChange={(e) => setMotivo(e.target.value)}
                 rows={2}
-                placeholder="Solo si la rechazas. La tienda lo va a leer."
+                placeholder="Solo si la rechazas. El comercio lo va a leer."
                 className="w-full resize-none rounded-2xl border border-mm-crd bg-white px-4 py-3 text-sm text-mm-g outline-none focus:border-mm-g"
               />
             </div>

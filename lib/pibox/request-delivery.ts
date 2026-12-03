@@ -39,7 +39,7 @@ export async function requestDeliveryForStoreOrder(
   const pedido = (parte as any)?.orders;
   if (pedido?.fulfillment === 'consolidated') {
     const cfg = { runnerRequired: Boolean(pedido.runner_required), logisticsRequired: Boolean(pedido.logistics_required) };
-    const tienda = (parte as any).stores?.name ?? 'Una tienda';
+    const tienda = (parte as any).stores?.name ?? 'Un comercio';
     if (carrierOf(cfg) === 'runner') {
       await notifyMarketplaceStaffOfOrder(
         parte!.order_id,
@@ -50,7 +50,7 @@ export async function requestDeliveryForStoreOrder(
     } else if (receiverOf(cfg) === 'logistics') {
       await notifyMarketplaceStaffOfOrder(
         parte!.order_id,
-        'Una tienda lleva su parte a la bahía',
+        'Un comercio lleva su parte a la bahía',
         `${tienda} tiene lista su parte del pedido ${parte!.code} y la lleva a la bahía.`,
         ['logistics']
       );

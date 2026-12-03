@@ -4,6 +4,10 @@ Guía para trabajar en este repo (MercaMesa: Next.js App Router + Supabase).
 La arquitectura modular por feature y sus convenciones de nombres están en
 [AGENTS.md](./AGENTS.md) — léelo también, esto lo complementa.
 
+**Terminología:** en todo lo que ve la gente se dice **comercio** y **comerciante**, nunca «tienda» ni «tendero».
+El código, la base y el MCP de Meteor siguen con `store`, `tienda` y `tendero` en nombres, claves y valores; eso no
+se renombra. Un texto nuevo de pantalla, correo, notificación o mensaje de Carolina va con la palabra nueva.
+
 ---
 
 ## Stack

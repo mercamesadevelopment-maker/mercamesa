@@ -20,7 +20,7 @@ async function autorizar() {
   } = await supabase.auth.getUser();
   if (!user) return { error: NextResponse.json({ error: 'No autorizado' }, { status: 401 }) };
   if (!(await managesAnyStore(supabase, user.id))) {
-    return { error: NextResponse.json({ error: 'Solo una tienda registra ventas.' }, { status: 403 }) };
+    return { error: NextResponse.json({ error: 'Solo un comercio registra ventas.' }, { status: 403 }) };
   }
   return { service: createSupabaseServiceClient() as unknown as SupabaseClient<any> };
 }

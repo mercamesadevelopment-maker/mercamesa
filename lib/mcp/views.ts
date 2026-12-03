@@ -174,7 +174,7 @@ export function toCoverageView(c: Coverage) {
     valor_cotizado: c.declaredValue,
     puntos: c.points.map((p) => ({
       plaza: p.marketplace,
-      sale_de: p.from === 'plaza' ? 'la bahía de la plaza' : 'la dirección propia de la tienda',
+      sale_de: p.from === 'plaza' ? 'la bahía de la plaza' : 'la dirección propia del comercio',
       domicilio: p.deliveryFee,
       tiendas: p.stores.map((t) => ({ nombre: t.name, abierta: t.open, horario: t.hoursLabel })),
     })),

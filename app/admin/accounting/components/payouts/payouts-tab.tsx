@@ -63,7 +63,7 @@ export function PayoutsTab({ query = '' }: { query?: string }) {
       setAviso({
         title: 'Borrador creado',
         message:
-          `Quedaron ${r.itemsCount} pedidos de ${r.storesCount} tiendas, por ${formatCOP(r.totalAmount)}. ` +
+          `Quedaron ${r.itemsCount} pedidos de ${r.storesCount} comercios, por ${formatCOP(r.totalAmount)}. ` +
           'Revísalo y apruébalo para generar el archivo del banco.',
       });
     } catch (e) { conError(e); }
@@ -83,7 +83,7 @@ export function PayoutsTab({ query = '' }: { query?: string }) {
             `Se descargó ${r.fileName} con ${r.storesCount} pagos por ${formatCOP(r.totalAmount)}. ` +
             (r.cuentasCambiadas.length > 0
               ? `Salió con la cuenta corregida de: ${r.cuentasCambiadas.join(', ')}. `
-              : 'Ninguna tienda cambió de cuenta: salió con los mismos datos. ') +
+              : 'Ningún comercio cambió de cuenta: salió con los mismos datos. ') +
             'Reemplaza al anterior: sube solo este al portal del banco.',
         });
       } else if (confirmando.accion === 'approve') {
@@ -300,7 +300,7 @@ function MensajeConfirmar({ payout, accion }: { payout: Payout; accion: Accion }
     return (
       <>
         Se vuelve a armar <span className="font-bold text-mm-g">{payout.fileName}</span> con los mismos{' '}
-        {pedidos} y montos, tomando la cuenta verificada vigente de cada tienda (por ejemplo, después
+        {pedidos} y montos, tomando la cuenta verificada vigente de cada comercio (por ejemplo, después
         de corregir un tipo de documento). Reemplaza al archivo anterior.
         {'\n\n'}
         Úsalo solo si el banco rechazó el archivo o no se alcanzó a subir. Si el banco ya pagó alguna
@@ -332,7 +332,7 @@ function VistaPrevia({
           <div className="flex items-center justify-between rounded-2xl border border-mm-g/25 bg-mm-gbg/40 p-4">
             <div>
               <p className="text-sm text-mm-txs">
-                {elegibles.ordersCount} pedidos · {elegibles.stores.length} tiendas
+                {elegibles.ordersCount} pedidos · {elegibles.stores.length} comercios
               </p>
               <p className="text-2xl font-bold text-mm-g">{formatCOP(elegibles.total)}</p>
             </div>
@@ -408,7 +408,7 @@ function DetalleModal({ detalle, onClose }: { detalle: PayoutDetalle | null; onC
         <div className="space-y-5 p-6">
           <div className="flex items-center justify-between rounded-2xl bg-mm-gbg/40 p-4">
             <span className="text-sm text-mm-txs">
-              {detalle.itemsCount} pedidos · {detalle.stores.length} tiendas
+              {detalle.itemsCount} pedidos · {detalle.stores.length} comercios
             </span>
             <span className="text-xl font-bold text-mm-g">{formatCOP(detalle.totalAmount)}</span>
           </div>

@@ -78,10 +78,10 @@ export async function createOrder(
   // una tienda ajena, descontándole el inventario.
   if (isInStore) {
     if (!declaredStoreId) {
-      return { status: 400, body: { error: 'La venta debe indicar la tienda que la registra' } };
+      return { status: 400, body: { error: 'La venta debe indicar el comercio que la registra' } };
     }
     if (!(await canManageStore(supabase, declaredStoreId, userId))) {
-      return { status: 403, body: { error: 'No tienes permisos para registrar ventas en esta tienda.' } };
+      return { status: 403, body: { error: 'No tienes permisos para registrar ventas en este comercio.' } };
     }
   }
 
@@ -99,7 +99,7 @@ export async function createOrder(
   // bastaba declarar una tienda propia para vender, y descontar, productos de
   // otra.
   if (isInStore && (draft.storeParts.length !== 1 || draft.storeParts[0].storeId !== declaredStoreId)) {
-    return { status: 400, body: { error: 'Los productos de la venta no son de la tienda que la registra.' } };
+    return { status: 400, body: { error: 'Los productos de la venta no son del comercio que la registra.' } };
   }
 
   const recalculatedStoreOrders = toStoreOrderRows(draft.storeParts, storeOrders ?? []);

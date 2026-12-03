@@ -75,7 +75,7 @@ export async function anonymizeAccount(service: SupabaseClient<any>, userId: str
     if ((activos ?? []).length > 0) {
       return falla(
         409,
-        'Es el único dueño de una tienda que tiene pedidos sin terminar. ' +
+        'Es el único dueño de un comercio que tiene pedidos sin terminar. ' +
           'Inténtalo cuando se hayan entregado o cancelado.'
       );
     }

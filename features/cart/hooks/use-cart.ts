@@ -51,7 +51,7 @@ export function useCart() {
       if (!sharePickupPoint([actual, nuevo])) {
         cartState.dispatch({
           type: 'SET_CART_STORE_CONFLICT',
-          currentStoreName: currentItem.storeName || 'la tienda actual',
+          currentStoreName: currentItem.storeName || 'otro comercio',
         });
         return false;
       }

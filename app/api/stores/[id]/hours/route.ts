@@ -56,7 +56,7 @@ export async function PUT(
         .maybeSingle()
 
       if (!membership) {
-        return NextResponse.json({ error: 'No tienes permisos sobre esta tienda' }, { status: 403 })
+        return NextResponse.json({ error: 'No tienes permisos sobre este comercio' }, { status: 403 })
       }
     }
 

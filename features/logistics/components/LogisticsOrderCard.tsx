@@ -20,21 +20,21 @@ const ETAPA: Record<LogisticsOrder['stage'], { label: string; variant: 'default'
 
 /** El estado de una parte, dicho desde lo que logística espera de ella. */
 function estadoDeParte(part: LogisticsPart, order: LogisticsOrder): { label: string; listo: boolean } {
-  if (part.status === 'cancelled' || part.status === 'returned') return { label: 'La tienda canceló su parte', listo: false };
+  if (part.status === 'cancelled' || part.status === 'returned') return { label: 'El comercio canceló su parte', listo: false };
   if (part.status === 'dispatched' || part.status === 'delivered') return { label: 'Despachada', listo: true };
   if (part.bayReceivedAt) return { label: 'Recibida', listo: true };
   if (!order.consolidated) {
     return part.status === 'at_collection'
       ? { label: 'Lista para el domiciliario', listo: true }
-      : { label: 'La tienda la está alistando', listo: false };
+      : { label: 'El comercio la está alistando', listo: false };
   }
   if (order.carrier === 'runner') {
     if (part.collectedAt) return { label: 'El patinador la trae', listo: false };
     if (part.status === 'at_collection') return { label: 'Esperando al patinador', listo: false };
   } else if (part.status === 'at_collection') {
-    return { label: 'La tienda la trae', listo: false };
+    return { label: 'El comercio la trae', listo: false };
   }
-  return { label: 'La tienda la está alistando', listo: false };
+  return { label: 'El comercio la está alistando', listo: false };
 }
 
 interface LogisticsOrderCardProps {
@@ -62,8 +62,8 @@ export function LogisticsOrderCard({ order, busyId, onReceive, onEditEvidence, o
           </p>
           <p className="text-xs text-mm-txs mt-1">
             {order.consolidated
-              ? `${order.parts.length} tiendas · ${order.carrier === 'runner' ? 'las trae el patinador' : 'las trae cada tendero'}`
-              : 'Una tienda'}
+              ? `${order.parts.length} comercios · ${order.carrier === 'runner' ? 'las trae el patinador' : 'las trae cada comerciante'}`
+              : 'Un comercio'}
             {order.commissionAmount != null && <> · comisión del patinador {formatCOP(order.commissionAmount)}</>}
           </p>
         </div>
@@ -118,7 +118,7 @@ export function LogisticsOrderCard({ order, busyId, onReceive, onEditEvidence, o
                   </span>
                 </p>
               ) : (
-                !cancelada && <p className="text-xs text-mm-txw">El tendero no dejó notas de empaque.</p>
+                !cancelada && <p className="text-xs text-mm-txw">El comerciante no dejó notas de empaque.</p>
               )}
             </section>
           );

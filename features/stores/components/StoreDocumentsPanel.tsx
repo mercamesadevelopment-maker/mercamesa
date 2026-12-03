@@ -324,13 +324,13 @@ export function StoreDocumentsPanel({
             <div className="text-xs text-mm-g font-medium leading-relaxed">
               {canReview ? (
                 <>
-                  Para que la tienda pueda invitar a nuevos miembros y operar en la plataforma,
+                  Para que el comercio pueda invitar a nuevos miembros y operar en la plataforma,
                   debes subir y marcar como <strong>Aprobado</strong> cada uno de los documentos requeridos.
                 </>
               ) : (
                 <>
                   Sube cada uno de los documentos requeridos. Un administrador los revisará y
-                  los marcará como <strong>Aprobado</strong>; hasta entonces la tienda no puede
+                  los marcará como <strong>Aprobado</strong>; hasta entonces el comercio no puede
                   invitar nuevos miembros ni operar en la plataforma. Si reemplazas un archivo
                   ya aprobado, vuelve a quedar en revisión.
                 </>
@@ -529,7 +529,7 @@ export function StoreDocumentsPanel({
           setReemplazo(null);
         }}
         title={`¿Reemplazar «${reemplazo?.doc.name ?? ''}»?`}
-        message="Este documento ya está aprobado. Si lo reemplazas, vuelve a quedar en revisión y la tienda no podrá operar hasta que un administrador lo apruebe de nuevo."
+        message="Este documento ya está aprobado. Si lo reemplazas, vuelve a quedar en revisión y el comercio no podrá operar hasta que un administrador lo apruebe de nuevo."
         variant="warning"
         confirmText="Sí, reemplazar"
         cancelText="Cancelar"

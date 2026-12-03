@@ -33,7 +33,7 @@ export type RazonDescarte =
   | 'sin_monto';
 
 export const EXPLICACION_DESCARTE: Record<RazonDescarte, string> = {
-  sin_cuenta_verificada: 'La tienda no tiene una cuenta bancaria verificada',
+  sin_cuenta_verificada: 'El comercio no tiene una cuenta bancaria verificada',
   en_espera: 'Entregado hace muy poco; sigue en el periodo de espera',
   sin_factura: 'La factura electrónica todavía no se ha emitido',
   pqrs_abierta: 'Tiene una PQRS sin resolver',
@@ -198,7 +198,7 @@ export async function calcularElegibilidad(
   for (const so of entregados) {
     if (yaLiquidados.has(so.id)) continue; // Ya pagado: ni elegible ni descartado.
 
-    const storeName = so.stores?.name ?? 'Tienda';
+    const storeName = so.stores?.name ?? 'Comercio';
     const amount = Number(so.subtotal ?? 0);
     const base = { storeOrderId: so.id, storeOrderCode: so.code, storeName, amount };
 

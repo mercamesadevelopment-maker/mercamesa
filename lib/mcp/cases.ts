@@ -32,7 +32,7 @@ export function pickPart(code: string, parts: PartRef[]): PartResolution {
   if (parts.length === 0) return { ok: false, message: 'No encontramos ese pedido.' };
   return {
     ok: false,
-    message: `El pedido tiene una parte por tienda; di de cuál es el caso: ${parts
+    message: `El pedido tiene una parte por comercio; di de cuál es el caso: ${parts
       .map((p) => `${p.code} (${p.storeName})`)
       .join(', ')}.`,
   };
@@ -103,7 +103,7 @@ export function matchItems(lines: OrderLine[], requested: { producto: string; ca
 /** Quién atiende el caso y en cuánto, para decírselo a la persona. */
 export function whoHandles(reason: PqrsReason, hasStore: boolean, storeResponseHours: number): string {
   if (reason.routesToStore && hasStore) {
-    return `Primero responde la tienda, que tiene ${storeResponseHours} horas. Si no responde o no acepta, lo decide MercaMesa.`;
+    return `Primero responde el comercio, que tiene ${storeResponseHours} horas. Si no responde o no acepta, lo decide MercaMesa.`;
   }
   return 'Lo atiende el equipo de MercaMesa.';
 }
@@ -116,7 +116,7 @@ export function reasonsCatalog(): string {
       r.items === 'required' ? 'productos' : null,
       r.photo ? 'foto' : null,
     ].filter(Boolean);
-    return `${r.key} (${r.openedBy === 'buyer' ? 'comprador' : 'tendero'}${pide.length ? `; pide ${pide.join(', ')}` : ''})`;
+    return `${r.key} (${r.openedBy === 'buyer' ? 'comprador' : 'comerciante'}${pide.length ? `; pide ${pide.join(', ')}` : ''})`;
   }).join('; ');
 }
 

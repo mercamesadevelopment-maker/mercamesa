@@ -147,7 +147,7 @@ export function StoreProductModal({ isOpen, onClose, onSave, initialData }: Stor
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={initialData ? 'Editar Producto de Tienda' : 'Asignar Producto a Tienda'} maxWidth="max-w-2xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={initialData ? 'Editar Producto de Comercio' : 'Asignar Producto a Comercio'} maxWidth="max-w-2xl">
       <form onSubmit={handleSubmit} className="p-6 space-y-6">
         
         {/* Producto y Tienda */}
@@ -166,10 +166,10 @@ export function StoreProductModal({ isOpen, onClose, onSave, initialData }: Stor
             }))}
           />
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-mm-txs ml-1">Tienda</label>
+            <label className="text-sm font-medium text-mm-txs ml-1">Comercio</label>
             <select name="store_id" value={formData.store_id} onChange={handleChange} required disabled={!!initialData}
               className="px-4 py-2.5 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none transition-all text-sm disabled:opacity-50">
-              <option value="">Selecciona una tienda</option>
+              <option value="">Selecciona un comercio</option>
               {stores.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
@@ -187,7 +187,7 @@ export function StoreProductModal({ isOpen, onClose, onSave, initialData }: Stor
               error={categoriaError}
             />
             <p className="text-xs text-mm-txw ml-1">
-              La categoría es del producto en el catálogo maestro: si la cambias, cambia en todas las tiendas que
+              La categoría es del producto en el catálogo maestro: si la cambias, cambia en todos los comercios que
               lo venden.
             </p>
           </div>
@@ -203,7 +203,7 @@ export function StoreProductModal({ isOpen, onClose, onSave, initialData }: Stor
             placeholder="Opcional: se genera si lo dejas vacío"
           />
           <p className="text-xs text-mm-txw ml-1">
-            Código propio de la tienda para este producto. Único dentro de esa tienda. Si lo
+            Código propio del comercio para este producto. Único dentro de ese comercio. Si lo
             dejas vacío, MercaMesa le asigna uno (por ejemplo MM-000123).
           </p>
         </div>
@@ -236,14 +236,14 @@ export function StoreProductModal({ isOpen, onClose, onSave, initialData }: Stor
         <div className="flex items-center gap-2 px-1">
           <input type="checkbox" id="is_featured" name="is_featured" checked={formData.is_featured} onChange={handleChange} className="w-4 h-4 rounded border-mm-crd text-mm-g focus:ring-mm-g" />
           <label htmlFor="is_featured" className="text-sm font-medium text-mm-txs">
-            Destacar producto <span className="text-mm-txw">(máx. 5 por tienda)</span>
+            Destacar producto <span className="text-mm-txw">(máx. 5 por comercio)</span>
           </label>
         </div>
 
         <div className="pt-2 flex gap-3 pb-2">
           <Button type="button" variant="outline" className="flex-1" onClick={onClose} disabled={loading}>Cancelar</Button>
           <Button type="submit" className="flex-1" loading={loading}>
-            {initialData ? 'Guardar Cambios' : 'Asignar a Tienda'}
+            {initialData ? 'Guardar Cambios' : 'Asignar a Comercio'}
           </Button>
         </div>
       </form>

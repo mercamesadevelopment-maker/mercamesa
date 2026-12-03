@@ -12,7 +12,7 @@ const ROLES: { name: StaffRole; label: string; hint: string }[] = [
   {
     name: 'runner',
     label: 'Patinador',
-    hint: 'Recoge en cada tienda las partes de un pedido de varias tiendas y las lleva a la bahía.',
+    hint: 'Recoge en cada comercio las partes de un pedido de varios comercios y las lleva a la bahía.',
   },
   {
     name: 'logistics',

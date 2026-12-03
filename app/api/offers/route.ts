@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     // los productos de cualquier tienda.
     if (!(await canManageStore(supabase, storeProduct.store_id, user.id))) {
       return NextResponse.json(
-        { error: 'No tienes permisos sobre esta tienda.' },
+        { error: 'No tienes permisos sobre este comercio.' },
         { status: 403 }
       );
     }
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
 
       const adminIds = (admins || []).map((a) => a.id);
       const productName = (data as any)?.store_products?.catalog_products?.name || 'un producto';
-      const storeName = (data as any)?.store_products?.stores?.name || 'una tienda';
+      const storeName = (data as any)?.store_products?.stores?.name || 'un comercio';
 
       await createNotification({
         type: 'store_offer_pending',

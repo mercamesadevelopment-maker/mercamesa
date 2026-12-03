@@ -45,7 +45,7 @@ export function CreditTab() {
               <p className="text-xs text-mm-txw font-bold uppercase tracking-widest">Disponible</p>
               <p className="text-3xl sm:text-4xl font-display text-mm-g mt-1">{formatCOP(credit.balance)}</p>
               <p className="text-sm text-mm-txs mt-2">
-                Lo recibes cuando se aprueba una devolución. Sirve para comprar en cualquier tienda y no vence.
+                Lo recibes cuando se aprueba una devolución. Sirve para comprar en cualquier comercio y no vence.
               </p>
             </div>
 

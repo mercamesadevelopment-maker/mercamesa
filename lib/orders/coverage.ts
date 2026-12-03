@@ -99,7 +99,7 @@ export async function loadCoverage(
       .eq('is_active', true),
     loadOrderMinPrice(service),
   ]);
-  if (storesError) throw new Error(`No se pudieron leer las tiendas: ${storesError.message}`);
+  if (storesError) throw new Error(`No se pudieron leer los comercios: ${storesError.message}`);
 
   // El valor declarado del envío: el que diga quien pregunta o, si no, el mínimo de compra.
   const valor = declaredValue && declaredValue > 0 ? declaredValue : minimo ?? 50000;

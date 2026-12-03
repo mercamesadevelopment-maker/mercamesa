@@ -85,7 +85,7 @@ export async function buildCatalogTemplate(input: CatalogTemplateInput): Promise
       rows: TEMPLATE_BLANK_ROWS,
       // Se deja en blanco a propósito: vacío significa producto público.
       allowBlank: true,
-      message: 'Elige un grupo de tiendas de la lista, o déjalo vacío para que sea público.',
+      message: 'Elige un grupo de comercios de la lista, o déjalo vacío para que sea público.',
     });
   }
 
@@ -96,8 +96,8 @@ export async function buildCatalogTemplate(input: CatalogTemplateInput): Promise
     `4. Cuando el nombre de una subcategoría se repite bajo varios padres (por ejemplo "Hojas"), hay que usar la ruta completa "Padre > Subcategoría". Por eso la lista las muestra así.`,
     `5. "${CATALOG_HEADERS.ancestral}", "${CATALOG_HEADERS.medicinal}" y "${CATALOG_HEADERS.nonFood}" aceptan "Sí" o "No"; si las dejas vacías quedan en "No".`,
     `6. "${CATALOG_HEADERS.description}", "${CATALOG_HEADERS.daneCode}" y "${CATALOG_HEADERS.daneUnit}" son opcionales.`,
-    `7. "${CATALOG_HEADERS.iva}" es opcional: ${IVA_RATES.map(ivaLabel).join(', ')}. Vacía queda en 0 %. El precio que pone cada tienda ya incluye el IVA. Para cambiar el IVA de productos que ya existen, selecciónalos en el catálogo y usa «Cambiar IVA».`,
-    `8. "${CATALOG_HEADERS.ownerGroup}" es para los productos que aporta una tienda con sus propias fotos: solo las tiendas de ese grupo podrán publicarlos. Déjala vacía y el producto queda público para todas.`,
+    `7. "${CATALOG_HEADERS.iva}" es opcional: ${IVA_RATES.map(ivaLabel).join(', ')}. Vacía queda en 0 %. El precio que pone cada comercio ya incluye el IVA. Para cambiar el IVA de productos que ya existen, selecciónalos en el catálogo y usa «Cambiar IVA».`,
+    `8. "${CATALOG_HEADERS.ownerGroup}" es para los productos que aporta un comercio con sus propias fotos: solo los comercios de ese grupo podrán publicarlos. Déjala vacía y el producto queda público para todos.`,
     '9. Si el nombre ya existe en el catálogo, esa fila se omite y te decimos en qué categoría está el existente.',
     '10. Los productos se crean SIN imagen y activos. La foto se agrega después editando cada producto.',
     `11. Puedes cargar hasta ${MAX_CATALOG_ROWS} productos por archivo. La plantilla trae ${TEMPLATE_BLANK_ROWS} filas con desplegable; si necesitas más, copia el formato hacia abajo.`,

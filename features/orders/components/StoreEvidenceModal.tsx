@@ -70,7 +70,7 @@ export function StoreEvidenceModal({ isOpen, items, orderCode, warning, onClose,
           <Camera className="mt-0.5 h-5 w-5 shrink-0" />
           <p>
             Toma fotos de los productos y las bolsas del pedido <span className="font-mono font-bold">{orderCode}</span>{' '}
-            antes de entregarlo. Son la evidencia de cómo salió de tu tienda.
+            antes de entregarlo. Son la evidencia de cómo salió de tu comercio.
           </p>
         </div>
 

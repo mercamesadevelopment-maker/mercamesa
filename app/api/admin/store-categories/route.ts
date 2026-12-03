@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     });
 
     if (!canCreate) {
-      return NextResponse.json({ error: 'No tienes permisos para crear categorías de tienda' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes permisos para crear categorías de comercio' }, { status: 403 });
     }
 
     const body = await request.json();

@@ -67,7 +67,7 @@ export function StoreDocumentsTab({ storeId }: StoreDocumentsTabProps) {
           )}
           <div className={`text-xs leading-relaxed ${verificada ? 'text-mm-g' : 'text-amber-900'}`}>
             <p className="mb-0.5 font-bold">
-              {verificada ? 'Tu tienda está verificada' : 'Tu tienda está pendiente de verificación'}
+              {verificada ? 'Tu comercio está verificado' : 'Tu comercio está pendiente de verificación'}
             </p>
             <p>
               {estado.aprobados} de {estado.requeridos} documentos obligatorios aprobados.

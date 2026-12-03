@@ -54,14 +54,14 @@ export default function StoresSectionPage() {
     return fuzzyFilter(filtradas, search, (s) => [s.name, s.description, ...(s.categories ?? []).map((c) => c.name)]);
   }, [stores, search, plazaId, activeCat, salesType]);
 
-  if (loading) return <div className="p-12 text-center text-mm-txs">Cargando tiendas...</div>;
+  if (loading) return <div className="p-12 text-center text-mm-txs">Cargando comercios...</div>;
   if (error) return <div className="p-12 text-center text-r">Error: {error}</div>;
 
   return (
     <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fade-up pb-24">
       <div>
-        <h1 className="text-3xl sm:text-4xl font-display text-mm-g mb-1 sm:mb-2">Todas las Tiendas</h1>
-        <p className="text-sm sm:text-base text-mm-txs">Nuestros expertos tenderos listos para servirte.</p>
+        <h1 className="text-3xl sm:text-4xl font-display text-mm-g mb-1 sm:mb-2">Todos los Comercios</h1>
+        <p className="text-sm sm:text-base text-mm-txs">Nuestros expertos comerciantes listos para servirte.</p>
       </div>
 
       <div className="space-y-3 sm:space-y-4">
@@ -72,7 +72,7 @@ export default function StoresSectionPage() {
             <input
               type="text"
               enterKeyHint="search"
-              placeholder="Buscar tienda o especialidad..."
+              placeholder="Buscar comercio o especialidad..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full bg-white border border-mm-crd rounded-full py-2.5 pl-11 pr-4 text-base sm:text-sm outline-none focus:border-mm-g transition-all"
@@ -106,7 +106,7 @@ export default function StoresSectionPage() {
       </div>
       {filteredStores.length === 0 && (
         <div className="py-12 sm:py-20 text-center text-mm-txw">
-          No encontramos tiendas con esos filtros.
+          No encontramos comercios con esos filtros.
         </div>
       )}
     </div>

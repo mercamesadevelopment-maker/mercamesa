@@ -82,7 +82,7 @@ export async function generarArchivo(
     } else {
       porTienda.set(item.store_id, {
         cuenta: item.store_bank_accounts,
-        nombre: item.stores?.name ?? 'Tienda',
+        nombre: item.stores?.name ?? 'Comercio',
         monto: Number(item.amount),
       });
     }

@@ -255,7 +255,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
       if (errMsg.includes('correo de contacto ya está registrado') || errMsg.includes('Correo de Contacto ya está registrado')) {
         setEmailError(errMsg);
       } else {
-        alert(errMsg || 'Error al guardar la tienda');
+        alert(errMsg || 'Error al guardar el comercio');
       }
     } finally {
       setLoading(false);
@@ -263,14 +263,14 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={initialData ? 'Editar Tienda' : 'Nueva Tienda'}>
+    <Modal isOpen={isOpen} onClose={onClose} title={initialData ? 'Editar Comercio' : 'Nuevo Comercio'}>
       <form onSubmit={handleSubmit} className="p-6 space-y-6">
 
         {/* Logo y portada */}
         {imageError && <div className="rounded-2xl bg-rl px-4 py-3 text-sm font-medium text-r">{imageError}</div>}
         <div className="flex flex-wrap gap-6">
         <div className="space-y-3">
-          <label className="text-sm font-medium text-mm-txs ml-1">Logo de la Tienda</label>
+          <label className="text-sm font-medium text-mm-txs ml-1">Logo del Comercio</label>
           <div className="flex gap-4 items-center">
             <div className="w-24 h-24 bg-mm-gbg rounded-2xl flex items-center justify-center shrink-0 overflow-hidden border-2 border-dashed border-mm-crd relative">
               {logoPreview
@@ -299,14 +299,14 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
               }
               <input type="file" accept="image/*" onChange={pickImage('cover')} aria-label="Subir portada" className="absolute inset-0 opacity-0 cursor-pointer" />
             </div>
-            <p className="text-xs text-mm-txw max-w-[200px]">Encabeza la página de la tienda. Horizontal (3:1). Máximo 50 MB.</p>
+            <p className="text-xs text-mm-txw max-w-[200px]">Encabeza la página del comercio. Horizontal (3:1). Máximo 50 MB.</p>
           </div>
         </div>
         </div>
 
         {/* Nombre + Slug */}
         <div className="grid sm:grid-cols-2 gap-4">
-          <Input label="Nombre de la Tienda" name="name" value={formData.name} onChange={handleChange} required placeholder="Ej: Frutas y Verduras Don Pepe" />
+          <Input label="Nombre del Comercio" name="name" value={formData.name} onChange={handleChange} required placeholder="Ej: Frutas y Verduras Don Pepe" />
           <Input label="Identificador" name="slug" value={formData.slug} onChange={handleChange} required placeholder="ej-frutas-don-pepe" />
         </div>
 
@@ -332,7 +332,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
           </div>
 
           <MultiSelect
-            label="Categorías de la Tienda"
+            label="Categorías del Comercio"
             placeholder="Sin categoría"
             options={storeCategories.map(c => ({ value: c.id, label: c.name }))}
             value={categoryIds}
@@ -352,7 +352,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
             name="description"
             value={formData.description}
             onChange={handleChange}
-            placeholder="Breve descripción de la tienda"
+            placeholder="Breve descripción del comercio"
             maxLength={STORE_DESCRIPTION_MAX_LENGTH}
           />
           <span className="text-[10px] text-mm-txw ml-1">
@@ -370,7 +370,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
             placeholder="Ej: Local 234, pasillo 3"
           />
           <span className="text-[10px] text-mm-txw ml-1">
-            Se le envía al domiciliario para que encuentre la tienda. No la pongas en la descripción.
+            Se le envía al domiciliario para que encuentre el comercio. No la pongas en la descripción.
           </span>
         </div>
 
@@ -415,14 +415,14 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
         <div className="flex items-center gap-2 px-1">
           <input type="checkbox" id="is_active" name="is_active" checked={formData.is_active} onChange={handleChange}
             className="w-4 h-4 rounded border-mm-crd text-mm-g focus:ring-mm-g" />
-          <label htmlFor="is_active" className="text-sm font-medium text-mm-txs">Tienda Activa</label>
+          <label htmlFor="is_active" className="text-sm font-medium text-mm-txs">Comercio Activo</label>
         </div>
 
         {/* Botones */}
         <div className="pt-2 flex gap-3 pb-2">
           <Button type="button" variant="outline" className="flex-1" onClick={onClose} disabled={loading}>Cancelar</Button>
           <Button type="submit" className="flex-1" loading={loading}>
-            {initialData ? 'Guardar Cambios' : 'Crear Tienda'}
+            {initialData ? 'Guardar Cambios' : 'Crear Comercio'}
           </Button>
         </div>
       </form>

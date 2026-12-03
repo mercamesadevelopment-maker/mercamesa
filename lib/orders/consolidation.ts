@@ -109,6 +109,6 @@ export function packingNotesForCourier(parts: { storeName: string; packingNotes:
       return nota ? `${p.storeName}: ${nota}` : p.storeName;
     })
     .join(' · ');
-  const texto = `Pedido de ${parts.length} ${parts.length === 1 ? 'tienda' : 'tiendas'} · ${notas}`;
+  const texto = `Pedido de ${parts.length} ${parts.length === 1 ? 'comercio' : 'comercios'} · ${notas}`;
   return texto.length > MAX_INDICACIONES ? `${texto.slice(0, MAX_INDICACIONES - 1)}…` : texto;
 }

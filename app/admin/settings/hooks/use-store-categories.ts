@@ -14,7 +14,7 @@ export function useStoreCategories() {
       const data = await getStoreCategoriesService();
       setCategories(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error al cargar categorías de tienda');
+      setError(err instanceof Error ? err.message : 'Error al cargar categorías de comercio');
     } finally {
       setLoading(false);
     }
@@ -29,7 +29,7 @@ export function useStoreCategories() {
       await saveStoreCategoryService(id, payload);
       await fetchCategories();
     } catch (err: unknown) {
-      throw new Error(err instanceof Error ? err.message : 'Error al guardar categoría de tienda');
+      throw new Error(err instanceof Error ? err.message : 'Error al guardar categoría de comercio');
     }
   };
 
@@ -39,7 +39,7 @@ export function useStoreCategories() {
       await deleteStoreCategoryService(id);
       await fetchCategories();
     } catch (err: unknown) {
-      throw new Error(err instanceof Error ? err.message : 'Error al eliminar categoría de tienda');
+      throw new Error(err instanceof Error ? err.message : 'Error al eliminar categoría de comercio');
     }
   };
 

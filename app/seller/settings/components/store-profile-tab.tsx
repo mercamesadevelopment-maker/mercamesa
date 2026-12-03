@@ -176,7 +176,7 @@ export function StoreProfileTab({ storeId }: StoreProfileTabProps) {
   if (!storeId) {
     return (
       <p className="py-12 text-center text-sm text-mm-txw">
-        Selecciona una tienda para editar sus datos.
+        Selecciona un comercio para editar sus datos.
       </p>
     );
   }
@@ -202,7 +202,7 @@ export function StoreProfileTab({ storeId }: StoreProfileTabProps) {
 
       {saved && !error && (
         <div className="flex items-center gap-2 rounded-2xl bg-okl px-4 py-3 text-sm font-medium text-ok">
-          <CheckCircle2 className="h-4 w-4" /> Datos de la tienda guardados.
+          <CheckCircle2 className="h-4 w-4" /> Datos del comercio guardados.
         </div>
       )}
 
@@ -254,10 +254,10 @@ export function StoreProfileTab({ storeId }: StoreProfileTabProps) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="Nombre de la tienda" value={form.name} onChange={handleChange('name')} required />
+        <Input label="Nombre del comercio" value={form.name} onChange={handleChange('name')} required />
 
         <MultiSelect
-          label="Categorías de la tienda"
+          label="Categorías del comercio"
           placeholder="Sin categoría"
           options={categories.map((c) => ({ value: c.id, label: c.name }))}
           value={categoryIds}

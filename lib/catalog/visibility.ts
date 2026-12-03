@@ -28,7 +28,7 @@ export async function getStoreGroupId(
     .eq('id', storeId)
     .single();
 
-  if (error) throw new Error(`No se pudo resolver el grupo de la tienda: ${error.message}`);
+  if (error) throw new Error(`No se pudo resolver el grupo del comercio: ${error.message}`);
 
   return (data?.store_group_id as string | null) ?? null;
 }
@@ -80,7 +80,7 @@ export function canStoreUseCatalogProduct(
 
 /** Mensaje genérico, para cuando no se pueden dar nombres (el archivo de importación, varias tiendas). */
 export const EXCLUSIVE_PRODUCT_MESSAGE =
-  'Este producto del catálogo es exclusivo de otra tienda y no puedes publicarlo.';
+  'Este producto del catálogo es exclusivo de otro comercio y no puedes publicarlo.';
 
 /**
  * El rechazo con nombres. El genérico decía «de otra tienda» también cuando
@@ -93,14 +93,14 @@ export function catalogDenialMessage(params: {
   ownerGroupName: string | null;
 }): string {
   if (params.reason === 'in_review') {
-    return 'Este producto del catálogo todavía está en revisión: solo lo puede publicar la tienda que lo propuso.';
+    return 'Este producto del catálogo todavía está en revisión: solo lo puede publicar el comercio que lo propuso.';
   }
   if (!params.ownerGroupName) return EXCLUSIVE_PRODUCT_MESSAGE;
 
-  const tienda = params.storeName ? `la tienda «${params.storeName}»` : 'esta tienda';
+  const tienda = params.storeName ? `el comercio «${params.storeName}»` : 'este comercio';
   return (
     `Este producto del catálogo es exclusivo del grupo «${params.ownerGroupName}» y ${tienda} no pertenece a ese grupo. ` +
-    'Un administrador puede agregarla al grupo en Parametrización → Grupos de tiendas.'
+    'Un administrador puede agregarlo al grupo en Parametrización → Grupos de Comercios.'
   );
 }
 
@@ -186,7 +186,7 @@ async function getStoreGroupIds(
     'stores',
     'store_group_id',
     storeIds,
-    'No se pudieron resolver los grupos de las tiendas'
+    'No se pudieron resolver los grupos de los comercios'
   );
   return new Map(Array.from(filas, ([id, fila]) => [id, fila.store_group_id ?? null]));
 }

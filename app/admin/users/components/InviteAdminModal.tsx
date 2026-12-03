@@ -9,7 +9,7 @@ import { Modal } from '@/components/ui/modal/modal';
 
 /** Los únicos roles invitables desde aquí. La lista también está cerrada en el servidor. */
 const ROLES = [
-  { name: 'admin' as const, label: 'Administrador', hint: 'Gestiona tiendas, catálogo y pedidos.' },
+  { name: 'admin' as const, label: 'Administrador', hint: 'Gestiona comercios, catálogo y pedidos.' },
   {
     name: 'superadmin' as const,
     label: 'Super administrador',

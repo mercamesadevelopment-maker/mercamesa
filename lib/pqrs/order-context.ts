@@ -20,7 +20,7 @@ function aOpcion(so: any): PqrsOrderOption & { buyerId: string | null; orderId: 
     storeOrderId: so.id,
     code: so.code,
     storeId: so.store_id,
-    storeName: so.stores?.name ?? 'Tienda',
+    storeName: so.stores?.name ?? 'Comercio',
     status: so.status,
     createdAt: so.created_at,
     buyerName: so.orders?.profiles?.full_name ?? null,

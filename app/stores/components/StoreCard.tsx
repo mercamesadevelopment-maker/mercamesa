@@ -62,7 +62,7 @@ export function StoreCard({ store, isLoggedIn, isFavorite, onToggleFavorite }: S
           <ShareLinkButton
             url={getStoreShareUrl(store.slug)}
             title={store.name}
-            label="Compartir esta tienda"
+            label="Compartir este comercio"
             className={cn(ACTION_BUTTON_CLASS, 'text-mm-txw')}
             iconClassName="w-4.5 h-4.5"
           />
@@ -116,7 +116,7 @@ export function StoreCard({ store, isLoggedIn, isFavorite, onToggleFavorite }: S
 
         {status && (
           <span title={status.label}>
-            <Badge variant={status.isOpen ? 'success' : 'default'}>{status.isOpen ? 'Abierta' : 'Cerrada'}</Badge>
+            <Badge variant={status.isOpen ? 'success' : 'default'}>{status.isOpen ? 'Abierto' : 'Cerrado'}</Badge>
           </span>
         )}
       </div>

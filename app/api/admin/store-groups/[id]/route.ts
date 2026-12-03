@@ -14,7 +14,7 @@ export async function PUT(
       supabase,
       'system-settings',
       'update',
-      'No tienes permisos para editar grupos de tiendas'
+      'No tienes permisos para editar grupos de comercios'
     );
     if (denied) return denied;
 
@@ -66,7 +66,7 @@ export async function PATCH(
       supabase,
       'system-settings',
       'update',
-      'No tienes permisos para editar grupos de tiendas'
+      'No tienes permisos para editar grupos de comercios'
     );
     if (denied) return denied;
 
@@ -115,7 +115,7 @@ export async function PATCH(
       }
     }
 
-    return NextResponse.json({ message: 'Tiendas del grupo actualizadas' }, { status: 200 });
+    return NextResponse.json({ message: 'Comercios del grupo actualizados' }, { status: 200 });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Error interno del servidor';
     return NextResponse.json({ error: message }, { status: 500 });
@@ -134,7 +134,7 @@ export async function DELETE(
       supabase,
       'system-settings',
       'delete',
-      'No tienes permisos para eliminar grupos de tiendas'
+      'No tienes permisos para eliminar grupos de comercios'
     );
     if (denied) return denied;
 
@@ -155,7 +155,7 @@ export async function DELETE(
     if ((count ?? 0) > 0 && !confirmed) {
       return NextResponse.json(
         {
-          error: `Este grupo tiene ${count} producto(s) exclusivos. Si lo eliminas, esos productos quedarán públicos y cualquier tienda podrá publicarlos con sus imágenes.`,
+          error: `Este grupo tiene ${count} producto(s) exclusivos. Si lo eliminas, esos productos quedarán públicos y cualquier comercio podrá publicarlos con sus imágenes.`,
           requiresConfirmation: true,
           productCount: count,
         },

@@ -32,7 +32,7 @@ export function OfferDetailModal({ offer, onClose }: OfferDetailModalProps) {
   if (!offer) return null;
 
   const product = offer.store_products?.catalog_products;
-  const storeName = offer.store_products?.stores?.name || 'Tienda';
+  const storeName = offer.store_products?.stores?.name || 'Comercio';
 
   const originalPrice = offer.store_products?.price_per_unit || 0;
   const discountedPrice = offer.special_price != null

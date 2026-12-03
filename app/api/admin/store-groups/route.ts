@@ -55,7 +55,7 @@ export async function POST(request: Request) {
       supabase,
       'system-settings',
       'create',
-      'No tienes permisos para crear grupos de tiendas'
+      'No tienes permisos para crear grupos de comercios'
     );
     if (denied) return denied;
 

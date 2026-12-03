@@ -41,9 +41,9 @@ describe('catalogDenialMessage', () => {
       ownerGroupName: 'Decorarte',
     });
     expect(mensaje).toContain('exclusivo del grupo «Decorarte»');
-    expect(mensaje).toContain('la tienda «Decorarte Velas y aromas» no pertenece a ese grupo');
-    expect(mensaje).toContain('Grupos de tiendas');
-    expect(mensaje).not.toContain('otra tienda');
+    expect(mensaje).toContain('el comercio «Decorarte Velas y aromas» no pertenece a ese grupo');
+    expect(mensaje).toContain('Grupos de Comercios');
+    expect(mensaje).not.toContain('otro comercio');
   });
 
   it('sin el nombre del grupo vuelve al genérico', () => {

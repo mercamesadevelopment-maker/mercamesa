@@ -219,12 +219,12 @@ export function ProductModal({ isOpen, onClose, onSave, initialData }: ProductMo
           <label className="text-sm font-medium text-mm-txs ml-1">Exclusivo de</label>
           <select name="owner_group_id" value={formData.owner_group_id} onChange={handleChange}
             className="px-4 py-2.5 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none transition-all text-sm">
-            <option value="">Público (cualquier tienda puede publicarlo)</option>
+            <option value="">Público (cualquier comercio puede publicarlo)</option>
             {storeGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
           <p className="text-xs text-mm-txw ml-1">
-            Si el producto lo aporta una tienda con sus propias fotos, elige su grupo: solo las
-            tiendas de ese grupo podrán publicarlo.
+            Si el producto lo aporta un comercio con sus propias fotos, elige su grupo: solo los
+            comercios de ese grupo podrán publicarlo.
           </p>
         </div>
 
@@ -236,7 +236,7 @@ export function ProductModal({ isOpen, onClose, onSave, initialData }: ProductMo
             {IVA_RATES.map(rate => <option key={rate} value={String(rate)}>{ivaLabel(rate)}</option>)}
           </select>
           <p className="text-xs text-mm-txw ml-1">
-            Va incluido en el precio que pone cada tienda. Hoy la factura no discrimina IVA: antes de
+            Va incluido en el precio que pone cada comercio. Hoy la factura no discrimina IVA: antes de
             poner 5 % o 19 %, confirmarlo con contabilidad.
           </p>
         </div>

@@ -154,7 +154,7 @@ export default function CatalogAdmin() {
         </button>
         <button
           className="rounded-lg p-1.5 text-mm-txw transition-all hover:bg-mm-gbg hover:text-r"
-          title="Quitar de la tienda"
+          title="Quitar del comercio"
           onClick={() => setDeleteTarget(storeProd)}
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -169,7 +169,7 @@ export default function CatalogAdmin() {
     try {
       await deleteStoreProduct(deleteTarget.id);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error eliminando el producto de la tienda';
+      const msg = err instanceof Error ? err.message : 'Error eliminando el producto del comercio';
       setDeleteError(msg);
     } finally {
       setIsDeleting(false);
@@ -185,7 +185,7 @@ export default function CatalogAdmin() {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-display text-mm-g">Inventarios Consolidados</h2>
-          <p className="text-sm text-mm-txs mt-1">Existencias y precios de los productos en cada tienda.</p>
+          <p className="text-sm text-mm-txs mt-1">Existencias y precios de los productos en cada comercio.</p>
         </div>
         <div className="flex gap-3">
           {selectedProductIds.size > 0 && (
@@ -194,7 +194,7 @@ export default function CatalogAdmin() {
             </Button>
           )}
           <Button size="sm" onClick={() => { setEditingProduct(null); setIsModalOpen(true); }}>
-            <Plus className="w-4 h-4 mr-2" /> Asignar a Tienda
+            <Plus className="w-4 h-4 mr-2" /> Asignar a Comercio
           </Button>
         </div>
       </div>
@@ -220,7 +220,7 @@ export default function CatalogAdmin() {
             onChange={(e) => setSelectedStore(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none transition-all text-sm text-mm-g cursor-pointer"
           >
-            <option value="" className="text-mm-txw">Todas las tiendas</option>
+            <option value="" className="text-mm-txw">Todos los comercios</option>
             {stores.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -283,7 +283,7 @@ export default function CatalogAdmin() {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Eliminar producto de la tienda"
+        title="Eliminar producto del comercio"
         message={`¿Estás seguro de eliminar "${deleteTarget?.catalog_products?.name}" del inventario de "${deleteTarget?.stores?.name}"? Esta acción no se puede deshacer.`}
         variant="danger"
         confirmText="Eliminar"

@@ -63,7 +63,7 @@ export default function StoresAdmin() {
   const columns = [
     {
       key: 'name',
-      label: 'Tienda',
+      label: 'Comercio',
       sortable: true,
       render: (item: Store) => (
         <div className="flex items-center gap-3">
@@ -110,7 +110,7 @@ export default function StoresAdmin() {
         const verified = isStoreVerified(item);
         return (
           <Badge variant={verified ? 'success' : 'warning'}>
-            {verified ? 'Verificada' : 'Pendiente'}
+            {verified ? 'Verificado' : 'Pendiente'}
           </Badge>
         );
       }
@@ -121,24 +121,24 @@ export default function StoresAdmin() {
       sortable: true,
       render: (item: Store) => (
         <Badge variant={item.is_active ? 'success' : 'warning'}>
-          {item.is_active ? 'Activa' : 'Inactiva'}
+          {item.is_active ? 'Activo' : 'Inactivo'}
         </Badge>
       )
     }
   ];
 
-  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando tiendas...</div>;
+  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando comercios...</div>;
   if (error) return <div className="p-8 text-center text-r">Error: {error}</div>;
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-6 animate-fade-up">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-display text-mm-g">Gestión de Tiendas</h2>
-          <p className="text-sm text-mm-txs mt-1">Administra los comercios y tiendas dentro de las plazas.</p>
+          <h2 className="text-2xl font-display text-mm-g">Gestión de Comercios</h2>
+          <p className="text-sm text-mm-txs mt-1">Administra los comercios dentro de las plazas.</p>
         </div>
         <Button size="sm" onClick={() => { setEditingStore(null); setIsModalOpen(true); }}>
-          <Plus className="w-4 h-4 mr-2" /> Nueva Tienda
+          <Plus className="w-4 h-4 mr-2" /> Nuevo Comercio
         </Button>
       </div>
 
@@ -149,7 +149,7 @@ export default function StoresAdmin() {
           <Search className="w-4 h-4 text-mm-txw absolute left-4 pointer-events-none" />
           <input
             type="text"
-            placeholder="Buscar tienda por nombre..."
+            placeholder="Buscar comercio por nombre..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none transition-all text-sm text-mm-g placeholder:text-mm-txw"

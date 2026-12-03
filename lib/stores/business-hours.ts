@@ -118,7 +118,7 @@ export function summarizeWeeklyHours(hours: BusinessHours): HoursGroup[] {
 
 export interface OpenStatus {
   isOpen: boolean;
-  /** «Abierta · cierra a las 18:00» o «Cerrada · abre mañana a las 08:00». */
+  /** «Abierto · cierra a las 18:00» o «Cerrado · abre mañana a las 08:00». */
   label: string;
 }
 
@@ -187,15 +187,15 @@ export function openStatus(hours: BusinessHours, now: Date = new Date(), holiday
 
     if (minute >= open && minute < close) {
       const festivo = todayIsHoliday ? 'horario de festivo, ' : '';
-      return { isOpen: true, label: `Abierta · ${festivo}cierra a las ${hhmm(today.close_time)}` };
+      return { isOpen: true, label: `Abierto · ${festivo}cierra a las ${hhmm(today.close_time)}` };
     }
     if (minute < open) {
       const festivo = todayIsHoliday ? ' (festivo)' : '';
-      return { isOpen: false, label: `Cerrada · abre hoy${festivo} a las ${hhmm(today.open_time)}` };
+      return { isOpen: false, label: `Cerrado · abre hoy${festivo} a las ${hhmm(today.open_time)}` };
     }
   }
 
-  const cerrada = todayIsHoliday && today?.is_closed ? 'Cerrada por festivo' : 'Cerrada';
+  const cerrada = todayIsHoliday && today?.is_closed ? 'Cerrado por festivo' : 'Cerrado';
   for (let offset = 1; offset <= 7; offset++) {
     const { entry: next, holiday } = scheduleFor(offset);
     if (next && !next.is_closed) {

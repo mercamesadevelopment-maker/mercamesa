@@ -111,7 +111,7 @@ export function ReceptionModal({ part, mode, consolidated, busy, onClose, onSubm
             <span className="font-bold text-mm-g flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4 text-arcilla-oscura" /> Algo llegó en mal estado
             </span>
-            <span className="text-xs text-mm-txs">Le avisamos al tendero y a MercaMesa. El pedido sigue su curso.</span>
+            <span className="text-xs text-mm-txs">Le avisamos al comerciante y a MercaMesa. El pedido sigue su curso.</span>
           </span>
         </label>
 

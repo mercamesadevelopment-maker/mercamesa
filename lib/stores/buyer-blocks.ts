@@ -12,7 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * decidió MercaMesa con la tienda— pero sí le deja una salida.
  */
 export const BUYER_BLOCKED_MESSAGE =
-  'Esta tienda no está recibiendo pedidos de tu cuenta. Puedes comprar en las demás tiendas; si crees que es un error, escríbenos desde «PQRS».';
+  'Este comercio no está recibiendo pedidos de tu cuenta. Puedes comprar en los demás comercios; si crees que es un error, escríbenos desde «PQRS».';
 
 export class BuyerBlockedError extends Error {
   constructor() {

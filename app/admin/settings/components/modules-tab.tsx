@@ -297,7 +297,7 @@ export function ModulesTab() {
                     label="Etiqueta (Label)"
                     value={formData.label}
                     onChange={(e) => setFormData({ ...formData, label: e.target.value })}
-                    placeholder="Ej: Tiendas"
+                    placeholder="Ej: Comercios"
                     required
                   />
                   {/* Clave y ruta se definen en código: `has_permission` busca el

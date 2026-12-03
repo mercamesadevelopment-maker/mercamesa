@@ -45,6 +45,25 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '2.10.0',
+    fecha: '2026-12-03',
+    resumen: 'Las herramientas dicen comercio y comerciante en vez de tienda y tendero.',
+    cambios: [
+      {
+        tipo: 'cambio',
+        donde: 'Textos de las herramientas y respuestas',
+        detalle:
+          'Se dice comercio y comerciante donde antes decía tienda y tendero, en las descripciones y en los mensajes. No cambia ningún nombre de herramienta, campo ni valor (`tienda`, `tendero`, `pedidos_del_tendero`, `pedido_nuevo_tienda` siguen igual).',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'consultar_cobertura: el texto del horario',
+        detalle:
+          'El horario de cada comercio dice «Abierto» y «Cerrado» (antes «Abierta» y «Cerrada»): «Cerrado por festivo · abre mañana a las 08:00». El campo `abierta` sigue igual.',
+      },
+    ],
+  },
+  {
     version: '2.9.0',
     fecha: '2026-12-03',
     resumen: 'Las tiendas tienen horario de festivos, y si están abiertas se calcula con él.',

@@ -163,9 +163,9 @@ export async function DELETE(
         );
 
         const message = [
-          'Este producto no puede eliminarse porque aún está siendo utilizado en algunas tiendas.',
+          'Este producto no puede eliminarse porque aún está siendo utilizado en algunos comercios.',
           '',
-          'Primero elimina el producto de los inventarios de las siguientes tiendas:',
+          'Primero elimina el producto de los inventarios de los siguientes comercios:',
           ...storeNames.map((name) => `- ${name}`),
           '',
           'Después podrás eliminarlo del catálogo.',

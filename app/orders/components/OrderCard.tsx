@@ -110,7 +110,7 @@ export function OrderCard({
           <div className="w-10 h-10 sm:w-12 sm:h-12 bg-mm-gbg rounded-xl sm:rounded-2xl flex items-center justify-center overflow-hidden border border-mm-crd shadow-inner shrink-0">
             <img
               src={`https://api.dicebear.com/7.x/initials/svg?seed=${order.store_name}`}
-              alt={order.store_name || 'Tienda'}
+              alt={order.store_name || 'Comercio'}
               className="w-full h-full object-cover"
             />
           </div>
@@ -126,7 +126,7 @@ export function OrderCard({
             </p>
             {compartido && (
               <p className="text-xs text-mm-txs mt-0.5">
-                Parte de la compra {order.parent_code} con {order.store_count} tiendas · llega en una sola entrega
+                Parte de la compra {order.parent_code} con {order.store_count} comercios · llega en una sola entrega
               </p>
             )}
           </div>
@@ -277,10 +277,10 @@ export function OrderCard({
             <span className="text-xs text-mm-txw font-bold uppercase tracking-widest">
               {muestraPago
                 ? compartido
-                  ? 'Total a pagar (todas las tiendas)'
+                  ? 'Total a pagar (todos los comercios)'
                   : 'Total a pagar'
                 : compartido
-                  ? 'Productos de esta tienda'
+                  ? 'Productos de este comercio'
                   : 'Total Pagado'}
             </span>
 
@@ -338,7 +338,7 @@ export function OrderCard({
               size="sm"
               className={FOOTER_BUTTON_CLASS}
               disabled={paying}
-              onClick={() => pay(order.order_id!, compartido ? `${order.store_count} tiendas` : order.store_name)}
+              onClick={() => pay(order.order_id!, compartido ? `${order.store_count} comercios` : order.store_name)}
             >
               <CreditCard className="w-3.5 h-3.5" />
               {paying ? 'Abriendo pago…' : 'Pagar'}

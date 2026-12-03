@@ -101,7 +101,7 @@ export function DashboardView() {
                 </select>
               ) : (
                 <Badge variant="oro" className="px-4 py-1">
-                  {storeName || 'Mi tienda'}
+                  {storeName || 'Mi comercio'}
                 </Badge>
               )}
             </div>
@@ -459,7 +459,7 @@ export function DashboardView() {
         </div>
         <div className="flex-grow">
           <p className="text-[10px] font-black text-mm-txw uppercase tracking-widest mb-1">
-            Reputación de la tienda
+            Reputación del comercio
           </p>
           {reputation.reviewCount > 0 ? (
             <p className="text-2xl font-bold text-mm-g">

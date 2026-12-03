@@ -61,7 +61,7 @@ export function useProducts() {
       const promises = stores.map(store => fetch(`/api/store-products?store_id=${store.id}`));
       const responses = await Promise.all(promises);
       const jsonResults = await Promise.all(responses.map(res => {
-        if (!res.ok) throw new Error('Error al cargar productos de la tienda');
+        if (!res.ok) throw new Error('Error al cargar productos del comercio');
         return res.json();
       }));
       

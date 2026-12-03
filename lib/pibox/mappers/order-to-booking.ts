@@ -122,7 +122,7 @@ export function resolverOrigen(
   // dirección" y mandaba a corregir donde quizá no hacía falta. El tendero ve
   // este texto tal cual cuando marca "Listo Recogida".
   throw new PiboxDataError(
-    `No hay dónde recoger los pedidos de "${tienda.name}": ni la tienda tiene dirección propia ni su plaza tiene dirección registrada. Cargue una de las dos para poder despachar.`
+    `No hay dónde recoger los pedidos de "${tienda.name}": ni el comercio tiene dirección propia ni su plaza tiene dirección registrada. Cargue una de las dos para poder despachar.`
   );
 }
 
@@ -155,7 +155,7 @@ export async function loadBookingContext(
     .single();
 
   if (error || !data) {
-    throw new PiboxDataError(error?.message || 'No se encontró el pedido de la tienda');
+    throw new PiboxDataError(error?.message || 'No se encontró el pedido del comercio');
   }
 
   const row = data as any;
@@ -165,9 +165,9 @@ export async function loadBookingContext(
   const address = order?.delivery_addresses;
   const buyer = order?.profiles;
 
-  if (!store) throw new PiboxDataError('El pedido no tiene tienda asociada');
+  if (!store) throw new PiboxDataError('El pedido no tiene comercio asociado');
   const origin = resolverOrigen(store, marketplace);
-  if (!order) throw new PiboxDataError('El pedido de tienda no tiene orden asociada');
+  if (!order) throw new PiboxDataError('El pedido de comercio no tiene orden asociada');
   if (!address?.address_line) {
     throw new PiboxDataError('La orden no tiene dirección de entrega registrada');
   }
@@ -266,7 +266,7 @@ export async function loadOrderBookingContext(
     orderTotal: Number(order.total || 0),
     paymentStatus: order.payment_status,
     notes: packingNotesForCourier(
-      partes.map((so: any) => ({ storeName: so.stores?.name ?? 'Tienda', packingNotes: so.packing_notes ?? null }))
+      partes.map((so: any) => ({ storeName: so.stores?.name ?? 'Comercio', packingNotes: so.packing_notes ?? null }))
     ),
     store: {
       // Lo que lee el mensajero para saber a dónde ir dentro de la plaza.
@@ -322,7 +322,7 @@ export async function loadQuoteContext(
 
   if (storeError) throw new PiboxDataError(storeError.message);
   if (addressError) throw new PiboxDataError(addressError.message);
-  if (!store) throw new PiboxDataError('La tienda del pedido no existe');
+  if (!store) throw new PiboxDataError('El comercio del pedido no existe');
   if (!address?.address_line) {
     throw new PiboxDataError('La dirección de entrega seleccionada no existe');
   }

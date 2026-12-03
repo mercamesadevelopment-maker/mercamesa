@@ -59,18 +59,18 @@ export function registerCasos(server: McpServer) {
         'quién lo atiende y en cuánto. Antes de llamarla, confirma con la persona el motivo, el pedido y lo que pasó. ' +
         'Motivos (`motivo`) y lo que pide cada uno: ' +
         reasonsCatalog() +
-        '. Un reclamo por productos pide `pedido` (la parte de la tienda, MM-2026-001091-1, o el pedido si tiene una sola tienda), ' +
+        '. Un reclamo por productos pide `pedido` (la parte del comercio, MM-2026-001091-1, o el pedido si tiene un solo comercio), ' +
         '`productos` y, según el motivo, fotos; solo se acepta dentro del plazo desde la entrega.',
       inputSchema: z.object({
         telefono,
         motivo: z.string().min(3).max(60).describe('La llave del motivo, de la lista de arriba.'),
         descripcion: z.string().min(10).max(MAX_DESCRIPTION).describe('Lo que pasó, en palabras de la persona.'),
-        pedido: z.string().min(3).max(40).optional().describe('Código del pedido o de la parte de una tienda.'),
+        pedido: z.string().min(3).max(40).optional().describe('Código del pedido o de la parte de un comercio.'),
         tienda: z
           .string()
           .max(120)
           .optional()
-          .describe('Solo el tendero, en un motivo sin pedido: el nombre de su tienda si tiene varias.'),
+          .describe('Solo el comerciante, en un motivo sin pedido: el nombre de su comercio si tiene varios.'),
         productos: z
           .array(z.object({ producto: z.string().min(2).max(120), cantidad: z.number().positive().optional() }))
           .max(30)
@@ -126,8 +126,8 @@ export function registerCasos(server: McpServer) {
               return fail(
                 'DATOS_INVALIDOS',
                 tiendas.length === 0
-                  ? 'No encontramos esa tienda entre las de la persona.'
-                  : `Di de cuál tienda es el caso: ${tiendas.map((t) => t.name).join(', ')}.`
+                  ? 'No encontramos ese comercio entre los de la persona.'
+                  : `Di de cuál comercio es el caso: ${tiendas.map((t) => t.name).join(', ')}.`
               );
             }
             storeId = tiendas[0].id;
@@ -162,7 +162,7 @@ export function registerCasos(server: McpServer) {
     {
       title: 'Agregar a un caso',
       description:
-        'Suma un mensaje, y si hay fotos, al caso abierto de la persona del teléfono (comprador que lo abrió o equipo de la tienda). ' +
+        'Suma un mensaje, y si hay fotos, al caso abierto de la persona del teléfono (comprador que lo abrió o equipo del comercio). ' +
         'Un caso resuelto no recibe más: si el problema sigue, se radica uno nuevo.',
       inputSchema: z.object({
         telefono,

@@ -75,7 +75,7 @@ export function MergeProductModal({ product, onClose, onMerged }: MergeProductMo
       <div className="p-8 space-y-5">
         <p className="text-sm text-mm-txs leading-relaxed">
           <strong className="text-mm-g">{product?.name}</strong> ya existe en el catálogo con otro
-          nombre. Elige cuál: las tiendas que lo venden pasan a vender ese, con su precio y su stock,
+          nombre. Elige cuál: los comercios que lo venden pasan a vender ese, con su precio y su stock,
           y el propuesto se borra.
         </p>
 

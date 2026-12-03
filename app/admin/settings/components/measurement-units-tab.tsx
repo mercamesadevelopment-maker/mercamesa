@@ -19,10 +19,10 @@ function motivoBloqueo(item: MeasurementUnitRow): string | null {
   const tienda = item.store_product_count ?? 0;
 
   if (catalogo > 0 && tienda > 0) {
-    return `La usan ${catalogo} producto(s) del catálogo y ${tienda} de tienda.`;
+    return `La usan ${catalogo} producto(s) del catálogo y ${tienda} de comercio.`;
   }
   if (catalogo > 0) return `La usan ${catalogo} producto(s) del catálogo.`;
-  if (tienda > 0) return `La usan ${tienda} producto(s) de tienda.`;
+  if (tienda > 0) return `La usan ${tienda} producto(s) de comercio.`;
   return null;
 }
 
@@ -131,7 +131,7 @@ export function MeasurementUnitsTab() {
         return (
           <div className="flex flex-col gap-0.5 text-xs text-mm-txs">
             {catalogo > 0 && <span>{catalogo} del catálogo</span>}
-            {tienda > 0 && <span>{tienda} de tienda</span>}
+            {tienda > 0 && <span>{tienda} de comercio</span>}
           </div>
         );
       },

@@ -78,7 +78,7 @@ export const SKIP_REASON_LABELS: Record<SkipReason, string> = {
   no_disponible: 'ya no está disponible',
   sin_stock: 'sin existencias',
   otro_punto: 'es de otra plaza',
-  tope_tiendas: `pasa de ${MAX_STORES_PER_ORDER} tiendas`,
+  tope_tiendas: `pasa de ${MAX_STORES_PER_ORDER} comercios`,
 };
 
 export interface CartPlan<T extends PlannableItem = PlannableItem> {

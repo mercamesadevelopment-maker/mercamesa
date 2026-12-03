@@ -87,7 +87,7 @@ export async function POST(
     // tocar los documentos de tiendas ajenas.
     if (!(await canManageStore(supabase, storeId, user.id))) {
       return NextResponse.json(
-        { error: 'No tienes permisos para gestionar los documentos de esta tienda.' },
+        { error: 'No tienes permisos para gestionar los documentos de este comercio.' },
         { status: 403 }
       );
     }

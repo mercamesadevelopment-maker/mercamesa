@@ -26,7 +26,7 @@ export const SHEET_HEADERS: Record<SheetColumn, string> = {
   id: 'ID',
   code: 'Código',
   name: 'Producto',
-  store: 'Tienda',
+  store: 'Comercio',
   category: 'Categoría',
   unit: 'Unidad',
   price: 'Precio minorista',
@@ -49,6 +49,8 @@ const ALIASES: Record<string, SheetColumn> = {
   'cantidad minima mayorista': 'wsMin',
   'activo': 'isActive',
   'publicada': 'isActive',
+  // El encabezado de antes de llamarlos «comercios»: los archivos ya descargados lo traen.
+  'tienda': 'store',
 };
 
 /** Lo que el tendero puede cambiar desde el archivo. */

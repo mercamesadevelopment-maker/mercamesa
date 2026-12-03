@@ -119,7 +119,7 @@ export async function createStore(
       .eq('contact_email', insert.contact_email)
       .maybeSingle();
     if (checkError) throw checkError;
-    if (existingStore) return storeError(400, 'El correo de contacto ya está registrado en otra tienda.');
+    if (existingStore) return storeError(400, 'El correo de contacto ya está registrado en otro comercio.');
   }
 
   if (body.cover_image_url) {
@@ -144,8 +144,8 @@ export async function createStore(
       return storeError(
         400,
         e instanceof CategoryLinksError
-          ? `La tienda se creó, pero sus categorías no se pudieron guardar: ${e.message}`
-          : 'La tienda se creó, pero sus categorías no se pudieron guardar.'
+          ? `El comercio se creó, pero sus categorías no se pudieron guardar: ${e.message}`
+          : 'El comercio se creó, pero sus categorías no se pudieron guardar.'
       );
     }
   }
@@ -199,7 +199,7 @@ async function assignContactOwner(
           email,
           fullName: contactName || 'Miembro',
           storeName,
-          roleLabel: 'Dueño de Tienda',
+          roleLabel: 'Dueño del comercio',
           loginUrl: `${origin}/seller/onboarding`,
         }),
       });

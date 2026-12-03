@@ -108,7 +108,7 @@ export function useSales() {
       try {
         setLoading(true);
         const response = await fetch(`/api/store-products?store_id=${storeId}`);
-        if (!response.ok) throw new Error('Error al cargar productos de la tienda');
+        if (!response.ok) throw new Error('Error al cargar productos del comercio');
         const json = await response.json();
         
         const mapped: Product[] = (json.data || []).map((item: any) => ({

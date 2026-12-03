@@ -76,12 +76,12 @@ export async function savePriceBatch(
 
   // Un id que no se ve (RLS) o no existe se trata igual que uno ajeno.
   if (actuales.size !== ids.length) {
-    return { status: 'forbidden', message: 'Hay productos que no existen o no son de tus tiendas.' };
+    return { status: 'forbidden', message: 'Hay productos que no existen o no son de tus comercios.' };
   }
   const tiendas = [...new Set([...actuales.values()].map((a) => a.storeId))];
   for (const storeId of tiendas) {
     if (!(await canManageStore(supabase, storeId, userId))) {
-      return { status: 'forbidden', message: 'No tienes permisos sobre todas las tiendas de estos productos.' };
+      return { status: 'forbidden', message: 'No tienes permisos sobre todos los comercios de estos productos.' };
     }
   }
 

@@ -13,7 +13,7 @@ export type PqrsStoreResponse = 'accepted' | 'rejected' | 'expired';
 export type PqrsViewer = 'buyer' | 'seller' | 'admin';
 
 export const PQRS_STATUS_LABELS: Record<PqrsStatus, string> = {
-  awaiting_store: 'Esperando a la tienda',
+  awaiting_store: 'Esperando al comercio',
   in_review: 'En revisión de MercaMesa',
   resolved: 'Resuelta',
 };

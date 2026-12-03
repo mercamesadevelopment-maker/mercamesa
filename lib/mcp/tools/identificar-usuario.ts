@@ -11,8 +11,8 @@ export function registerIdentificarUsuario(server: McpServer) {
     {
       title: 'Identificar usuario',
       description:
-        'Dice quién es la persona del teléfono: su nombre, su rol y sus tiendas si es tendero. Úsala al empezar la conversación. ' +
-        '`perfil` es el rol para el chat: comprador, tendero, logistica (recibe en la bahía de la plaza), patinador, administrador o contador; ' +
+        'Dice quién es la persona del teléfono: su nombre, su rol y sus comercios si es comerciante. Úsala al empezar la conversación. ' +
+        '`perfil` es el rol para el chat: comprador, tendero (comerciante), logistica (recibe en la bahía de la plaza), patinador, administrador o contador; ' +
         'logística y patinador traen sus `plazas`. El domiciliario es de Pibox y no tiene cuenta en MercaMesa. ' +
         'Si responde NO_VERIFICADO, explícale que entre a su perfil en MercaMesa, toque «Verificar por WhatsApp» y te envíe el código ' +
         '(luego usa verificar_telefono). Si responde NO_IDENTIFICADO o AMBIGUO, no des datos de pedidos ni de casos y ofrece hablar con una persona.',

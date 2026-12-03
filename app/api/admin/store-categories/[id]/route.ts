@@ -20,7 +20,7 @@ export async function PUT(
     });
 
     if (!canUpdate) {
-      return NextResponse.json({ error: 'No tienes permisos para editar categorías de tienda' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes permisos para editar categorías de comercio' }, { status: 403 });
     }
 
     const body = await request.json();
@@ -69,7 +69,7 @@ export async function DELETE(
     });
 
     if (!canDelete) {
-      return NextResponse.json({ error: 'No tienes permisos para eliminar categorías de tienda' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes permisos para eliminar categorías de comercio' }, { status: 403 });
     }
 
     // Sobre los vínculos, no sobre `stores.category_id` (obsoleta): si se
@@ -84,7 +84,7 @@ export async function DELETE(
 
     if ((storeCount ?? 0) > 0) {
       return NextResponse.json({
-        error: `No se puede eliminar la categoría porque hay ${storeCount} tienda(s) asociada(s).`
+        error: `No se puede eliminar la categoría porque hay ${storeCount} comercio(s) asociado(s).`
       }, { status: 400 });
     }
 

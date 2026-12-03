@@ -62,7 +62,7 @@ export function ImageBulkUploadModal({ isOpen, onClose, onUploaded, storeId }: I
               </p>
               <p className="text-xs text-mm-txw">
                 {storeId
-                  ? 'Puedes cambiar las fotos de los productos de tu grupo de tiendas y de los que propusiste. Las del catálogo general las pone MercaMesa.'
+                  ? 'Puedes cambiar las fotos de los productos de tu grupo de comercios y de los que propusiste. Las del catálogo general las pone MercaMesa.'
                   : 'JPG, PNG o WEBP, hasta 8 MB cada una.'}
               </p>
               <Button
