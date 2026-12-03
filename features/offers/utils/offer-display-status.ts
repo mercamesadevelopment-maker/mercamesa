@@ -20,3 +20,24 @@ export function offerDisplayStatus(
   if (offer.starts_at && new Date(offer.starts_at) > now) return 'scheduled';
   return 'active';
 }
+
+/** Cómo se llama cada estado en pantalla. Lo comparten el panel del comerciante y el del admin. */
+export const OFFER_STATUS_LABELS: Record<OfferDisplayStatus, string> = {
+  pending: 'Pendiente',
+  verified: 'Verificada',
+  active: 'Activa',
+  inactive: 'Inactiva',
+  expired: 'Vencida',
+  scheduled: 'Programada',
+};
+
+export const OFFER_STATUS_VARIANTS: Record<OfferDisplayStatus, 'default' | 'success' | 'warning' | 'error'> = {
+  pending: 'warning',
+  verified: 'default',
+  active: 'success',
+  inactive: 'error',
+  // Aprobada pero ya no corre: el comprador no la ve. Ámbar y no rojo, porque
+  // no es un rechazo sino algo que el comerciante puede renovar.
+  expired: 'warning',
+  scheduled: 'default',
+};

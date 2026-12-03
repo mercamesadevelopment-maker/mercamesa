@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Plus, Tag, Trash2, Edit2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useOffers } from '@/features/offers/hooks/use-offers';
@@ -9,6 +9,18 @@ import { OfferModal } from '@/features/offers/components/OfferModal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatCOP } from '@/lib/utils/format';
+import {
+  OFFER_STATUS_LABELS,
+  OFFER_STATUS_VARIANTS,
+  offerDisplayStatus,
+} from '@/features/offers/utils/offer-display-status';
+import {
+  countByStatus,
+  filterOffers,
+  isOfferStatusFilter,
+  type OfferStatusFilter,
+} from '@/features/offers/utils/filter-offers';
+import { OffersFilterBar } from './components/OffersFilterBar';
 
 export default function OffersAdmin() {
   return (
@@ -28,6 +40,34 @@ function OffersAdminContent() {
   // Pagination state
   const [page, setPage] = useState(1);
   const rowsPerPage = 12; // Show more items per page for cards
+
+  // Filtro por estado y búsqueda. Viven en la URL (`?estado=&q=`): recargar o
+  // compartir el enlace conserva la vista.
+  const estadoUrl = searchParams.get('estado');
+  const [status, setStatus] = useState<OfferStatusFilter>(isOfferStatusFilter(estadoUrl) ? estadoUrl : 'all');
+  const [query, setQuery] = useState(searchParams.get('q') ?? '');
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (status !== 'all') params.set('estado', status);
+    if (query.trim()) params.set('q', query.trim());
+    // El enlace de la notificación (`offerId`) lo maneja su propio efecto.
+    if (searchParams.get('offerId')) return;
+    const qs = params.toString();
+    router.replace(qs ? `/admin/offers?${qs}` : '/admin/offers', { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, query]);
+
+  // Un filtro nuevo vuelve a la primera página.
+  useEffect(() => setPage(1), [status, query]);
+
+  const counts = useMemo(() => countByStatus(offers), [offers]);
+  const filtered = useMemo(() => filterOffers(offers, { status, query }), [offers, status, query]);
+  const filtrando = status !== 'all' || query.trim() !== '';
+  const limpiarFiltros = () => {
+    setStatus('all');
+    setQuery('');
+  };
 
   useEffect(() => {
     fetchOffers();
@@ -49,8 +89,8 @@ function OffersAdminContent() {
   }, [searchParams, loading, offers]);
 
   // Calculate pagination
-  const totalPages = Math.ceil(offers.length / rowsPerPage);
-  const paginatedData = offers.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const totalPages = Math.ceil(filtered.length / rowsPerPage);
+  const paginatedData = filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage);
 
 
   if (loading) return <div className="p-8 text-center text-mm-txs">Cargando ofertas...</div>;
@@ -68,17 +108,15 @@ function OffersAdminContent() {
         </Button>
       </div>
 
+      {offers.length > 0 && (
+        <OffersFilterBar query={query} onQueryChange={setQuery} status={status} onStatusChange={setStatus} counts={counts} />
+      )}
+
       <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
         {paginatedData.map(offer => {
           const product = offer.store_products?.catalog_products;
-          const isExpired = offer.ends_at && new Date(offer.ends_at) < new Date();
-          const isActive = offer.status === 'active' && !isExpired;
-          const statusLabels: Record<string, string> = {
-            pending: 'Pendiente',
-            verified: 'Verificada',
-            active: 'Activa',
-            inactive: 'Inactiva',
-          };
+          // El estado como lo ve el comprador: una activa con la fecha vencida es «Vencida».
+          const estado = offerDisplayStatus(offer);
 
           return (
             <div key={offer.id} className="bg-white p-4 sm:p-6 rounded-[32px] border border-mm-crd shadow-sm relative overflow-hidden group hover:border-mm-g/40 transition-all flex flex-col">
@@ -93,11 +131,8 @@ function OffersAdminContent() {
                   )}
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <Badge
-                    variant={isActive ? 'success' : offer.status === 'pending' ? 'warning' : 'default'}
-                    className="whitespace-nowrap"
-                  >
-                    {isExpired ? 'Expirada' : statusLabels[offer.status] || offer.status}
+                  <Badge variant={OFFER_STATUS_VARIANTS[estado] ?? 'default'} className="whitespace-nowrap">
+                    {OFFER_STATUS_LABELS[estado] ?? estado}
                   </Badge>
                   {offer.is_featured && <Badge variant="oro" className="whitespace-nowrap">Destacada</Badge>}
                 </div>
@@ -144,6 +179,18 @@ function OffersAdminContent() {
           );
         })}
 
+        {offers.length > 0 && filtered.length === 0 && (
+          <div className="col-span-full py-12 sm:py-16 bg-white/50 rounded-[40px] border-2 border-dashed border-mm-crd flex flex-col items-center justify-center text-center px-4">
+            <Tag className="w-10 h-10 text-mm-txw mb-3 opacity-40" />
+            <p className="text-mm-txw font-medium">Ninguna oferta coincide con el filtro</p>
+            {filtrando && (
+              <Button variant="ghost" className="mt-3" onClick={limpiarFiltros}>
+                Limpiar filtros
+              </Button>
+            )}
+          </div>
+        )}
+
         {offers.length === 0 && (
           <div className="col-span-full py-12 sm:py-20 bg-white/50 rounded-[40px] border-2 border-dashed border-mm-crd flex flex-col items-center justify-center">
             <Tag className="w-12 h-12 text-mm-txw mb-4 opacity-40" />
@@ -159,7 +206,7 @@ function OffersAdminContent() {
       {totalPages > 1 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white px-3 sm:px-6 py-4 rounded-2xl border border-mm-crd shadow-sm mt-6">
           <p className="text-xs sm:text-sm text-mm-txs text-center sm:text-left">
-            Mostrando <span className="font-bold text-mm-g">{(page - 1) * rowsPerPage + 1}</span> a <span className="font-bold text-mm-g">{Math.min(page * rowsPerPage, offers.length)}</span> de <span className="font-bold text-mm-g">{offers.length}</span> ofertas
+            Mostrando <span className="font-bold text-mm-g">{(page - 1) * rowsPerPage + 1}</span> a <span className="font-bold text-mm-g">{Math.min(page * rowsPerPage, filtered.length)}</span> de <span className="font-bold text-mm-g">{filtered.length}</span> ofertas
           </p>
           <div className="flex gap-2 shrink-0">
             <button
