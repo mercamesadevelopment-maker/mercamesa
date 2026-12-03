@@ -30,4 +30,11 @@ describe('checkTransition', () => {
   it('el mismo estado no es un error: es un reintento', () => {
     expect(checkTransition('packing', 'packing').kind).toBe('same');
   });
+  it('con domiciliario propio del comercio se salta «Listo Recogida»', () => {
+    expect(checkTransition('packing', 'dispatched', 'store').kind).toBe('advance');
+    expect(checkTransition('packing', 'at_collection', 'store').kind).toBe('invalid');
+    expect(checkTransition('dispatched', 'delivered', 'store').kind).toBe('advance');
+    // Con Pibox sigue igual.
+    expect(checkTransition('packing', 'dispatched', 'pibox').kind).toBe('invalid');
+  });
 });

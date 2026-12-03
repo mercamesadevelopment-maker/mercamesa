@@ -15,6 +15,14 @@ import { StoreContactFields } from '@/features/stores/components/StoreContactFie
 import { StoreSalesTypeFields } from '@/features/stores/components/StoreSalesTypeFields';
 import { StorePickupFields, type StorePickupValues } from '@/features/stores/components/StorePickupFields';
 import {
+  EMPTY_OWN_DELIVERY,
+  StoreOwnDeliveryFields,
+  ownDeliveryFrom,
+  ownDeliveryPayload,
+  type StoreOwnDeliveryValues,
+} from '@/features/stores/components/StoreOwnDeliveryFields';
+import { deliveryCityOf } from '@/lib/delivery/own-delivery';
+import {
   EMPTY_STORE_IDENTIFICATION,
   StoreIdentificationFields,
   storeIdentificationError,
@@ -60,6 +68,8 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
   const [businessHours, setBusinessHours] = useState<BusinessHours>(createDefaultBusinessHours());
   // null: los festivos atiende como el día de la semana.
   const [holidayHours, setHolidayHours] = useState<HolidayHours>(null);
+  // Domiciliario propio: valor del domicilio y quién lo cobra.
+  const [ownDelivery, setOwnDelivery] = useState<StoreOwnDeliveryValues>(EMPTY_OWN_DELIVERY);
   // NIT o cédula de la tienda; el tendero también la edita desde su perfil.
   const [identification, setIdentification] = useState<StoreIdentificationValues>(EMPTY_STORE_IDENTIFICATION);
   const [identificationError, setIdentificationError] = useState<string | null>(null);
@@ -114,6 +124,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
           : createDefaultBusinessHours()
       );
       setHolidayHours(((initialData as any).holiday_hours as HolidayHours) ?? null);
+      setOwnDelivery(ownDeliveryFrom(initialData as unknown as Record<string, unknown>));
       setPickup({
         address: (initialData as any).address || '',
         city: (initialData as any).city || '',
@@ -135,6 +146,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
       setSalesType({ is_wholesale: false, is_retail: true });
       setBusinessHours(createDefaultBusinessHours());
       setHolidayHours(null);
+      setOwnDelivery(EMPTY_OWN_DELIVERY);
       setPickup({ address: '', city: '', department: '', latitude: '', longitude: '' });
       setIdentification(EMPTY_STORE_IDENTIFICATION);
       setLogoPreview(null);
@@ -229,6 +241,7 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
         ...salesType,
         ...pickup,
         ...identification,
+        ...ownDeliveryPayload(ownDelivery),
       };
 
       // Una tienda nueva todavía no tiene id: se inventa uno para la carpeta de
@@ -389,6 +402,13 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
           onChange={setPickup}
           marketplaceName={plazaElegida?.name ?? null}
           marketplaceHasAddress={plazaElegida ? Boolean(plazaElegida.address?.trim()) : undefined}
+        />
+
+        {/* Domiciliario propio: el comercio entrega y MercaMesa no pide Pibox. */}
+        <StoreOwnDeliveryFields
+          values={ownDelivery}
+          onChange={setOwnDelivery}
+          deliveryCity={deliveryCityOf({ address: pickup.address, city: pickup.city, marketplaces: plazaElegida })}
         />
 
         {/* Contacto, teléfono y WhatsApp: el mismo bloque que edita el tendero

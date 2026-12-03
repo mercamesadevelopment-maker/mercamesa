@@ -45,6 +45,37 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '2.11.0',
+    fecha: '2026-12-05',
+    resumen: 'Comercios con domiciliario propio: sin Pibox, con su propio valor de domicilio y solo en su ciudad.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'consultar_cobertura',
+        detalle:
+          'Cada punto trae `entrega`: `pibox` o `comercio` (lo lleva el domiciliario propio del comercio). Con `comercio`, `domicilio` es el valor que fijó el comercio y `domicilio_se_paga` dice si va `con_el_pedido` o `al_recibir` (se le paga al comercio en la puerta y no entra al total). Un comercio con domiciliario propio solo aparece si la dirección es de su ciudad.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'detalle_pedido',
+        detalle:
+          'Campo `entrega` (`pibox` o `comercio`). Con `comercio`, `valores` trae `domicilio_del_comercio` y `domicilio_se_paga`; `domicilio` queda con lo de MercaMesa (gastos administrativos y operativos).',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'crear_orden y cambiar_estado_subpedido',
+        detalle:
+          'Un pedido de un comercio con domiciliario propio no pide mensajero: pasa de `packing` a `dispatched` (sin `at_collection`) y `pide_mensajero` es `false`. Si la dirección es de otra ciudad, crear el pedido responde `DATOS_INVALIDOS` con el motivo. Ese comercio nunca va en un pedido con otros.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'liquidacion_del_tendero',
+        detalle:
+          'Si el comercio entrega con su propio domiciliario y el comprador pagó el domicilio con el pedido, ese domicilio entra completo en lo vendido y en la liquidación, sin comisión.',
+      },
+    ],
+  },
+  {
     version: '2.10.0',
     fecha: '2026-12-03',
     resumen: 'Las herramientas dicen comercio y comerciante en vez de tienda y tendero.',

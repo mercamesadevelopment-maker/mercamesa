@@ -61,3 +61,11 @@ describe('buyerOrderProgress', () => {
     expect(buyerOrderProgress('otro' as never, null, vencido)).toMatchObject({ step: null });
   });
 });
+
+describe('buyerOrderProgress con domiciliario propio del comercio', () => {
+  it('en camino sin datos de conductor de Pibox', () => {
+    const p = buyerOrderProgress('dispatched', null, { payable: false, ownDelivery: true });
+    expect(p.detail).toBe('Lo lleva el domiciliario del comercio.');
+    expect(p.step).toBe(2);
+  });
+});

@@ -1488,6 +1488,7 @@ export type Database = {
           delivery_address_id: string | null
           delivery_address_snapshot: Json | null
           delivery_fee: number
+          delivery_mode: string
           discount: number
           expired_at: string | null
           fulfillment: string
@@ -1506,6 +1507,8 @@ export type Database = {
           runner_required: boolean
           service_commission_amount: number
           status: Database["public"]["Enums"]["order_status"]
+          store_delivery_collection: string | null
+          store_delivery_fee: number | null
           subtotal: number
           total: number
           updated_at: string
@@ -1526,6 +1529,7 @@ export type Database = {
           delivery_address_id?: string | null
           delivery_address_snapshot?: Json | null
           delivery_fee?: number
+          delivery_mode?: string
           discount?: number
           expired_at?: string | null
           fulfillment?: string
@@ -1544,6 +1548,8 @@ export type Database = {
           runner_required?: boolean
           service_commission_amount?: number
           status?: Database["public"]["Enums"]["order_status"]
+          store_delivery_collection?: string | null
+          store_delivery_fee?: number | null
           subtotal?: number
           total?: number
           updated_at?: string
@@ -1564,6 +1570,7 @@ export type Database = {
           delivery_address_id?: string | null
           delivery_address_snapshot?: Json | null
           delivery_fee?: number
+          delivery_mode?: string
           discount?: number
           expired_at?: string | null
           fulfillment?: string
@@ -1582,6 +1589,8 @@ export type Database = {
           runner_required?: boolean
           service_commission_amount?: number
           status?: Database["public"]["Enums"]["order_status"]
+          store_delivery_collection?: string | null
+          store_delivery_fee?: number | null
           subtotal?: number
           total?: number
           updated_at?: string
@@ -4253,6 +4262,9 @@ export type Database = {
           longitude: number | null
           marketplace_id: string
           name: string
+          own_delivery: boolean
+          own_delivery_collection: string
+          own_delivery_fee: number
           phone: string | null
           pickup_group: string | null
           reputation_score: number | null
@@ -4287,6 +4299,9 @@ export type Database = {
           longitude?: number | null
           marketplace_id: string
           name: string
+          own_delivery?: boolean
+          own_delivery_collection?: string
+          own_delivery_fee?: number
           phone?: string | null
           pickup_group?: string | null
           reputation_score?: number | null
@@ -4321,6 +4336,9 @@ export type Database = {
           longitude?: number | null
           marketplace_id?: string
           name?: string
+          own_delivery?: boolean
+          own_delivery_collection?: string
+          own_delivery_fee?: number
           phone?: string | null
           pickup_group?: string | null
           reputation_score?: number | null
@@ -4579,6 +4597,7 @@ export type Database = {
           delivery_address_id: string | null
           delivery_fee: number | null
           delivery_instructions: string | null
+          delivery_mode: string | null
           department: string | null
           discount_total: number | null
           messages_amount: number | null
@@ -4600,6 +4619,8 @@ export type Database = {
           split_index: number | null
           status: Database["public"]["Enums"]["order_status"] | null
           store_count: number | null
+          store_delivery_collection: string | null
+          store_delivery_fee: number | null
           store_id: string | null
           store_name: string | null
           store_order_id: string | null

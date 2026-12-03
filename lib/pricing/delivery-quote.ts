@@ -7,6 +7,13 @@ import {
   loadQuoteContext,
   PiboxDataError,
 } from '@/lib/pibox';
+import {
+  deliveryCityOf,
+  outOfCoverageMessage,
+  sameDeliveryCity,
+  storeDeliveryOf,
+  type StoreDelivery,
+} from '@/lib/delivery/own-delivery';
 
 /**
  * No hay un costo de domicilio confiable, así que el pedido no se puede
@@ -35,6 +42,56 @@ export class DeliveryQuoteUnavailableError extends Error {
  */
 export const DELIVERY_QUOTE_UNAVAILABLE_MESSAGE =
   'En este momento no podemos calcular el costo del envío. Estamos presentando una falla con nuestro operador logístico. Vuelve a intentarlo en unos minutos; tu carrito se mantiene guardado. Si el problema continúa, escríbenos y te ayudamos a completar tu pedido.';
+
+/**
+ * El comercio entrega con su propio domiciliario y la dirección es de otra
+ * ciudad. No es una falla: el comprador puede elegir otra dirección.
+ */
+export class DeliveryOutOfCoverageError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DeliveryOutOfCoverageError';
+  }
+}
+
+/** Cómo se entrega el pedido y cuánto vale el domicilio. */
+export type OrderDeliveryQuote =
+  | { mode: 'pibox'; deliveryFee: number; storeDelivery: null }
+  | { mode: 'store'; deliveryFee: 0; storeDelivery: StoreDelivery };
+
+/**
+ * El domicilio de un pedido: el del comercio si entrega con su propio
+ * domiciliario (sin llamar a Pibox), o la cotización de Pibox.
+ *
+ * Un comercio con domiciliario propio nunca comparte pedido (`pickup_group`
+ * único), así que basta mirar la primera parte.
+ */
+export async function quoteOrderDelivery(
+  supabase: SupabaseClient<any>,
+  input: DeliveryQuoteInput
+): Promise<OrderDeliveryQuote> {
+  const { data: store } = await supabase
+    .from('stores')
+    .select('name, own_delivery, own_delivery_fee, own_delivery_collection, address, city, marketplaces ( city )')
+    .eq('id', input.storeId)
+    .maybeSingle();
+
+  const storeDelivery = storeDeliveryOf(store as any);
+  if (!storeDelivery) {
+    return { mode: 'pibox', deliveryFee: await quoteDeliveryFee(supabase, input), storeDelivery: null };
+  }
+
+  const { data: address } = await supabase
+    .from('delivery_addresses')
+    .select('municipality')
+    .eq('id', input.deliveryAddressId)
+    .maybeSingle();
+  const ciudad = deliveryCityOf(store as any);
+  if (!sameDeliveryCity(address?.municipality, ciudad)) {
+    throw new DeliveryOutOfCoverageError(outOfCoverageMessage(String(store?.name ?? 'Este comercio'), ciudad));
+  }
+  return { mode: 'store', deliveryFee: 0, storeDelivery };
+}
 
 export interface DeliveryQuoteInput {
   storeId: string;

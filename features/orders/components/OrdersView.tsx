@@ -261,7 +261,7 @@ export function OrdersView({
         ) : (
           <AnimatePresence mode="popLayout">
             {paginatedOrders.map(order => {
-              const config = getStatusConfig(order.status);
+              const config = getStatusConfig(order.status, order.deliveryMode);
               return (
                 <motion.div
                   key={order.id}

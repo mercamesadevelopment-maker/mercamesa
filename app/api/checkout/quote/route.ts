@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { createSupabaseServiceClient } from '@/lib/supabase/service';
-import { computeOrderPricing } from '@/lib/pricing/compute-order-pricing';
+import { computeOrderPricing, withStoreDelivery } from '@/lib/pricing/compute-order-pricing';
 import { loadPricingSettings, PricingConfigError } from '@/lib/pricing/settings';
 import {
-  quoteDeliveryFee,
+  quoteOrderDelivery,
+  DeliveryOutOfCoverageError,
   DeliveryQuoteUnavailableError,
 } from '@/lib/pricing/delivery-quote';
 import { buildOrderDraft, OrderDraftError } from '@/lib/orders/build-order-draft';
@@ -56,20 +57,19 @@ export async function POST(request: Request) {
 
     const settings = await loadPricingSettings(supabase);
 
-    // Todas las tiendas del pedido comparten punto de recogida, así que el
-    // domicilio se cotiza una vez, desde cualquiera de ellas.
-    const deliveryFee = await quoteDeliveryFee(supabase, {
+    // Todos los comercios del pedido comparten punto de recogida, así que el
+    // domicilio se cotiza una vez, desde cualquiera de ellos. Con domiciliario
+    // propio del comercio no se llama a Pibox.
+    const delivery = await quoteOrderDelivery(supabase, {
       storeId: draft.storeParts[0].storeId,
       deliveryAddressId,
       buyerId: user.id,
       subtotal: draft.productsSubtotal,
     });
 
-    const pricing = computeOrderPricing(
-      draft.productsSubtotal,
-      deliveryFee,
-      settings,
-      draft.productsListSubtotal
+    const pricing = withStoreDelivery(
+      computeOrderPricing(draft.productsSubtotal, delivery.deliveryFee, settings, draft.productsListSubtotal),
+      delivery.storeDelivery
     );
 
     return NextResponse.json({ data: pricing }, { status: 200 });
@@ -82,6 +82,10 @@ export async function POST(request: Request) {
     }
     // Sin domicilio no hay compra: 503 (falla temporal del proveedor), con el
     // mensaje que el comprador debe leer tal cual.
+    // El comercio entrega con su propio domiciliario y solo en su ciudad.
+    if (error instanceof DeliveryOutOfCoverageError) {
+      return NextResponse.json({ error: error.message, code: 'out_of_coverage' }, { status: 422 });
+    }
     if (error instanceof DeliveryQuoteUnavailableError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }

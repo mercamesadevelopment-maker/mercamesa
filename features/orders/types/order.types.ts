@@ -30,6 +30,15 @@ export interface Order {
    * la tienda no pide el domicilio.
    */
   fulfillment?: 'store' | 'consolidated';
+  /**
+   * `store`: lo entrega el domiciliario propio del comercio. No hay Pibox ni
+   * «Listo Recogida»: de «Preparando» pasa a «En camino».
+   */
+  deliveryMode?: 'pibox' | 'store';
+  /** El domicilio del comercio con domiciliario propio. */
+  storeDeliveryFee?: number | null;
+  /** `mercamesa`: lo pagó el comprador con el pedido. `outside`: lo cobra el comercio al entregar. */
+  storeDeliveryCollection?: 'mercamesa' | 'outside' | null;
   /** En un pedido de varias tiendas, cómo operaba la plaza al comprarlo. */
   consolidation?: { runnerRequired: boolean; logisticsRequired: boolean };
   /** Cómo va empacada la parte de la tienda, escrito por el tendero. */

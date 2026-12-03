@@ -58,6 +58,9 @@ export function toStoreOrderCard(so: any, itemsData: any[]): Order {
     code: so.code,
     parentCode: parentOrder?.code,
     fulfillment: parentOrder?.fulfillment === 'consolidated' ? 'consolidated' : 'store',
+    deliveryMode: parentOrder?.delivery_mode === 'store' ? 'store' : 'pibox',
+    storeDeliveryFee: parentOrder?.store_delivery_fee != null ? Number(parentOrder.store_delivery_fee) : null,
+    storeDeliveryCollection: parentOrder?.store_delivery_collection ?? null,
     consolidation: {
       runnerRequired: Boolean(parentOrder?.runner_required),
       logisticsRequired: Boolean(parentOrder?.logistics_required),

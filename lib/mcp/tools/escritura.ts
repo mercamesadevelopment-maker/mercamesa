@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getPublicAppUrl } from '@/lib/env';
 import { OrderDraftError } from '@/lib/orders/build-order-draft';
-import { DeliveryQuoteUnavailableError, DELIVERY_QUOTE_UNAVAILABLE_MESSAGE } from '@/lib/pricing/delivery-quote';
+import { DeliveryOutOfCoverageError, DeliveryQuoteUnavailableError, DELIVERY_QUOTE_UNAVAILABLE_MESSAGE } from '@/lib/pricing/delivery-quote';
 import { placeChatOrder, previewChatOrder } from '@/lib/orders/chat-order';
 import { changeStoreOrderStatus, StoreOrderStatusError } from '@/lib/orders/change-store-order-status';
 import { checkTransition } from '@/lib/orders/status-transitions';
@@ -38,17 +38,18 @@ const statusLabel = (s: string) => STORE_STATUS_LABELS[s as keyof typeof STORE_S
 async function storePart(service: SupabaseClient<any>, storeId: string, code: string) {
   const { data, error } = await service
     .from('store_orders')
-    .select('id, code, status, store_id, orders ( fulfillment, payment_status )')
+    .select('id, code, status, store_id, orders ( fulfillment, payment_status, delivery_mode )')
     .eq('code', code.trim().toUpperCase())
     .eq('store_id', storeId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data as unknown as { id: string; code: string; status: string; orders: { fulfillment: string | null; payment_status: string } | null } | null;
+  return data as unknown as { id: string; code: string; status: string; orders: { fulfillment: string | null; payment_status: string; delivery_mode: string | null } | null } | null;
 }
 
 function orderFailure(error: unknown): ToolResult {
   if (error instanceof OrderDraftError) return fail('DATOS_INVALIDOS', error.message);
   if (error instanceof DeliveryQuoteUnavailableError) return fail('SIN_COTIZACION', DELIVERY_QUOTE_UNAVAILABLE_MESSAGE);
+  if (error instanceof DeliveryOutOfCoverageError) return fail('DATOS_INVALIDOS', error.message);
   return failure(error);
 }
 
@@ -233,7 +234,9 @@ export function registerEscritura(server: McpServer) {
           if (parte.orders?.fulfillment === 'consolidated' && parte.status === 'at_collection' && args.estado !== 'at_collection') {
             return fail('NO_PERMITIDO', 'Este pedido sale con otros comercios: lo recoge el patinador o se entrega en la bahía de la plaza.');
           }
-          const paso = checkTransition(parte.status, args.estado);
+          // Con domiciliario propio del comercio se salta «Listo Recogida» y no se pide mensajero.
+          const entregaComercio = parte.orders?.delivery_mode === 'store';
+          const paso = checkTransition(parte.status, args.estado, parte.orders?.delivery_mode);
           if (paso.kind === 'invalid') return fail('NO_PERMITIDO', `${paso.reason} Ahora está en «${statusLabel(parte.status)}».`);
 
           if (!args.confirmar) {
@@ -244,7 +247,7 @@ export function registerEscritura(server: McpServer) {
                 de: statusLabel(parte.status),
                 a: statusLabel(args.estado),
                 ya_estaba: paso.kind === 'same',
-                pide_mensajero: args.estado === 'at_collection' && parte.orders?.fulfillment !== 'consolidated',
+                pide_mensajero: !entregaComercio && args.estado === 'at_collection' && parte.orders?.fulfillment !== 'consolidated',
               },
             });
           }
@@ -253,7 +256,7 @@ export function registerEscritura(server: McpServer) {
           await changeStoreOrderStatus(service, { storeOrderId: parte.id, target: args.estado, notes: nota, actorId: user.userId });
 
           let domicilio: string | null = null;
-          if (args.estado === 'at_collection' && isPiboxEnabled()) {
+          if (args.estado === 'at_collection' && isPiboxEnabled() && !entregaComercio) {
             try {
               const r = await requestDeliveryForStoreOrder(service, parte.id, user.userId);
               domicilio =

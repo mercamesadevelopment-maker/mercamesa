@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { calcularElegibilidad, EXPLICACION_DESCARTE, type RazonDescarte } from './build-draft';
+import { payoutDeliveryAmount } from '@/lib/delivery/own-delivery';
 
 /**
  * El estado de cuenta de una tienda para el chat del tendero
@@ -68,7 +69,7 @@ export async function loadStoreStatement(
     fetchAllRows<any>((from, to) =>
       service
         .from('store_orders')
-        .select('subtotal, orders!inner ( payment_status, client_id )')
+        .select('subtotal, orders!inner ( payment_status, client_id, delivery_mode, store_delivery_fee, store_delivery_collection )')
         .eq('store_id', storeId)
         .eq('status', 'delivered')
         .eq('orders.payment_status', 'approved')
@@ -102,7 +103,7 @@ export async function loadStoreStatement(
   return {
     from: range.from,
     to: range.to,
-    sold: { orders: vendidos.length, amount: vendidos.reduce((s, v) => s + Number(v.subtotal ?? 0), 0) },
+    sold: { orders: vendidos.length, amount: vendidos.reduce((s, v) => s + Number(v.subtotal ?? 0) + payoutDeliveryAmount(v.orders ?? {}), 0) },
     paid: {
       amount: [...porPago.values()].reduce((s, p) => s + p.amount, 0),
       payouts: [...porPago.values()].sort((a, b) => String(a.date).localeCompare(String(b.date))),
@@ -117,6 +118,7 @@ export async function loadStoreStatement(
     withholdings: null,
     note:
       'Al comercio se le paga el valor de sus productos; el domicilio y los gastos de MercaMesa los paga el comprador aparte. ' +
+      'Si el comercio entrega con su propio domiciliario y el comprador pagó ese domicilio con el pedido, también se le paga completo, sin comisión. ' +
       'La liquidación se arma los martes y jueves y se paga cuando MercaMesa la aprueba. Este cálculo no incluye retenciones.',
   };
 }

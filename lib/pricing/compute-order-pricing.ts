@@ -20,6 +20,8 @@
  * que YA incluye el 2,99% y los mensajes, no sobre el valor de los productos.
  */
 
+import { ownDeliveryCharge, type StoreDelivery } from '@/lib/delivery/own-delivery';
+
 export interface PricingSettings {
   /** 0.0299 = 2,99% */
   serviceCommissionRate: number;
@@ -44,8 +46,23 @@ export interface OrderPricing {
   /** productos + comisión de servicio + mensajes. Base del 15%. */
   netPurchase: number;
   platformCommission: number;
+  /** El domicilio de Pibox. Con domiciliario propio del comercio vale 0. */
   deliveryFee: number;
+  /**
+   * El domicilio del comercio con domiciliario propio, o `null` si entrega
+   * Pibox. Con cobro `mercamesa` ya está sumado en `total`; con `outside`, no.
+   */
+  storeDelivery?: StoreDelivery | null;
   total: number;
+}
+
+/**
+ * Agrega el domicilio del comercio con domiciliario propio. MercaMesa no cobra
+ * comisión sobre él: solo suma al total si lo cobra a través de la plataforma.
+ */
+export function withStoreDelivery(pricing: OrderPricing, delivery: StoreDelivery | null): OrderPricing {
+  if (!delivery) return { ...pricing, storeDelivery: null };
+  return { ...pricing, storeDelivery: delivery, total: pricing.total + ownDeliveryCharge(delivery).inTotal };
 }
 
 /**

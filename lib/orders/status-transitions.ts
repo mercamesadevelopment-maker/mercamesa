@@ -22,15 +22,32 @@ export const NEXT_STATUS = {
 
 export type AdvanceableStatus = keyof typeof NEXT_STATUS;
 
+/**
+ * Con domiciliario propio del comercio (`orders.delivery_mode = 'store'`) no hay
+ * mensajero de Pibox que recoger: de «Preparando» pasa directo a «En camino».
+ */
+export const NEXT_STATUS_OWN_DELIVERY: Record<string, string> = {
+  ...NEXT_STATUS,
+  packing: 'dispatched',
+};
+
+export type DeliveryModeLike = 'pibox' | 'store' | string | null | undefined;
+
+/** El siguiente estado de una parte, según quién entrega. */
+export function nextStatusFor(current: string, mode: DeliveryModeLike = 'pibox'): string | undefined {
+  const tabla: Record<string, string> = mode === 'store' ? NEXT_STATUS_OWN_DELIVERY : NEXT_STATUS;
+  return tabla[current];
+}
+
 export type TransitionCheck =
   | { kind: 'advance' }
   /** Ya está en ese estado: no se vuelve a escribir (un doble clic, un reintento). */
   | { kind: 'same' }
   | { kind: 'invalid'; reason: string };
 
-export function checkTransition(current: string, target: string): TransitionCheck {
+export function checkTransition(current: string, target: string, mode: DeliveryModeLike = 'pibox'): TransitionCheck {
   if (current === target) return { kind: 'same' };
-  const next = NEXT_STATUS[current as AdvanceableStatus];
+  const next = nextStatusFor(current, mode);
   if (!next) return { kind: 'invalid', reason: 'Este pedido ya no cambia de estado.' };
   if (next !== target) {
     return { kind: 'invalid', reason: 'El pedido solo puede avanzar al siguiente paso.' };

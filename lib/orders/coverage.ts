@@ -1,5 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DeliveryQuoteUnavailableError, quoteDeliveryFee } from '@/lib/pricing/delivery-quote';
+import {
+  DeliveryOutOfCoverageError,
+  DeliveryQuoteUnavailableError,
+  quoteOrderDelivery,
+  type OrderDeliveryQuote,
+} from '@/lib/pricing/delivery-quote';
+import type { StoreDelivery } from '@/lib/delivery/own-delivery';
 import { loadOrderMinPrice } from '@/lib/pricing/settings';
 import { openStatus, type BusinessHours, type HolidayHours } from '@/lib/stores/business-hours';
 
@@ -67,7 +73,11 @@ export function pickupPoints(rows: CoverageStoreRow[], now: Date = new Date()): 
 export interface CoverageResult {
   address: { label: string | null; neighborhood: string | null; municipality: string | null };
   declaredValue: number;
-  points: (PickupPoint & { deliveryFee: number | null })[];
+  /**
+   * `deliveryFee`: el domicilio, de Pibox o del comercio. `storeDelivery`: el
+   * del comercio con domiciliario propio, con quién lo cobra; `null` si es Pibox.
+   */
+  points: (PickupPoint & { deliveryFee: number | null; storeDelivery: StoreDelivery | null })[];
   /** Ningún punto se pudo cotizar: Pibox no responde o la dirección no tiene ubicación. */
   noQuote: boolean;
   truncated: boolean;
@@ -106,19 +116,38 @@ export async function loadCoverage(
   const todos = pickupPoints((stores ?? []) as unknown as CoverageStoreRow[]);
   const puntos = todos.slice(0, MAX_PICKUP_POINTS);
 
+  // Un comercio con domiciliario propio no llama a Pibox: vale lo que él fijó, y
+  // solo en su ciudad (fuera de ella, el punto no cubre la dirección).
   const tarifas = await Promise.allSettled(
     puntos.map((p) =>
-      quoteDeliveryFee(service, { storeId: p.quoteStoreId, deliveryAddressId: addressId, buyerId, subtotal: valor })
+      quoteOrderDelivery(service, { storeId: p.quoteStoreId, deliveryAddressId: addressId, buyerId, subtotal: valor })
     )
   );
   for (const t of tarifas) {
-    if (t.status === 'rejected' && !(t.reason instanceof DeliveryQuoteUnavailableError)) throw t.reason;
+    if (
+      t.status === 'rejected' &&
+      !(t.reason instanceof DeliveryQuoteUnavailableError) &&
+      !(t.reason instanceof DeliveryOutOfCoverageError)
+    ) {
+      throw t.reason;
+    }
   }
 
-  const conTarifa = puntos.map((p, i) => ({
-    ...p,
-    deliveryFee: tarifas[i].status === 'fulfilled' ? (tarifas[i] as PromiseFulfilledResult<number>).value : null,
-  }));
+  const conTarifa = puntos
+    .map((p, i) => {
+      const t = tarifas[i];
+      const cotizado = t.status === 'fulfilled' ? (t as PromiseFulfilledResult<OrderDeliveryQuote>).value : null;
+      const fueraDeCiudad = t.status === 'rejected' && t.reason instanceof DeliveryOutOfCoverageError;
+      return {
+        ...p,
+        fueraDeCiudad,
+        storeDelivery: cotizado?.storeDelivery ?? null,
+        deliveryFee: cotizado ? (cotizado.storeDelivery ? cotizado.storeDelivery.fee : cotizado.deliveryFee) : null,
+      };
+    })
+    // Un comercio con domiciliario propio de otra ciudad no le llega: no se lista.
+    .filter((p) => !p.fueraDeCiudad)
+    .map(({ fueraDeCiudad: _f, ...p }) => p);
 
   return {
     address: { label: address.label ?? null, neighborhood: address.neighborhood ?? null, municipality: address.municipality ?? null },
