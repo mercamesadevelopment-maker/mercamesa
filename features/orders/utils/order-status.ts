@@ -23,7 +23,17 @@ export interface OrderStatusConfig {
  * Etiqueta, colores y siguiente paso de cada estado en el panel de vendedor/admin.
  * Antes estaba copiado en `OrdersView` y en `OrderDetailModal`.
  */
-export function getStatusConfig(status: OrderStatus): OrderStatusConfig {
+export function getStatusConfig(status: OrderStatus, deliveryMode?: string | null): OrderStatusConfig {
+  const base = baseStatusConfig(status);
+  // Con domiciliario propio del comercio no hay «Listo Recogida»: el comercio lo
+  // saca a entregar y lo marca entregado él mismo.
+  if (deliveryMode === 'store' && status === 'packing') {
+    return { ...base, action: 'Salió a entregar', detailAction: 'Salió a entregar', next: 'dispatched' };
+  }
+  return base;
+}
+
+function baseStatusConfig(status: OrderStatus): OrderStatusConfig {
   switch (status) {
     case 'pending':
       return {

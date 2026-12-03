@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
 import { buyerInvoiceConcepts } from '@/lib/pricing/buyer-concepts';
+import { OWN_DELIVERY_LABEL, PAY_ON_DELIVERY_LABEL, storeDeliveryFeeLabel } from '@/lib/delivery/own-delivery';
 import { ConfirmModal } from "@/components/ui/confirm-modal/ConfirmModal";
 import { QuantityStepper } from "@/components/ui/quantity-stepper/QuantityStepper";
 import { DeliveryAddressSelector } from "./DeliveryAddressSelector";
@@ -111,7 +112,8 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
    * Mismo desglose que la factura: productos de terceros y domicilio. Lo que el
    * comprador ve antes de pagar es idéntico a lo que le llega facturado.
    */
-  const conceptos = buyerInvoiceConcepts(quote?.productsSubtotal ?? 0, quote?.total ?? 0);
+  const conceptos = buyerInvoiceConcepts(quote?.productsSubtotal ?? 0, quote?.total ?? 0, quote?.storeDelivery ?? null);
+  const domicilioComercio = conceptos.storeDelivery;
   const totalsBreakdown = quoteError ? (
     // No es culpa del comprador ni algo que él pueda corregir, así que se usa el
     // aviso ámbar y no el rojo de error.
@@ -134,10 +136,24 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
         <span>Productos de terceros</span>
         <span className="font-bold">{formatCOP(conceptos.thirdPartyProducts)}</span>
       </div>
+      {/* Con domiciliario propio del comercio, «Domicilio» es solo lo de
+          MercaMesa y el del comercio va aparte. Cobrado por fuera, no suma al
+          total: lo paga al recibir. */}
       <div className="flex justify-between text-mm-txs text-sm">
-        <span>Domicilio</span>
+        <span>{domicilioComercio ? 'Gastos administrativos' : 'Domicilio'}</span>
         <span className="font-bold">{formatCOP(conceptos.delivery)}</span>
       </div>
+      {domicilioComercio && (
+        <div className="flex justify-between gap-3 text-mm-txs text-sm">
+          <span>
+            {OWN_DELIVERY_LABEL}
+            {domicilioComercio.payOnDelivery > 0 && (
+              <span className="block text-xs text-mm-txw">{PAY_ON_DELIVERY_LABEL}, no va en este pago</span>
+            )}
+          </span>
+          <span className="font-bold whitespace-nowrap">{storeDeliveryFeeLabel(domicilioComercio.fee)}</span>
+        </div>
+      )}
       {/* Solo para quien tiene saldo: al resto no le aporta nada verlo. */}
       {creditBalance > 0 && (
         <label className="flex items-center justify-between gap-3 text-sm text-mm-txs cursor-pointer">
@@ -159,6 +175,13 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
       </div>
       {creditToApply > 0 && totalToPay === 0 && (
         <p className="text-xs text-mm-txw">Tu saldo cubre todo el pedido: no tendrás que pagar nada más.</p>
+      )}
+      {domicilioComercio && (
+        <p className="text-xs text-mm-txw">
+          Este comercio entrega con su propio domiciliario.
+          {domicilioComercio.payOnDelivery > 0 &&
+            ` Al recibir le pagas ${formatCOP(domicilioComercio.payOnDelivery)} del domicilio.`}
+        </p>
       )}
     </div>
   );

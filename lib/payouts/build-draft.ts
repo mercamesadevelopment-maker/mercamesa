@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { loadPayoutSettings, type PayoutSettings } from './settings';
+import { payoutDeliveryAmount } from '@/lib/delivery/own-delivery';
 
 /**
  * Qué pedidos se le pueden pagar a las tiendas, y cuáles no y por qué.
@@ -114,7 +115,7 @@ export async function calcularElegibilidad(
       .select(
         `id, code, store_id, subtotal, order_id,
          stores!inner ( id, name ),
-         orders!inner ( id, payment_status, client_id )`
+         orders!inner ( id, payment_status, client_id, delivery_mode, store_delivery_fee, store_delivery_collection )`
       )
       .eq('status', 'delivered')
       .eq('orders.payment_status', 'approved')
@@ -199,7 +200,10 @@ export async function calcularElegibilidad(
     if (yaLiquidados.has(so.id)) continue; // Ya pagado: ni elegible ni descartado.
 
     const storeName = so.stores?.name ?? 'Comercio';
-    const amount = Number(so.subtotal ?? 0);
+    // Sus productos y, si entregó con su propio domiciliario y el comprador pagó
+    // el domicilio con el pedido, ese domicilio completo: MercaMesa no cobra
+    // comisión sobre él.
+    const amount = Number(so.subtotal ?? 0) + payoutDeliveryAmount(so.orders ?? {});
     const base = { storeOrderId: so.id, storeOrderCode: so.code, storeName, amount };
 
     if (amount <= 0) {

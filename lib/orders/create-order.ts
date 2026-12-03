@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fulfillmentSnapshot } from '@/lib/orders/consolidated-order';
 import type { CreateOrderPayload } from '@/lib/orders/types';
-import { computeOrderPricing } from '@/lib/pricing/compute-order-pricing';
+import { computeOrderPricing, withStoreDelivery, type OrderPricing } from '@/lib/pricing/compute-order-pricing';
 import { loadPricingSettings } from '@/lib/pricing/settings';
-import { quoteDeliveryFee } from '@/lib/pricing/delivery-quote';
+import { quoteOrderDelivery } from '@/lib/pricing/delivery-quote';
 import { canManageStore } from '@/lib/auth/can-manage-store';
 import { findReusableOrderId } from '@/lib/orders/find-reusable-order';
 import { assertMinimumPurchase, buildOrderDraft, OrderDraftError } from '@/lib/orders/build-order-draft';
@@ -135,17 +135,21 @@ export async function createOrder(
     const pricingSettings = await loadPricingSettings(supabase);
     pricingSettingsId = pricingSettings.id;
 
-    // Todas las tiendas del pedido comparten punto de recogida (lo garantiza
+    // Todos los comercios del pedido comparten punto de recogida (lo garantiza
     // `buildOrderDraft`), así que hay una sola cotización de domicilio y se
-    // puede pedir desde cualquiera de ellas.
-    const deliveryFee = await quoteDeliveryFee(supabase, {
+    // puede pedir desde cualquiera de ellos. Con domiciliario propio del
+    // comercio no se llama a Pibox.
+    const delivery = await quoteOrderDelivery(supabase, {
       storeId: draft.storeParts[0].storeId,
       deliveryAddressId: order.delivery_address_id!,
       buyerId: userId,
       subtotal: draft.productsSubtotal,
     });
 
-    pricing = computeOrderPricing(draft.productsSubtotal, deliveryFee, pricingSettings, draft.productsListSubtotal);
+    pricing = withStoreDelivery(
+      computeOrderPricing(draft.productsSubtotal, delivery.deliveryFee, pricingSettings, draft.productsListSubtotal),
+      delivery.storeDelivery
+    );
   }
 
   const orderInsertData: any = {
@@ -175,6 +179,15 @@ export async function createOrder(
     // Con varias tiendas nadie pide el mensajero por su cuenta: se junta en la
     // bahía y sale uno solo. Cómo, lo dice la plaza.
     ...(await fulfillmentSnapshot(supabase, draft.storeParts[0].storeId, draft.storeParts.length)),
+    // El domicilio del comercio con domiciliario propio, copiado: cambiarlo en
+    // el comercio no afecta este pedido.
+    ...(pricing.storeDelivery
+      ? {
+          delivery_mode: 'store',
+          store_delivery_fee: pricing.storeDelivery.fee,
+          store_delivery_collection: pricing.storeDelivery.collection,
+        }
+      : {}),
     total: pricing.total,
     notes: order.notes,
     delivery_address_id: isInStore ? null : order.delivery_address_id,
@@ -252,7 +265,7 @@ export function toStoreOrderRows(
  * Esas se cobran por intermediar una venta a distancia, y acá no hay
  * intermediación.
  */
-export function inStorePricing(productsSubtotal: number, productsListSubtotal: number) {
+export function inStorePricing(productsSubtotal: number, productsListSubtotal: number): Omit<OrderPricing, 'netPurchase'> {
   return {
     productsSubtotal,
     productsListSubtotal,
