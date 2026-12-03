@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useMemo } from 'react';
-import { Plus, Edit2, Trash2, Search } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, CircleDollarSign } from 'lucide-react';
 import { Database } from '../../../types/database_generated';
 import { useStoreProducts, StoreProduct } from './hooks/useStoreProducts';
 import { StoreProductModal } from './components/StoreProductModal';
@@ -9,6 +9,7 @@ import { BatchAssignModal } from './components/BatchAssignModal';
 import { Button } from '@/components/ui/button';
 import { fuzzyFilter } from '@/lib/search/fuzzy';
 import { PriceGrid } from '@/features/store-products/components/PriceGrid';
+import { PriceHistoryModal } from '@/features/store-products/components/PriceHistoryModal';
 import { usePriceGrid } from '@/features/store-products/hooks/usePriceGrid';
 import type { UnitOption } from '@/lib/store-products/price-grid';
 import { toPriceGridRow } from './utils/price-grid-row';
@@ -22,6 +23,7 @@ export default function CatalogAdmin() {
   const [deleteTarget, setDeleteTarget] = useState<StoreProduct | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [priceHistoryFor, setPriceHistoryFor] = useState<{ id: string; name: string } | null>(null);
 
   // Selection states
   const [selectedProductIds, setSelectedProductIds] = useState<Set<string | number>>(new Set());
@@ -139,6 +141,18 @@ export default function CatalogAdmin() {
           <Edit2 className="h-3.5 w-3.5" />
         </button>
         <button
+          className="rounded-lg p-1.5 text-mm-txw transition-all hover:bg-mm-gbg hover:text-mm-g"
+          title="Historial de precios"
+          onClick={() =>
+            setPriceHistoryFor({
+              id: storeProd.id,
+              name: [storeProd.catalog_products?.name, storeProd.stores?.name].filter(Boolean).join(' · '),
+            })
+          }
+        >
+          <CircleDollarSign className="h-3.5 w-3.5" />
+        </button>
+        <button
           className="rounded-lg p-1.5 text-mm-txw transition-all hover:bg-mm-gbg hover:text-r"
           title="Quitar de la tienda"
           onClick={() => setDeleteTarget(storeProd)}
@@ -241,6 +255,8 @@ export default function CatalogAdmin() {
         selection={selection}
         categories={categoryOptions}
       />
+
+      <PriceHistoryModal product={priceHistoryFor} onClose={() => setPriceHistoryFor(null)} onReverted={reload} />
 
       {isModalOpen && (
         <StoreProductModal

@@ -45,6 +45,37 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '2.9.0',
+    fecha: '2026-12-03',
+    resumen: 'Las tiendas tienen horario de festivos, y si están abiertas se calcula con él.',
+    cambios: [
+      {
+        tipo: 'cambio',
+        donde: 'consultar_cobertura',
+        detalle:
+          'En un festivo de Colombia, `abierta` y el texto del horario de cada tienda salen de su horario de festivos (cerrada o un horario especial), si lo tiene. El texto lo dice: «Cerrada por festivo · abre mañana a las 08:00», «Abierta · horario de festivo, cierra a las 14:00» o «abre mañana (festivo) a las 09:00». Una tienda sin horario de festivos sigue igual que antes. No cambia ningún campo.',
+      },
+    ],
+  },
+  {
+    version: '2.8.0',
+    fecha: '2026-12-02',
+    resumen: 'La tienda se entera sola de un pedido nuevo: un aviso por persona de su equipo cuando se aprueba el pago.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          'Tipo `pedido_nuevo_tienda`, por la línea `tenderos` y con `destinatario.rol` `tendero`. Sale del mismo pago aprobado que `pedido_confirmado` (mismo `seq`): uno por cada persona del equipo de cada tienda del pedido con teléfono verificado y avisos encendidos, con `id` propio por persona. Trae `pedido.codigo` y `parte`: `codigo`, `tienda`, `barrio` (solo el barrio del comprador: ni nombre, ni contacto, ni dirección), `refrigerado`, `varias_tiendas`, `notas_del_comprador`, `notas_de_empaque` (casi siempre `null`: el tendero las escribe después), `productos` de esa tienda (`nombre`, `cantidad`, `unidad`, `precio_unitario`, `total`) y `total` de la parte. No sale para una parte cancelada o devuelta cuando se consulta, ni para una venta de mostrador. Sin códigos.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'pedidos_del_tendero',
+        detalle: 'Cada producto trae `precio_unitario`.',
+      },
+    ],
+  },
+  {
     version: '2.7.0',
     fecha: '2026-11-20',
     resumen: 'El tendero ve todo su inventario y cambia precios por id o por código; las fotos de un caso llegan con el enlace de Meteor.',

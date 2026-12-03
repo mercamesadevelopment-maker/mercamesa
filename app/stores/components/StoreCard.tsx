@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils/cn';
 import { getStoreShareUrl } from '@/features/products/utils/share-link';
 import { ShareLinkButton } from '@/features/products/components/ShareLinkButton';
-import type { BusinessHours } from '@/components/ui/business-hours/business-hours-editor';
+import type { BusinessHours, HolidayHours } from '@/components/ui/business-hours/business-hours-editor';
 import { openStatus } from '@/components/ui/business-hours/summarize-hours';
 import { SalesTypeLine } from '@/features/stores/components/SalesTypeLine';
 import type { PublicStore } from '../hooks/usePublicStores';
@@ -33,7 +33,8 @@ export function StoreCard({ store, isLoggedIn, isFavorite, onToggleFavorite }: S
 
   // «Abierta» según el horario, en hora de Colombia. Antes era un texto fijo.
   const hours = store.business_hours as unknown as BusinessHours | null;
-  const status = Array.isArray(hours) && hours.length === 7 ? openStatus(hours) : null;
+  const holidayHours = (store.holiday_hours ?? null) as unknown as HolidayHours;
+  const status = Array.isArray(hours) && hours.length === 7 ? openStatus(hours, new Date(), holidayHours) : null;
 
   const reviewCount = store.reviewCount ?? 0;
 

@@ -374,6 +374,26 @@ Convención para agregar uno nuevo:
 con `StoreIdentificationFields` de `features/stores`. Las reglas están en `lib/stores/store-identification.ts`:
 con NIT o RUT el DV se escribe y se comprueba, no se calcula. No es pública (`lib/stores/public-store.ts`).
 
+## Horario de festivos
+
+`stores.holiday_hours`: un horario para todos los festivos de Colombia.
+- `null` es igual que el día de la semana.
+- Si no, `{ is_closed, open_time, close_time }`, validado con `isValidHolidayHours`.
+
+La app calcula sola cuáles días son festivo (`lib/stores/colombian-holidays.ts`: Ley Emiliani y Pascua). No se
+cargan a mano.
+
+`openStatus(hours, now, holidayHours)` (`lib/stores/business-hours.ts`) lo usa. Por eso respetan el festivo:
+- el encabezado de la tienda;
+- su tarjeta;
+- `consultar_cobertura` del MCP.
+
+Lo editan, con `WeeklyHoursEditor`:
+- el admin, en `StoreModal`;
+- el tendero, en Ajustes → Horario.
+
+Las plazas usan el mismo editor sin festivos.
+
 ## Página del producto
 
 `/products/[id]` (el id de `store_products`) muestra lo que la tarjeta no alcanza: la descripción del
@@ -391,6 +411,30 @@ subió, por un dato malo de la cuenta de una tienda: la tienda registra la cuent
 y el archivo sale con la cuenta verificada vigente de cada tienda (`payout_items.bank_account_id` pasa a
 ella). Mismos pedidos y montos, mismo nombre; queda `file_regenerated_at/by`. Si el banco ya pagó alguna
 línea, no se usa: pagaría dos veces.
+
+## Historial de precios
+
+Cada cambio del precio o del precio mayorista de un producto de tienda queda en `store_product_price_changes`:
+quién, cuándo, lo anterior, lo nuevo y desde dónde (`panel`, `tabla`, `whatsapp`, `reversion` o `sistema`). Lo
+escribe el disparador `registrar_cambio_de_precio`, así que queda por cualquier camino.
+
+- El actor es `auth.uid()` o, si se escribe con la llave de servicio (el MCP), la columna de paso
+  `store_products.price_changed_by`. El origen va en `price_change_origin`. El disparador vacía las dos.
+- Quien escriba un precio por un camino nuevo llena las dos columnas. Si no las llena, el cambio queda como
+  «sistema».
+- La tabla no tiene políticas: se lee y se revierte por el servidor (`lib/store-products/price-history.ts`), después
+  de `canManageStore`, que deja pasar al tendero de esa tienda, al admin y al superadmin.
+- Revertir pasa por `savePriceBatch`, con sus validaciones, y queda como un cambio nuevo con `reverts_id`. Solo se
+  revierte el último cambio de cada campo, y mientras lo guardado siga siendo lo que ese cambio dejó
+  (`puedeRevertir`, `price-history-rules.ts`).
+- Se ve en `PriceHistoryModal`, de `features/store-products`, desde «Mis productos» y desde Inventarios consolidados.
+
+El tablero del tendero le recuerda tener precios e inventario al día justo después de iniciar sesión, una vez al día
+en hora de Colombia y por navegador:
+
+- `LoginModal` deja la marca en `sessionStorage`;
+- la regla está en `lib/sellers/stock-reminder.ts`;
+- lo muestra `useStockReminder`, en `app/seller/dashboard`.
 
 ## Productos exclusivos de un grupo de tiendas
 
@@ -488,6 +532,10 @@ está en `development`; producción, lo que está en `main`.
     - el de recogida (`codigo_recogida`) a quien entrega el paquete: la tienda o, en la bahía, logística o
       el patinador (`pickupHandlerRole`);
     - el de entrega (`domicilio_recogido`) al comprador.
+  - el pago aprobado (`pedido_confirmado`) sale también como `pedido_nuevo_tienda`, una vez por persona del
+    equipo de cada tienda del pedido (`toStoreNewOrderAviso`): su parte armada con `loadStoreParts`
+    (`lib/orders/store-queue.ts`, la misma de `pedidos_del_tendero`), con el barrio y sin datos del comprador.
+    No sale para una venta de mostrador ni para una parte cancelada o devuelta (`partesParaAvisoDeTienda`).
   - Las herramientas del MCP nunca dan códigos.
 
 ## Marca

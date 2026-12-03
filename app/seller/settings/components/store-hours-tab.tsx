@@ -11,7 +11,7 @@ interface StoreHoursTabProps {
 }
 
 export function StoreHoursTab({ storeId }: StoreHoursTabProps) {
-  const { businessHours, setBusinessHours, loading, saving, error, fetchHours, saveHours } =
+  const { businessHours, setBusinessHours, holidayHours, setHolidayHours, loading, saving, error, fetchHours, saveHours } =
     useStoreHours(storeId);
   const [saved, setSaved] = useState(false);
 
@@ -48,7 +48,12 @@ export function StoreHoursTab({ storeId }: StoreHoursTabProps) {
         </div>
       ) : (
         <>
-          <WeeklyHoursEditor value={businessHours} onChange={(hours) => { setBusinessHours(hours); setSaved(false); }} />
+          <WeeklyHoursEditor
+            value={businessHours}
+            onChange={(hours) => { setBusinessHours(hours); setSaved(false); }}
+            holiday={holidayHours}
+            onHolidayChange={(hours) => { setHolidayHours(hours); setSaved(false); }}
+          />
 
           <div className="flex justify-end">
             <Button onClick={handleSave} loading={saving}>

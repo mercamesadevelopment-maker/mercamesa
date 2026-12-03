@@ -3906,6 +3906,81 @@ export type Database = {
           },
         ]
       }
+      store_product_price_changes: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          field: string
+          id: string
+          new_value: number | null
+          old_value: number | null
+          origin: string
+          reverts_id: string | null
+          store_id: string
+          store_product_id: string
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          field: string
+          id?: string
+          new_value?: number | null
+          old_value?: number | null
+          origin: string
+          reverts_id?: string | null
+          store_id: string
+          store_product_id: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          field?: string
+          id?: string
+          new_value?: number | null
+          old_value?: number | null
+          origin?: string
+          reverts_id?: string | null
+          store_id?: string
+          store_product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_price_changes_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_product_price_changes_reverts_id_fkey"
+            columns: ["reverts_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_price_changes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_product_price_changes_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_product_price_changes_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_product_price_changes_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "vitrina_productos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_products: {
         Row: {
           catalog_product_id: string
@@ -3917,6 +3992,8 @@ export type Database = {
           is_featured: boolean
           last_price_update: string | null
           min_order_qty: number
+          price_change_origin: string | null
+          price_changed_by: string | null
           price_per_unit: number
           stock: number
           store_id: string
@@ -3936,6 +4013,8 @@ export type Database = {
           is_featured?: boolean
           last_price_update?: string | null
           min_order_qty?: number
+          price_change_origin?: string | null
+          price_changed_by?: string | null
           price_per_unit: number
           stock?: number
           store_id: string
@@ -3955,6 +4034,8 @@ export type Database = {
           is_featured?: boolean
           last_price_update?: string | null
           min_order_qty?: number
+          price_change_origin?: string | null
+          price_changed_by?: string | null
           price_per_unit?: number
           stock?: number
           store_id?: string
@@ -3978,6 +4059,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "vitrina_productos"
             referencedColumns: ["catalog_product_id"]
+          },
+          {
+            foreignKeyName: "store_products_price_changed_by_fkey"
+            columns: ["price_changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "store_products_store_id_fkey"
@@ -4054,6 +4142,7 @@ export type Database = {
           description: string | null
           document_dv: string | null
           document_number: string | null
+          holiday_hours: Json | null
           id: string
           identification_type_id: string | null
           is_active: boolean
@@ -4087,6 +4176,7 @@ export type Database = {
           description?: string | null
           document_dv?: string | null
           document_number?: string | null
+          holiday_hours?: Json | null
           id?: string
           identification_type_id?: string | null
           is_active?: boolean
@@ -4120,6 +4210,7 @@ export type Database = {
           description?: string | null
           document_dv?: string | null
           document_number?: string | null
+          holiday_hours?: Json | null
           id?: string
           identification_type_id?: string | null
           is_active?: boolean

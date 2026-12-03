@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toOrderDetail, type DetailRows } from '@/lib/orders/buyer-orders';
-import { toAviso, toPickupCodeAviso, type BookingCodes } from './build-payload';
+import { toAviso, toPickupCodeAviso, toStoreNewOrderAviso, type BookingCodes } from './build-payload';
+import { toStoreQueue } from '@/lib/orders/store-queue';
 import {
   avisoId,
   FEED_MAX_LIMIT,
@@ -10,6 +11,7 @@ import {
   isNotifiable,
   nextCursor,
   parseFeedQuery,
+  partesParaAvisoDeTienda,
   skipReason,
   type EventRow,
   type Recipient,
@@ -176,5 +178,74 @@ describe('códigos de Pibox', () => {
     expect(aviso.tiendas).toEqual(['Frutas Ana', 'Carnes Luis']);
     expect(aviso.recogida).toEqual({ codigo: '8765', conductor: null, placa: null, lugar: 'bahia' });
     expect(aviso.destinatario.rol).toBe('logistica');
+  });
+});
+
+describe('pedido nuevo para la tienda', () => {
+  const ev: EventRow = { seq: 11, id: 'e11', event_type: 'pedido_confirmado', order_id: 'o1', store_order_id: null, status_to: null, created_at: '2026-12-02T15:00:00Z' };
+  const [parte] = toStoreQueue(
+    [{
+      id: 'so1', order_id: 'o1', store_id: 's1', code: 'MM-2026-000200-1', status: 'confirmed', created_at: '2026-12-02T14:59:00Z',
+      subtotal: 28000, notes: 'Plátanos maduros', packing_notes: null, has_refrigerated: true,
+      orders: {
+        code: 'MM-2026-000200', fulfillment: 'consolidated', client_id: null,
+        delivery_address_snapshot: { neighborhood: 'Laureles', address_line: 'Calle 33 # 70-10', phone: '3001112233' },
+        profiles: { full_name: 'María Fernanda Ríos' },
+      },
+    }],
+    [
+      { order_id: 'o1', catalog_name: 'Plátano', unit_name: 'kg', quantity: 2, unit_price: 4000, total_price: 8000, store_products: { store_id: 's1' } },
+      { order_id: 'o1', catalog_name: 'Tilapia', unit_name: 'kg', quantity: 1, unit_price: 20000, total_price: 20000, store_products: { store_id: 's1' } },
+      { order_id: 'o1', catalog_name: 'Queso', unit_name: 'und', quantity: 1, unit_price: 9000, total_price: 9000, store_products: { store_id: 's2' } },
+    ],
+    []
+  );
+  const diana = { id: 'u9', full_name: 'Diana', phone: '+14014414138', phone_verified_at: '2026-12-01', whatsapp_notifications: true, is_active: true, rol: 'tendero' as const };
+
+  it('trae la parte de su tienda: productos con precio, total, notas, refrigerado y barrio', () => {
+    const aviso = toStoreNewOrderAviso(ev, diana, { ...parte, storeName: 'Verduras y pescados' });
+    expect(aviso).toEqual({
+      id: avisoId('e11', 'u9'),
+      seq: 11,
+      tipo: 'pedido_nuevo_tienda',
+      linea: 'tenderos',
+      ocurrio_en: '2026-12-02T15:00:00Z',
+      destinatario: { telefono: '+14014414138', nombre: 'Diana', rol: 'tendero' },
+      pedido: { codigo: 'MM-2026-000200' },
+      parte: {
+        codigo: 'MM-2026-000200-1',
+        tienda: 'Verduras y pescados',
+        barrio: 'Laureles',
+        refrigerado: true,
+        varias_tiendas: true,
+        notas_del_comprador: 'Plátanos maduros',
+        notas_de_empaque: null,
+        productos: [
+          { nombre: 'Plátano', cantidad: 2, unidad: 'kg', precio_unitario: 4000, total: 8000 },
+          { nombre: 'Tilapia', cantidad: 1, unidad: 'kg', precio_unitario: 20000, total: 20000 },
+        ],
+        total: 28000,
+      },
+    });
+  });
+
+  it('del comprador no lleva nombre, dirección ni teléfono; cada persona tiene su id', () => {
+    const aviso = toStoreNewOrderAviso(ev, diana, { ...parte, storeName: 'Verduras y pescados' });
+    expect(JSON.stringify(aviso)).not.toMatch(/María|Ríos|Calle 33|3001112233|Queso|u9/);
+    expect(toStoreNewOrderAviso(ev, { ...diana, id: 'u10' }, { ...parte, storeName: 'x' }).id).not.toBe(aviso.id);
+  });
+
+  it('sin notas manda null, no texto vacío', () => {
+    const aviso = toStoreNewOrderAviso(ev, diana, { ...parte, buyerNotes: '', packingNotes: '  ', storeName: 'x' });
+    expect(aviso.parte.notas_del_comprador).toBeNull();
+    expect(aviso.parte.notas_de_empaque).toBeNull();
+  });
+
+  it('no se avisan las partes canceladas o devueltas ni las ventas de mostrador', () => {
+    const p = (status: string, inStore = false) => ({ status, inStore });
+    expect(partesParaAvisoDeTienda([p('confirmed'), p('paid'), p('cancelled'), p('returned'), p('confirmed', true)])).toEqual([
+      p('confirmed'),
+      p('paid'),
+    ]);
   });
 });

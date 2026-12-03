@@ -27,6 +27,7 @@ const PUBLIC_STORE_FIELDS = [
   'contact_name',
   'local_address',
   'business_hours',
+  'holiday_hours',
   'is_active',
   'is_verified',
   'is_wholesale',

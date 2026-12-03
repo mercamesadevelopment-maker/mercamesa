@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { resolverPedido, verificarIntentosAbiertos } from '../_shared/zonapagos.ts'
+import { valorMinimoDeFraccion } from '../_shared/zonapagos-fraccion.ts'
 
 serve(async (req) => {
   const corsHeaders = {
@@ -129,7 +130,8 @@ serve(async (req) => {
         { "int_codigo": 102, "str_valor": "1" },
         { "int_codigo": 103, "str_valor": "0" },
         { "int_codigo": 104, "str_valor": `${appUrl}/orders/payment-status?order_id=${compraData.orderId}` },
-        { "int_codigo": 105, "str_valor": "10000" },
+        // Mínimo de cada parte si el pago se divide; no puede pasar de lo que se cobra.
+        { "int_codigo": 105, "str_valor": String(valorMinimoDeFraccion(amountToCharge)) },
         { "int_codigo": 106, "str_valor": "3" },
         { "int_codigo": 107, "str_valor": "0" },
         { "int_codigo": 108, "str_valor": "1" },
