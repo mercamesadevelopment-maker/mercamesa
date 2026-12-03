@@ -122,7 +122,7 @@ export async function buildPriceWorkbook(input: {
     `3. Decimales con coma o con punto: 2,5 o 2.5. Los precios van sin decimales. "${SHEET_HEADERS.wsPrice}" y "${SHEET_HEADERS.wsMin}" se pueden dejar vacíos.`,
     `4. "${SHEET_HEADERS.unit}" y "${SHEET_HEADERS.isActive}" se eligen de la lista. Un producto publicado necesita precio.`,
     '5. No borres ni agregues filas: para agregar productos usa "Carga masiva". Las filas que no reconozcamos se ignoran.',
-    '6. Guarda el archivo como Excel (.xlsx) y súbelo desde Productos → Importar Excel. Los cambios aparecen resaltados en la tabla: revísalos y dale "Guardar". Hasta entonces no cambia nada en tu tienda.',
+    '6. Guarda el archivo como Excel (.xlsx) y súbelo desde Productos → Importar Excel. Los cambios aparecen resaltados en la tabla: revísalos y dale "Guardar". Hasta entonces no cambia nada en tu comercio.',
   ]);
 
   const abreviaturas = Array.from(new Set(input.units.map((u) => u.abbreviation).filter(Boolean)));

@@ -89,8 +89,8 @@ function PaymentStatusContent() {
             </p>
             {/* Política de sustituciones: el comprador la ve justo después de pagar. */}
             <p className="text-sm text-mm-txs text-left leading-relaxed bg-mm-gbg/60 border border-mm-crd rounded-2xl p-4 mb-8">
-              El tendero hará su mejor esfuerzo para surtir el pedido utilizando su propio inventario o el de otros
-              tenderos de la plaza. Si algún producto no está disponible, se comunicará con nosotros para contactarlo
+              El comerciante hará su mejor esfuerzo para surtir el pedido utilizando su propio inventario o el de otros
+              comerciantes de la plaza. Si algún producto no está disponible, se comunicará con nosotros para contactarlo
               y definir una alternativa de sustitución. Ningún producto podrá ser reemplazado por otro sin la
               autorización previa y expresa del cliente. Solo se realizarán sustituciones cuando el comprador haya
               otorgado su consentimiento.

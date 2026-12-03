@@ -125,7 +125,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                 {product.store.marketplace && <p className="truncate text-xs text-mm-txs">{product.store.marketplace}</p>}
               </div>
               <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-tinta">
-                Ver tienda <ChevronRight className="h-4 w-4" />
+                Ver comercio <ChevronRight className="h-4 w-4" />
               </span>
             </Link>
           )}

@@ -129,7 +129,7 @@ export function StoreCategoriesTab() {
         return tiendas === 0 ? (
           <span className="text-xs text-mm-txw italic">Sin usar</span>
         ) : (
-          <span className="text-xs text-mm-txs">{tiendas} tienda(s)</span>
+          <span className="text-xs text-mm-txs">{tiendas} comercio(s)</span>
         );
       },
     },
@@ -145,7 +145,7 @@ export function StoreCategoriesTab() {
     },
   ];
 
-  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando categorías de tienda...</div>;
+  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando categorías de comercio...</div>;
   if (error) return <div className="p-8 text-center text-r">Error: {error}</div>;
 
   return (
@@ -191,7 +191,7 @@ export function StoreCategoriesTab() {
               disabled={(item.store_count ?? 0) > 0}
               title={
                 (item.store_count ?? 0) > 0
-                  ? `No se puede eliminar. La usan ${item.store_count} tienda(s). Puedes desactivarla.`
+                  ? `No se puede eliminar. La usan ${item.store_count} comercio(s). Puedes desactivarla.`
                   : 'Eliminar'
               }
               className="p-2 hover:bg-mm-gbg rounded-full text-mm-txw hover:text-r transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-mm-txw"
@@ -226,7 +226,7 @@ export function StoreCategoriesTab() {
               </button>
 
               <h3 className="text-2xl font-display text-mm-g mb-6">
-                {editingCategory ? 'Editar Categoría de Tienda' : 'Nueva Categoría de Tienda'}
+                {editingCategory ? 'Editar Categoría de Comercio' : 'Nueva Categoría de Comercio'}
               </h3>
 
               {formError && (
@@ -301,7 +301,7 @@ export function StoreCategoriesTab() {
         isOpen={!!borrado.target}
         onClose={borrado.cancel}
         onConfirm={borrado.confirm}
-        title="Eliminar categoría de tienda"
+        title="Eliminar categoría de comercio"
         message={
           <>
             ¿Eliminar <span className="font-bold text-mm-g">{borrado.target?.name}</span>? Esta acción

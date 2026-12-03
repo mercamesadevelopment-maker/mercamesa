@@ -56,9 +56,9 @@ export function MarketplaceStaffPanel({ marketplaceId, marketplaceName, enabled 
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-sm font-bold text-mm-g uppercase tracking-widest mb-1">Pedidos de varias tiendas</h3>
+        <h3 className="text-sm font-bold text-mm-g uppercase tracking-widest mb-1">Pedidos de varios comercios</h3>
         <p className="text-xs text-mm-txw">
-          Cómo se juntan en la bahía las partes de un pedido con productos de varias tiendas. Sale un solo
+          Cómo se juntan en la bahía las partes de un pedido con productos de varios comercios. Sale un solo
           domiciliario por pedido. Los cambios aplican a los pedidos nuevos.
         </p>
       </div>
@@ -69,7 +69,7 @@ export function MarketplaceStaffPanel({ marketplaceId, marketplaceName, enabled 
         <Interruptor
           icon={<Bike className="w-4 h-4" />}
           title="Usa patinador"
-          hint={form.runnerEnabled ? 'Recoge en cada tienda y lleva a la bahía.' : 'Cada tendero lleva su parte.'}
+          hint={form.runnerEnabled ? 'Recoge en cada comercio y lleva a la bahía.' : 'Cada comerciante lleva su parte.'}
           checked={form.runnerEnabled}
           onChange={(v) => setForm({ ...form, runnerEnabled: v })}
         />
@@ -91,7 +91,7 @@ export function MarketplaceStaffPanel({ marketplaceId, marketplaceName, enabled 
           <div>
             <p className="text-sm font-bold text-mm-g">Comisión del patinador</p>
             <p className="text-xs text-mm-txw">
-              Informativa: la paga la plaza o la tienda por fuera. No cambia lo que paga el comprador.
+              Informativa: la paga la plaza o el comercio por fuera. No cambia lo que paga el comprador.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

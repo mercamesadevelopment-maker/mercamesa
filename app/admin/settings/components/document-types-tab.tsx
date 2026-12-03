@@ -119,7 +119,7 @@ export function DocumentTypesTab() {
         return usos === 0 ? (
           <span className="text-xs text-mm-txw italic">Sin usar</span>
         ) : (
-          <span className="text-xs text-mm-txs">{usos} documento(s) de tienda</span>
+          <span className="text-xs text-mm-txs">{usos} documento(s) de comercio</span>
         );
       },
     },
@@ -169,7 +169,7 @@ export function DocumentTypesTab() {
         onRowsPerPageChange={setRowsPerPage}
         actions={(item: DocumentTypeRow) => {
           const usos = item.store_document_count ?? 0;
-          const bloqueo = usos > 0 ? `Hay ${usos} documento(s) de tienda de este tipo.` : null;
+          const bloqueo = usos > 0 ? `Hay ${usos} documento(s) de comercio de este tipo.` : null;
 
           return (
             <div className="flex gap-2">
@@ -250,12 +250,12 @@ export function DocumentTypesTab() {
                     onChange={(e) => setFormData({ ...formData, is_required: e.target.checked })}
                     className="w-4 h-4 accent-mm-g rounded cursor-pointer"
                   />
-                  <span className="text-sm font-bold text-mm-g">Requerido para verificación de tienda</span>
+                  <span className="text-sm font-bold text-mm-g">Requerido para verificación de comercio</span>
                 </label>
 
                 {!formData.is_required && !quedanOtrosRequeridos && (
                   <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-                    Ningún documento quedará como requerido. Una tienda contará como verificada
+                    Ningún documento quedará como requerido. Un comercio contará como verificado
                     cuando tenga aprobado todo lo que subió, sin importar qué documentos sean.
                   </p>
                 )}
@@ -282,7 +282,7 @@ export function DocumentTypesTab() {
         message={
           <>
             ¿Eliminar <span className="font-bold text-mm-g">{borrado.target?.name}</span>? Dejará de
-            pedirse a las tiendas. Esta acción no se puede deshacer.
+            pedirse a los comercios. Esta acción no se puede deshacer.
           </>
         }
         variant="danger"

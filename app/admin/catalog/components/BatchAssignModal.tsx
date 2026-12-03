@@ -111,28 +111,28 @@ export function BatchAssignModal({ isOpen, onClose, selectedProductIds, onSave }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Asignar ${selectedProductIds.length} Productos a Tienda`} maxWidth="max-w-2xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={`Asignar ${selectedProductIds.length} Productos a Comercio`} maxWidth="max-w-2xl">
       <form onSubmit={handleSubmit} className="p-6 space-y-6">
         
         {/* Tienda */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-mm-txs ml-1">Tienda Destino</label>
+          <label className="text-sm font-medium text-mm-txs ml-1">Comercio Destino</label>
           <select name="store_id" value={formData.store_id} onChange={handleChange} required
             className="px-4 py-2.5 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none transition-all text-sm">
-            <option value="">Selecciona una tienda</option>
+            <option value="">Selecciona un comercio</option>
             {eligibleStores.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
           {requiredGroupIds.size > 1 && (
             <p className="text-xs text-r ml-1">
-              La selección mezcla productos exclusivos de grupos distintos: ninguna tienda puede
+              La selección mezcla productos exclusivos de grupos distintos: ningún comercio puede
               recibirlos todos. Asígnalos por separado.
             </p>
           )}
           {requiredGroupIds.size === 1 && (
             <p className="text-xs text-mm-txw ml-1">
               {eligibleStores.length > 0
-                ? 'Solo se listan las tiendas del grupo dueño de estos productos.'
-                : 'Ninguna tienda pertenece al grupo dueño de estos productos. Asígnale tiendas al grupo en Parametrización → Grupos de Tiendas.'}
+                ? 'Solo se listan los comercios del grupo dueño de estos productos.'
+                : 'Ningún comercio pertenece al grupo dueño de estos productos. Asígnale comercios al grupo en Parametrización → Grupos de Comercios.'}
             </p>
           )}
         </div>

@@ -47,8 +47,8 @@ interface StoreMembersModalProps {
 }
 
 const STORE_ROLES = [
-  { id: '5cd37ab3-c7e2-40a7-8677-363935b51e5a', label: 'Dueño de Tienda' },
-  { id: '8c87f324-1ed6-4d75-914f-cb66d9f12a45', label: 'Tendero' }
+  { id: '5cd37ab3-c7e2-40a7-8677-363935b51e5a', label: 'Dueño del comercio' },
+  { id: '8c87f324-1ed6-4d75-914f-cb66d9f12a45', label: 'Comerciante' }
 ];
 
 export function StoreMembersModal({ isOpen, onClose, storeId, storeName }: StoreMembersModalProps) {
@@ -147,7 +147,7 @@ export function StoreMembersModal({ isOpen, onClose, storeId, storeName }: Store
   const handleDelete = async (id: string, isInvite: boolean) => {
     const message = isInvite 
       ? '¿Estás seguro de cancelar esta invitación pendiente?' 
-      : '¿Estás seguro de remover a este miembro de la tienda?';
+      : '¿Estás seguro de remover a este miembro del comercio?';
       
     if (!confirm(message)) return;
 
@@ -187,7 +187,7 @@ export function StoreMembersModal({ isOpen, onClose, storeId, storeName }: Store
               required
             />
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-mm-txw ml-1">Rol en Tienda</label>
+              <label className="text-xs font-semibold text-mm-txw ml-1">Rol en el Comercio</label>
               <select 
                 value={roleId} 
                 onChange={(e) => setRoleId(e.target.value)}
@@ -217,7 +217,7 @@ export function StoreMembersModal({ isOpen, onClose, storeId, storeName }: Store
             <div className="text-center py-6 text-sm text-mm-txw">Cargando miembros...</div>
           ) : members.length === 0 && invitations.length === 0 ? (
             <div className="text-center py-8 bg-mm-gbg border border-dashed border-mm-crd rounded-2xl text-sm text-mm-txw">
-              No hay miembros asignados ni invitaciones pendientes para esta tienda.
+              No hay miembros asignados ni invitaciones pendientes para este comercio.
             </div>
           ) : (
             <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
@@ -244,7 +244,7 @@ export function StoreMembersModal({ isOpen, onClose, storeId, storeName }: Store
                   
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-semibold px-2.5 py-1 bg-[#D8F3DC] text-[#0E3B2F] rounded-full flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5" /> {member.roles?.label || 'Tendero'}
+                      <ShieldCheck className="w-3.5 h-3.5" /> {member.roles?.label || 'Comerciante'}
                     </span>
                     <button 
                       onClick={() => handleDelete(member.id, false)}

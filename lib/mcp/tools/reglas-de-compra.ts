@@ -11,8 +11,8 @@ export function registerReglasDeCompra(server: McpServer) {
     {
       title: 'Reglas de compra',
       description:
-        'Las reglas para armar un pedido, sin teléfono: el valor mínimo de compra, cuántas tiendas caben en un pedido, que solo se juntan ' +
-        'tiendas de la misma plaza, el máximo por pedido de las ofertas y, por plaza, cómo sale un pedido de varias tiendas.',
+        'Las reglas para armar un pedido, sin teléfono: el valor mínimo de compra, cuántos comercios caben en un pedido, que solo se juntan ' +
+        'comercios de la misma plaza, el máximo por pedido de las ofertas y, por plaza, cómo sale un pedido de varios comercios.',
       inputSchema: z.object({
         plaza: z.string().max(80).optional().describe('Nombre de una plaza para ver solo la suya. Sin él, todas las activas.'),
       }),

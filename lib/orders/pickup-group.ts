@@ -12,7 +12,7 @@
 
 /** Lo que lee el comprador cuando intenta juntar tiendas que no despachan juntas. */
 export const MIXED_PICKUP_MESSAGE =
-  'Solo puedes juntar en un pedido tiendas de la misma plaza. Termina este pedido o vacía la canasta para comprar en la otra.';
+  'Solo puedes juntar en un pedido comercios de la misma plaza. Termina este pedido o vacía la canasta para comprar en la otra.';
 
 /**
  * Si todos comparten punto de recogida. Un grupo desconocido (`null`) nunca

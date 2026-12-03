@@ -333,7 +333,7 @@ export function OfferModal({ isOpen, onClose, onSave, initialData, storeId, allo
         )}
 
         <SearchableSelect
-          label="Producto de la Tienda"
+          label="Producto del Comercio"
           required
           disabled={!!initialData}
           value={formData.store_product_id}
@@ -354,7 +354,7 @@ export function OfferModal({ isOpen, onClose, onSave, initialData, storeId, allo
                 loading: buscando,
                 emptyMessage: busqueda
                   ? 'Ningún producto coincide con esa búsqueda.'
-                  : 'Esta tienda todavía no tiene productos publicados.',
+                  : 'Este comercio todavía no tiene productos publicados.',
               })}
         />
 

@@ -4,6 +4,10 @@ Guía para trabajar en este repo (MercaMesa: Next.js App Router + Supabase).
 La arquitectura modular por feature y sus convenciones de nombres están en
 [AGENTS.md](./AGENTS.md) — léelo también, esto lo complementa.
 
+**Terminología:** en todo lo que ve la gente se dice **comercio** y **comerciante**, nunca «tienda» ni «tendero».
+El código, la base y el MCP de Meteor siguen con `store`, `tienda` y `tendero` en nombres, claves y valores; eso no
+se renombra. Un texto nuevo de pantalla, correo, notificación o mensaje de Carolina va con la palabra nueva.
+
 ---
 
 ## Stack
@@ -393,6 +397,22 @@ Lo editan, con `WeeklyHoursEditor`:
 - el tendero, en Ajustes → Horario.
 
 Las plazas usan el mismo editor sin festivos.
+
+## Listas de compras
+
+`shopping_lists` y `shopping_list_items`: listas del comprador. Cada renglón es un producto de una tienda
+(`store_products`) con su cantidad, como la canasta. Se llenan desde las tarjetas de producto y de oferta
+(`AddToListButton`) o desde un pedido («Guardar como lista»). Se editan en Perfil → Mis listas.
+
+- La lógica está en `lib/shopping-lists/`: `rules.ts` (pura, con pruebas) y `shopping-lists.ts` (consultas).
+  Los renglones salen con el precio de hoy por `loadStorefrontByIds`, la misma consulta de la vitrina.
+- **Pasar a la canasta**: `planCartFromList` decide qué entra con las reglas de la canasta (un solo punto de
+  recogida, máximo de tiendas, existencias, máximo de la oferta). El producto se arma con `toCartProduct`
+  (`features/products/utils/cart-product.ts`), el mismo de la tarjeta.
+- **Compartir**: `share_token` (null es «no compartida»). `/lists/<token>` la muestra en solo lectura a
+  cualquier usuario con sesión, que puede guardarse una copia o pasarla a su canasta. Las políticas solo dejan
+  al dueño; la compartida la lee el servidor con la llave de servicio, después de buscar el token. Del dueño
+  solo sale el primer nombre.
 
 ## Página del producto
 

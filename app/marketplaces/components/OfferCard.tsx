@@ -6,6 +6,7 @@ import { formatCOP } from '@/lib/utils/format';
 import { Floating } from '@/components/ui/floating';
 import { offerLimitLabel } from '@/lib/offers/offer-limit';
 import { StoreOffer } from '@/features/offers/types/offer.types';
+import { AddToListButton } from '@/features/shopping-lists/components/AddToListButton';
 
 interface OfferCardProps {
   offer: StoreOffer;
@@ -64,50 +65,65 @@ export function OfferCard({ offer, onClick, destacada = false, index = 0 }: Offe
     <span className="flex h-24 w-24 items-center justify-center rounded-full bg-white/30 text-4xl sm:h-32 sm:w-32">🎁</span>
   );
 
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'mm-rise mm-lift relative flex min-w-0 flex-col overflow-hidden rounded-[28px] text-left',
-        'min-h-64 sm:min-h-80 shadow-[0_14px_30px_-18px_rgba(14,59,47,0.5)]',
-        tono.card
-      )}
-    >
-      <div className="relative z-10 p-4 sm:p-5">
-        <p className="truncate text-xs font-semibold sm:text-sm">{kicker}</p>
-        <p className="text-3xl font-extrabold leading-none tracking-[-0.04em] sm:text-5xl">{cifra}</p>
-        <p className={cn('mt-1.5 line-clamp-2 text-xs sm:text-sm', tono.sub)}>{product?.name || 'Producto en oferta'}</p>
-        {/* Siempre, también en /promotions: el filtro por tienda de esa página
-            no le dice al comprador de qué tienda es cada oferta cuando ve
-            todas a la vez. */}
-        <p className={cn('truncate font-mono text-[10px] uppercase tracking-widest', tono.sub)}>
-          {offer.store_products?.stores?.name || 'Tienda'}
-        </p>
-        {offer.max_qty_per_order != null && (
-          <p className={cn('mt-1 truncate font-mono text-[10px] font-bold uppercase tracking-widest', tono.sub)}>
-            {offerLimitLabel(Number(offer.max_qty_per_order), offer.store_products?.measurement_units?.abbreviation)}
-          </p>
-        )}
-      </div>
+  const storeProductId = offer.store_products?.id;
 
-      {/* La media luna y el producto encima. */}
-      <div className="relative mt-auto flex h-28 items-end justify-center sm:h-40">
-        <div
-          aria-hidden
-          className={cn('absolute inset-x-0 bottom-0 h-3/5', tono.luna)}
-          style={{ borderTopLeftRadius: '50% 70%', borderTopRightRadius: '50% 70%' }}
-        />
-        <div className="relative mb-4 sm:mb-6">
-          {destacada ? (
-            <Floating shadow={false} delay={index * 1.3}>
-              {foto}
-            </Floating>
-          ) : (
-            foto
+  // La raíz es un `div` y no el botón: el de «Agregar a una lista» va encima de
+  // la tarjeta, y un botón no puede ir dentro de otro.
+  return (
+    <div className="mm-rise mm-lift relative flex min-w-0">
+      <button
+        type="button"
+        onClick={onClick}
+        className={cn(
+          'relative flex w-full min-w-0 flex-col overflow-hidden rounded-[28px] text-left',
+          'min-h-64 sm:min-h-80 shadow-[0_14px_30px_-18px_rgba(14,59,47,0.5)]',
+          tono.card
+        )}
+      >
+        <div className="relative z-10 p-4 pr-12 sm:p-5 sm:pr-14">
+          <p className="truncate text-xs font-semibold sm:text-sm">{kicker}</p>
+          <p className="text-3xl font-extrabold leading-none tracking-[-0.04em] sm:text-5xl">{cifra}</p>
+          <p className={cn('mt-1.5 line-clamp-2 text-xs sm:text-sm', tono.sub)}>{product?.name || 'Producto en oferta'}</p>
+          {/* Siempre, también en /promotions: el filtro por tienda de esa página
+              no le dice al comprador de qué tienda es cada oferta cuando ve
+              todas a la vez. */}
+          <p className={cn('truncate font-mono text-[10px] uppercase tracking-widest', tono.sub)}>
+            {offer.store_products?.stores?.name || 'Comercio'}
+          </p>
+          {offer.max_qty_per_order != null && (
+            <p className={cn('mt-1 truncate font-mono text-[10px] font-bold uppercase tracking-widest', tono.sub)}>
+              {offerLimitLabel(Number(offer.max_qty_per_order), offer.store_products?.measurement_units?.abbreviation)}
+            </p>
           )}
         </div>
-      </div>
-    </button>
+
+        {/* La media luna y el producto encima. */}
+        <div className="relative mt-auto flex h-28 items-end justify-center sm:h-40">
+          <div
+            aria-hidden
+            className={cn('absolute inset-x-0 bottom-0 h-3/5', tono.luna)}
+            style={{ borderTopLeftRadius: '50% 70%', borderTopRightRadius: '50% 70%' }}
+          />
+          <div className="relative mb-4 sm:mb-6">
+            {destacada ? (
+              <Floating shadow={false} delay={index * 1.3}>
+                {foto}
+              </Floating>
+            ) : (
+              foto
+            )}
+          </div>
+        </div>
+      </button>
+      {storeProductId && (
+        <AddToListButton
+          storeProductId={storeProductId}
+          productName={product?.name || 'Producto en oferta'}
+          unit={offer.store_products?.measurement_units?.abbreviation}
+          className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-tinta shadow-sm transition-colors hover:bg-white"
+          iconClassName="h-3.5 w-3.5"
+        />
+      )}
+    </div>
   );
 }

@@ -39,7 +39,7 @@ export function PqrsBlockPanel({ history, block, canLift, working, onLift }: Pqr
       {history && (
         <div>
           <p className="text-xs text-mm-txw font-bold uppercase tracking-widest mb-1.5">
-            El comprador en esta tienda
+            El comprador en este comercio
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             <Cifra valor={history.total} etiqueta="Pedidos" />
@@ -55,7 +55,7 @@ export function PqrsBlockPanel({ history, block, canLift, working, onLift }: Pqr
         <div className="rounded-2xl border border-mm-crd bg-mm-gbg/30 p-4 space-y-3">
           <p className="flex items-center gap-2 font-bold text-mm-g">
             <Ban className="w-4 h-4" />
-            {block.liftedAt ? 'Bloqueo levantado' : 'Comprador bloqueado en esta tienda'}
+            {block.liftedAt ? 'Bloqueo levantado' : 'Comprador bloqueado en este comercio'}
           </p>
           <p className="text-xs text-mm-txs">
             Bloqueado el {fechaCompleta(block.createdAt)}.

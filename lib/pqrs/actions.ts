@@ -142,7 +142,7 @@ export async function respondAsStore(
 
   // El admin no responde por la tienda: para eso tiene «resolver».
   if (viewer !== 'seller' || pqrs.opened_as !== 'buyer') {
-    throw new PqrsInputError('Solo el equipo de la tienda puede responder este caso.', 403);
+    throw new PqrsInputError('Solo el equipo del comercio puede responder este caso.', 403);
   }
 
   const acepta = input.decision === 'accept';
@@ -154,7 +154,7 @@ export async function respondAsStore(
   }
 
   if (pqrs.status !== 'awaiting_store') {
-    throw new PqrsInputError('Este caso ya no está esperando a la tienda.', 409);
+    throw new PqrsInputError('Este caso ya no está esperando al comercio.', 409);
   }
 
   // Aceptar es aceptar la devolución: el comprador recibe su saldo y a la
@@ -180,7 +180,7 @@ export async function respondAsStore(
         store_response: 'accepted',
         resolved_by: actor.userId,
         resolved_at: ahora,
-        resolution_notes: notes || 'La tienda aceptó el reclamo.',
+        resolution_notes: notes || 'El comercio aceptó el reclamo.',
       }
     : { status: 'in_review', store_response: 'rejected' };
 
@@ -195,7 +195,7 @@ export async function respondAsStore(
 
   if (error) throw new Error(`No se pudo guardar la respuesta: ${error.message}`);
   if (!actualizado?.length) {
-    throw new PqrsInputError('Este caso ya no está esperando a la tienda.', 409);
+    throw new PqrsInputError('Este caso ya no está esperando al comercio.', 409);
   }
 
   await service.from('pqrs_messages').insert({
@@ -203,18 +203,18 @@ export async function respondAsStore(
     author_id: actor.userId,
     author_as: 'seller',
     body: acepta
-      ? notes || 'La tienda aceptó el reclamo.'
-      : `La tienda no aceptó el reclamo: ${notes}`,
+      ? notes || 'El comercio aceptó el reclamo.'
+      : `El comercio no aceptó el reclamo: ${notes}`,
   });
 
   await notifyPqrs(service, {
     pqrs,
     audiences: acepta ? ['opener'] : ['opener', 'admins'],
     actorId: actor.userId,
-    title: acepta ? 'La tienda aceptó el reclamo' : 'La tienda respondió el reclamo',
+    title: acepta ? 'El comercio aceptó el reclamo' : 'El comercio respondió el reclamo',
     message: acepta
-      ? 'La tienda aceptó el reclamo y el caso quedó aprobado.'
-      : 'La tienda no aceptó el reclamo. El caso pasa a revisión de MercaMesa, que tomará la decisión.',
+      ? 'El comercio aceptó el reclamo y el caso quedó aprobado.'
+      : 'El comercio no aceptó el reclamo. El caso pasa a revisión de MercaMesa, que tomará la decisión.',
   });
 }
 
@@ -270,7 +270,7 @@ export async function resolvePqrs(
       throw new PqrsInputError('Este motivo no lleva devolución.');
     }
     if (liable !== 'store' && liable !== 'logistics' && liable !== 'platform') {
-      throw new PqrsInputError('Indica quién asume la devolución: la tienda o MercaMesa.');
+      throw new PqrsInputError('Indica quién asume la devolución: el comercio o MercaMesa.');
     }
     await createRefundForPqrs(service, {
       pqrs,
@@ -283,7 +283,7 @@ export async function resolvePqrs(
 
   if (pqrs.reason === BLOCK_REASON && outcome === 'approved') {
     if (!pqrs.store_id || !pqrs.buyer_id) {
-      throw new PqrsInputError('La solicitud no tiene tienda o comprador: no se puede bloquear.');
+      throw new PqrsInputError('La solicitud no tiene comercio o comprador: no se puede bloquear.');
     }
     await blockBuyer(service, {
       storeId: pqrs.store_id,
@@ -363,7 +363,7 @@ export async function liftPqrsBlock(
     audiences: ['opener'],
     actorId: actor.userId,
     title: 'Se levantó un bloqueo',
-    message: 'MercaMesa levantó el bloqueo de un comprador en tu tienda. Entra al caso para ver el motivo.',
+    message: 'MercaMesa levantó el bloqueo de un comprador en tu comercio. Entra al caso para ver el motivo.',
   });
 }
 
@@ -402,9 +402,9 @@ export async function runRefundAction(
     constancia = `El reembolso en dinero ya se realizó. Referencia: ${notes}`;
     avisar = ['opener'];
   } else if (input.action === 'void_store_charge') {
-    if (notes.length < 10) throw new PqrsInputError('Explica por qué se le quita el descuento a la tienda.');
+    if (notes.length < 10) throw new PqrsInputError('Explica por qué se le quita el descuento al comercio.');
     await voidStoreCharge(service, id, actor.userId, notes);
-    constancia = `Se quitó el descuento a la tienda; la devolución la asume MercaMesa. Motivo: ${notes}`;
+    constancia = `Se quitó el descuento al comercio; la devolución la asume MercaMesa. Motivo: ${notes}`;
     avisar = ['store'];
   } else {
     throw new PqrsInputError('La acción no es válida.');

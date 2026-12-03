@@ -121,7 +121,7 @@ export function groupStoreClients({
     const person = personId ? people.get(personId) : undefined;
     if (!person) continue;
 
-    const storeName = storeNames[part.store_id] ?? 'Tienda';
+    const storeName = storeNames[part.store_id] ?? 'Comercio';
     person.orders.push({
       id: formatOrderCode(part.code, part.id),
       rawId: part.id,

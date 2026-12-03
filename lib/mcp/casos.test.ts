@@ -50,13 +50,13 @@ describe('registrar_caso: los productos por su nombre', () => {
 
 describe('registrar_caso: quién atiende', () => {
   it('la tienda primero en un reclamo con pedido; si no, MercaMesa', () => {
-    expect(whoHandles(getPqrsReason('producto_faltante')!, true, 24)).toMatch(/tienda, que tiene 24 horas/);
+    expect(whoHandles(getPqrsReason('producto_faltante')!, true, 24)).toMatch(/comercio, que tiene 24 horas/);
     expect(whoHandles(getPqrsReason('sugerencia')!, false, 24)).toBe('Lo atiende el equipo de MercaMesa.');
   });
 
   it('la lista de motivos dice para quién es cada uno y qué pide', () => {
     expect(reasonsCatalog()).toMatch(/producto_mal_estado \(comprador; pide pedido, productos, foto\)/);
-    expect(reasonsCatalog()).toMatch(/bloquear_comprador \(tendero/);
+    expect(reasonsCatalog()).toMatch(/bloquear_comprador \(comerciante/);
   });
 });
 

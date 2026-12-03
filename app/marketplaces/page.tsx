@@ -40,7 +40,7 @@ export default function MarketplacesPage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-6">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-display text-mm-g leading-tight">Ofertas del día</h2>
-                <p className="text-sm text-mm-txs">Ahorra con estos descuentos exclusivos de nuestras tiendas.</p>
+                <p className="text-sm text-mm-txs">Ahorra con estos descuentos exclusivos de nuestros comercios.</p>
               </div>
               <Button
                 variant="ghost"

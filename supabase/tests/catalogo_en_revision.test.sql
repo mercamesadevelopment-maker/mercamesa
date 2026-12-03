@@ -50,7 +50,7 @@ select is_empty(
 -- No se puede unir si la tienda ya vende el existente
 select throws_ok(
   $$ select public.merge_catalog_product('00000000-0000-0000-0000-000000000903', '00000000-0000-0000-0000-000000000901') $$,
-  '23505', 'La tienda "Tienda B" ya vende ese producto. Retira uno de los dos antes de unirlos.',
+  '23505', 'El comercio "Tienda B" ya vende ese producto. Retira uno de los dos antes de unirlos.',
   'si la tienda ya vende el existente, se detiene y lo dice');
 
 -- Solo se une un pendiente, y con uno aprobado

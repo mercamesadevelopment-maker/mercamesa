@@ -13,7 +13,7 @@ export function registerEstadoPago(server: McpServer) {
       title: 'Estado del pago',
       description:
         'El pago de un pedido del comprador del teléfono: si está pendiente, en proceso, aprobado o rechazado, qué hacer en cada caso ' +
-        '(`que_hacer`) y las devoluciones de ese pedido, por un caso de PQRSF o porque una tienda canceló su parte: cuánto, cómo ' +
+        '(`que_hacer`) y las devoluciones de ese pedido, por un caso de PQRSF o porque un comercio canceló su parte: cuánto, cómo ' +
         '(saldo a favor o dinero) y en qué van. No trae datos financieros (tarjeta, banco ni referencias).',
       inputSchema: z.object({
         telefono,

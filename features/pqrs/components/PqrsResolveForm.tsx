@@ -82,7 +82,7 @@ export function PqrsResolveForm({ reasonKey, canRefund, working, onResolve }: Pq
 
       {devuelve && (
         <p className="text-xs text-mm-txw">
-          Al resolver, el comprador recibe el saldo a favor de inmediato. Si lo asume la tienda, el valor de los
+          Al resolver, el comprador recibe el saldo a favor de inmediato. Si lo asume el comercio, el valor de los
           productos se le descuenta en su próximo pago.
         </p>
       )}

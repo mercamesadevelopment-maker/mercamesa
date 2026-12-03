@@ -42,7 +42,7 @@ export function useStoreGroups() {
         fetch('/api/stores'),
       ]);
 
-      if (!groupsRes.ok) await readError(groupsRes, 'Error al cargar los grupos de tiendas');
+      if (!groupsRes.ok) await readError(groupsRes, 'Error al cargar los grupos de comercios');
       const groupsJson = await groupsRes.json();
       setGroups(groupsJson.data ?? []);
 
@@ -57,7 +57,7 @@ export function useStoreGroups() {
         );
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error al cargar los grupos de tiendas');
+      setError(err instanceof Error ? err.message : 'Error al cargar los grupos de comercios');
     } finally {
       setLoading(false);
     }
@@ -90,7 +90,7 @@ export function useStoreGroups() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ store_ids: storeIds }),
     });
-    if (!res.ok) await readError(res, 'Error al actualizar las tiendas del grupo');
+    if (!res.ok) await readError(res, 'Error al actualizar los comercios del grupo');
     await fetchGroups();
   };
 

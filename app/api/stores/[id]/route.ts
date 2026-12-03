@@ -33,7 +33,7 @@ export async function PUT(request: Request, { params }: Params) {
     // RLS: cualquier usuario autenticado podía renombrar, mover de plaza o
     // reemplazar el logo de CUALQUIER tienda.
     if (!(await canManageStore(supabase, id, user.id))) {
-      return NextResponse.json({ error: 'No tienes permisos sobre esta tienda.' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes permisos sobre este comercio.' }, { status: 403 });
     }
 
     const isAdmin = await isPlatformAdmin(supabase, user.id);
@@ -57,7 +57,7 @@ export async function DELETE(_request: Request, { params }: Params) {
     // Borrar una tienda arrastra sus productos, pedidos y miembros. No es una
     // acción de tendero: se reserva a la plataforma.
     if (!(await isPlatformAdmin(supabase, user.id))) {
-      return NextResponse.json({ error: 'Solo el equipo de MercaMesa puede eliminar una tienda.' }, { status: 403 });
+      return NextResponse.json({ error: 'Solo el equipo de MercaMesa puede eliminar un comercio.' }, { status: 403 });
     }
 
     const { status, body } = await deleteStore(supabase, id);

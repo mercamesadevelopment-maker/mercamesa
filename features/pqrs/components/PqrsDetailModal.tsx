@@ -72,14 +72,14 @@ export function PqrsDetailModal({ pqrsId, onClose, onChanged }: PqrsDetailModalP
 
           <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
             <Dato etiqueta="Radicada">{fechaCompleta(detail.createdAt)}</Dato>
-            {detail.storeName && <Dato etiqueta="Tienda">{detail.storeName}</Dato>}
+            {detail.storeName && <Dato etiqueta="Comercio">{detail.storeName}</Dato>}
             {detail.orderCode && <Dato etiqueta="Pedido">{detail.orderCode}</Dato>}
             {/* El comprador ya sabe quién es; a los demás sí les hace falta. */}
             {detail.viewer !== 'buyer' && detail.buyerName && (
               <Dato etiqueta="Comprador">{detail.buyerName}</Dato>
             )}
             {detail.status === 'awaiting_store' && detail.storeResponseDueAt && (
-              <Dato etiqueta="La tienda responde antes de">{fechaCompleta(detail.storeResponseDueAt)}</Dato>
+              <Dato etiqueta="El comercio responde antes de">{fechaCompleta(detail.storeResponseDueAt)}</Dato>
             )}
           </dl>
 

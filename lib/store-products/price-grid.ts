@@ -305,7 +305,7 @@ export function splitCategoryChanges(
   for (const [cat, valores] of pedidas) {
     if (valores.size > 1) {
       for (const id of rowsByCatalog.get(cat) ?? []) {
-        errors[id] = { category: 'Este producto está en varias filas con categorías distintas: es una sola para todas las tiendas.' };
+        errors[id] = { category: 'Este producto está en varias filas con categorías distintas: es una sola para todos los comercios.' };
       }
     } else catalogRows.push({ id: cat, category_id: [...valores][0] });
   }

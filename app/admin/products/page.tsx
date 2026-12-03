@@ -170,8 +170,8 @@ export default function ProductsAdmin() {
   const bulkGroupName = bulkGroupId ? groupNameById.get(bulkGroupId) : null;
 
   const bulkGroupMessage = bulkGroupName
-    ? `Se marcarán ${selectedIds.size} producto(s) como exclusivos de "${bulkGroupName}". Solo las tiendas de ese grupo podrán publicarlos.`
-    : `Se volverán públicos ${selectedIds.size} producto(s). Cualquier tienda podrá publicarlos con sus imágenes.`;
+    ? `Se marcarán ${selectedIds.size} producto(s) como exclusivos de "${bulkGroupName}". Solo los comercios de ese grupo podrán publicarlos.`
+    : `Se volverán públicos ${selectedIds.size} producto(s). Cualquier comercio podrá publicarlos con sus imágenes.`;
 
   const handleApplyGroup = async () => {
     if (selectedIds.size === 0) return;
@@ -234,7 +234,7 @@ export default function ProductsAdmin() {
         <>
           <button
             onClick={() => review.approve(item.id, item.name).then(recargar)}
-            title="Aprobar: pasa al catálogo de todas las tiendas"
+            title="Aprobar: pasa al catálogo de todos los comercios"
             className="p-1.5 hover:bg-mm-gbg rounded-full text-mm-txw hover:text-ok transition-colors"
           >
             <Check className="w-3.5 h-3.5" />
@@ -300,7 +300,7 @@ export default function ProductsAdmin() {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-display text-mm-g">Catálogo Maestro</h2>
-          <p className="text-sm text-mm-txs mt-1">Productos preestablecidos disponibles para las tiendas.</p>
+          <p className="text-sm text-mm-txs mt-1">Productos preestablecidos disponibles para los comercios.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button size="sm" variant="outline" onClick={() => setIsBulkImportOpen(true)}>
@@ -331,7 +331,7 @@ export default function ProductsAdmin() {
           <Clock className="w-4 h-4" />
           {reviewFilter
             ? 'Ver todo el catálogo'
-            : `${review.count} producto${review.count === 1 ? '' : 's'} nuevo${review.count === 1 ? '' : 's'} de tenderos por revisar`}
+            : `${review.count} producto${review.count === 1 ? '' : 's'} nuevo${review.count === 1 ? '' : 's'} de comerciantes por revisar`}
         </button>
       )}
 
@@ -387,7 +387,7 @@ export default function ProductsAdmin() {
             onChange={(e) => setBulkGroupId(e.target.value)}
             className="px-4 py-2 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none text-sm text-mm-g cursor-pointer"
           >
-            <option value="">Público (cualquier tienda)</option>
+            <option value="">Público (cualquier comercio)</option>
             {storeGroups.map((group) => (
               <option key={group.id} value={group.id}>Exclusivo de {group.name}</option>
             ))}

@@ -42,7 +42,7 @@ export default function PromotionsPage() {
             Promociones y Ofertas 🔥
           </h1>
           <p className="text-sm sm:text-base text-mm-txs">
-            Ahorra con los mejores descuentos de nuestras tiendas asociadas.
+            Ahorra con los mejores descuentos de nuestros comercios asociados.
           </p>
         </div>
       </div>
@@ -66,7 +66,7 @@ export default function PromotionsPage() {
             value={storeId}
             onChange={(e) => setStoreId(e.target.value)}
           >
-            <option value="all">Todas las Tiendas</option>
+            <option value="all">Todos los Comercios</option>
 
             {stores.map((s) => (
               <option key={s.id} value={s.id}>

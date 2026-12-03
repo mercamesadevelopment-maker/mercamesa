@@ -55,7 +55,7 @@ function orderFailure(error: unknown): ToolResult {
 /** Un producto en actualizar_precio: por su `id` o su código, y lo que cambia. */
 export const cambioDePrecio = z.object({
   id: z.string().uuid().optional().describe('El `id` del producto, de inventario_del_tendero o buscar_productos.'),
-  codigo: z.string().min(1).max(50).optional().describe('O el código del producto en su tienda (MM-000123 o el suyo propio).'),
+  codigo: z.string().min(1).max(50).optional().describe('O el código del producto en su comercio (MM-000123 o el suyo propio).'),
   precio: z.number().positive().optional(),
   precio_mayorista: z.number().positive().nullable().optional().describe('null para quitarlo.'),
   minimo_mayorista: z.number().int().min(1).nullable().optional(),
@@ -137,7 +137,7 @@ export function registerEscritura(server: McpServer) {
             },
             enlace_pago: pagado ? null : `${getPublicAppUrl()}/orders`,
             que_sigue: pagado
-              ? 'El saldo a favor cubrió todo: el pedido quedó pagado y las tiendas lo empiezan a preparar.'
+              ? 'El saldo a favor cubrió todo: el pedido quedó pagado y los comercios lo empiezan a preparar.'
               : 'El pedido quedó pendiente de pago. El comprador lo paga en MercaMesa, en Mis órdenes, con el botón «Pagar», antes de que venza.',
           });
         } catch (error) {
@@ -150,10 +150,10 @@ export function registerEscritura(server: McpServer) {
   server.registerTool(
     'modificar_orden',
     {
-      title: 'Cancelar la parte de una tienda',
+      title: 'Cancelar la parte de un comercio',
       description:
-        'Lo único que hoy se puede cambiar de un pedido ya hecho: que la tienda de la persona del teléfono cancele SU parte de un pedido ' +
-        'de varias tiendas porque no puede cumplir (`accion: cancelar_parte`). El resto del pedido sigue y al comprador se le abona como ' +
+        'Lo único que hoy se puede cambiar de un pedido ya hecho: que el comercio de la persona del teléfono cancele SU parte de un pedido ' +
+        'de varios comercios porque no puede cumplir (`accion: cancelar_parte`). El resto del pedido sigue y al comprador se le abona como ' +
         'saldo a favor lo que pagó por esa parte. El comprador no puede cambiar ni cancelar un pedido por aquí: si ya pagó, se radica un ' +
         'caso (registrar_caso); si no ha pagado, el pedido vence solo y no se le cobra. Primero sin `confirmar`, para ver qué pasa; luego ' +
         'con `confirmar: true`.',
@@ -161,7 +161,7 @@ export function registerEscritura(server: McpServer) {
         telefono,
         tienda,
         accion: z.enum(['cancelar_parte']),
-        parte: z.string().min(3).max(40).describe('Código de la parte de su tienda (MM-2026-001091-2).'),
+        parte: z.string().min(3).max(40).describe('Código de la parte de su comercio (MM-2026-001091-2).'),
         motivo: z.string().min(MIN_CANCEL_REASON).max(500).describe('Por qué no puede cumplir; lo lee el comprador.'),
         confirmar,
         clave_idempotencia: claveIdempotencia,
@@ -178,7 +178,7 @@ export function registerEscritura(server: McpServer) {
         return asStoreMember(args.telefono, args.tienda, async ({ service, store }) => {
           try {
             const parte = await storePart(service, store.id, args.parte);
-            if (!parte) return fail('NO_EXISTE', 'Esa parte no es de esta tienda.');
+            if (!parte) return fail('NO_EXISTE', 'Esa parte no es de este comercio.');
             if (!args.confirmar) {
               return ok({
                 confirmado: false,
@@ -186,7 +186,7 @@ export function registerEscritura(server: McpServer) {
                   parte: parte.code,
                   estado_actual: statusLabel(parte.status),
                   que_pasa:
-                    'La parte queda cancelada, el resto del pedido sigue, y al comprador se le abona como saldo a favor lo que pagó por ella. Esta parte no se le paga a la tienda.',
+                    'La parte queda cancelada, el resto del pedido sigue, y al comprador se le abona como saldo a favor lo que pagó por ella. Esta parte no se le paga al comercio.',
                 },
               });
             }
@@ -205,14 +205,14 @@ export function registerEscritura(server: McpServer) {
     {
       title: 'Avanzar el estado de una parte',
       description:
-        'Avanza la parte de la tienda de la persona al paso siguiente, como el botón del panel: Confirmado → Empacando → Listo Recogida → ' +
+        'Avanza la parte del comercio de la persona al paso siguiente, como el botón del panel: Confirmado → Empacando → Listo Recogida → ' +
         'En Camino → Entregado (el `siguiente` de pedidos_del_tendero). Solo hacia adelante y un paso a la vez. Al quedar «Listo Recogida» se ' +
-        'pide el mensajero, igual que en el panel; en un pedido de varias tiendas lo recoge el patinador o lo lleva la tienda a la bahía, ' +
-        'y el paso siguiente no lo da la tienda. Primero sin `confirmar`; luego con `confirmar: true`. Repetirlo no cambia nada dos veces.',
+        'pide el mensajero, igual que en el panel; en un pedido de varios comercios lo recoge el patinador o lo lleva el comercio a la bahía, ' +
+        'y el paso siguiente no lo da el comercio. Primero sin `confirmar`; luego con `confirmar: true`. Repetirlo no cambia nada dos veces.',
       inputSchema: z.object({
         telefono,
         tienda,
-        parte: z.string().min(3).max(40).describe('Código de la parte de su tienda (MM-2026-001091-1).'),
+        parte: z.string().min(3).max(40).describe('Código de la parte de su comercio (MM-2026-001091-1).'),
         estado: z
           .enum(['confirmed', 'packing', 'at_collection', 'dispatched', 'delivered'])
           .describe('El estado al que pasa: el `siguiente.estado` de pedidos_del_tendero.'),
@@ -225,13 +225,13 @@ export function registerEscritura(server: McpServer) {
       asStoreMember(args.telefono, args.tienda, async ({ service, user, store }) => {
         try {
           const parte = await storePart(service, store.id, args.parte);
-          if (!parte) return fail('NO_EXISTE', 'Esa parte no es de esta tienda.');
+          if (!parte) return fail('NO_EXISTE', 'Esa parte no es de este comercio.');
           if (parte.orders?.payment_status !== 'approved') {
-            return fail('NO_PERMITIDO', 'Ese pedido no está pagado: todavía no es trabajo de la tienda.');
+            return fail('NO_PERMITIDO', 'Ese pedido no está pagado: todavía no es trabajo del comercio.');
           }
           // Como en el panel: en un pedido de varias tiendas, lo que sigue a «Listo Recogida» no lo hace la tienda.
           if (parte.orders?.fulfillment === 'consolidated' && parte.status === 'at_collection' && args.estado !== 'at_collection') {
-            return fail('NO_PERMITIDO', 'Este pedido sale con otras tiendas: lo recoge el patinador o se entrega en la bahía de la plaza.');
+            return fail('NO_PERMITIDO', 'Este pedido sale con otros comercios: lo recoge el patinador o se entrega en la bahía de la plaza.');
           }
           const paso = checkTransition(parte.status, args.estado);
           if (paso.kind === 'invalid') return fail('NO_PERMITIDO', `${paso.reason} Ahora está en «${statusLabel(parte.status)}».`);
@@ -286,7 +286,7 @@ export function registerEscritura(server: McpServer) {
     {
       title: 'Actualizar precios y existencias',
       description:
-        'Cambia, en productos de la tienda de la persona, por su `id` o su `codigo` (de inventario_del_tendero): precio, precio mayorista, mínimo mayorista, stock y si está ' +
+        'Cambia, en productos del comercio de la persona, por su `id` o su `codigo` (de inventario_del_tendero): precio, precio mayorista, mínimo mayorista, stock y si está ' +
         'publicado. Las mismas reglas de la tabla del panel (un producto no se publica sin precio; el mayorista no supera al precio). ' +
         'Cada cambio de stock queda en la bitácora como ajuste por WhatsApp. Hasta 50 productos. Primero sin `confirmar`: devuelve ' +
         'antes y después de cada uno, o el error de cada producto; luego con `confirmar: true`.',
@@ -388,7 +388,7 @@ export function matchProductRefs<R extends { id: string; code: string | null }>(
     else hallados.push(fila);
   }
   if (faltan.length > 0) {
-    return { ok: false, code: 'NO_EXISTE', message: `Estos productos no son de la tienda: ${faltan.join(', ')}.` };
+    return { ok: false, code: 'NO_EXISTE', message: `Estos productos no son del comercio: ${faltan.join(', ')}.` };
   }
   const repetidos = hallados.filter((f, i) => hallados.findIndex((g) => g.id === f.id) !== i);
   if (repetidos.length > 0) {

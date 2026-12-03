@@ -151,7 +151,7 @@ async function addExistingUser(
     .eq('store_id', storeId)
     .eq('user_id', profile.id)
     .maybeSingle();
-  if (existingMember) return falla(400, 'El usuario ya es miembro de esta tienda.');
+  if (existingMember) return falla(400, 'El usuario ya es miembro de este comercio.');
 
   const { error: insertError } = await supabase.from('store_members').insert({
     store_id: storeId,
@@ -176,7 +176,7 @@ async function addExistingUser(
       body: JSON.stringify({
         email,
         fullName: profile.full_name,
-        storeName: storeData?.name || 'Tienda',
+        storeName: storeData?.name || 'Comercio',
         roleLabel: roleData?.label || 'Miembro',
         loginUrl: `${origin}/seller/onboarding`,
       }),
@@ -200,7 +200,7 @@ async function inviteNewUser(
     .eq('store_id', storeId)
     .eq('email', email)
     .maybeSingle();
-  if (existingInvite) return falla(400, 'Ya existe una invitación pendiente para este correo en esta tienda.');
+  if (existingInvite) return falla(400, 'Ya existe una invitación pendiente para este correo en este comercio.');
 
   // El enlace, sin enviar correo. Antes era `inviteUserByEmail`, que falla si
   // una invitación anterior (cancelada o vencida) ya creó la cuenta.
@@ -230,8 +230,8 @@ async function inviteNewUser(
   try {
     await sendEmail({
       to: email,
-      subject: 'Te invitaron a una tienda en MercaMesa',
-      html: storeInvitationEmail(storeData?.name || 'una tienda', roleData?.label || 'Miembro', actionLink, INVITATION_DAYS),
+      subject: 'Te invitaron a un comercio en MercaMesa',
+      html: storeInvitationEmail(storeData?.name || 'un comercio', roleData?.label || 'Miembro', actionLink, INVITATION_DAYS),
     });
   } catch (err) {
     // Sin correo nadie tiene el enlace: se deshace para poder reintentar.
@@ -296,9 +296,9 @@ export async function resendInvitation(
   try {
     await sendEmail({
       to: invite.email,
-      subject: 'Te invitaron a una tienda en MercaMesa',
+      subject: 'Te invitaron a un comercio en MercaMesa',
       html: storeInvitationEmail(
-        (invite as any).stores?.name || 'una tienda',
+        (invite as any).stores?.name || 'un comercio',
         rol?.label || 'Miembro',
         actionLink,
         INVITATION_DAYS

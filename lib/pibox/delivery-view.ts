@@ -122,9 +122,9 @@ function bookingEventText(status: number | null, driver: string | null): Pick<De
     case PIBOX_BOOKING_STATUS.SEARCHING_DRIVER:
       return { text: 'Buscando conductor', tone: 'info' };
     case PIBOX_BOOKING_STATUS.DRIVER_ON_THE_WAY:
-      return { text: driver ? `${quien} aceptó y va hacia la tienda` : 'Conductor asignado', tone: 'ok' };
+      return { text: driver ? `${quien} aceptó y va hacia el comercio` : 'Conductor asignado', tone: 'ok' };
     case PIBOX_BOOKING_STATUS.PICKING_UP:
-      return { text: `${quien} está recogiendo en la tienda`, tone: 'info' };
+      return { text: `${quien} está recogiendo en el comercio`, tone: 'info' };
     case PIBOX_BOOKING_STATUS.ON_BOARD:
       return { text: `${quien} recogió el pedido`, tone: 'ok' };
     case PIBOX_BOOKING_STATUS.DELIVERING:

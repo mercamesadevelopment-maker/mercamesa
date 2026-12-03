@@ -73,7 +73,7 @@ export function PlazaCard({ plaza, onOpen }: PlazaCardProps) {
 
         <div className="mt-auto flex items-center justify-between pt-4 border-t border-mm-crd">
           <div className="flex items-center gap-2 text-xs font-bold text-mm-txs">
-            <StoreIcon className="w-4 h-4" /> Ver tiendas
+            <StoreIcon className="w-4 h-4" /> Ver comercios
           </div>
           <Badge variant="success">Abierta</Badge>
         </div>

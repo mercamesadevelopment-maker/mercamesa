@@ -28,7 +28,7 @@ function toFileSlug(value: string): string {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-zA-Z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .toLowerCase() || 'tienda'
+      .toLowerCase() || 'comercio'
   );
 }
 
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
 
     if (!(await canManageStore(supabase, storeId, user.id))) {
       return NextResponse.json(
-        { error: 'No tienes permisos sobre esta tienda.' },
+        { error: 'No tienes permisos sobre este comercio.' },
         { status: 403 }
       );
     }
@@ -141,7 +141,7 @@ export async function GET(request: Request) {
           a.name.localeCompare(b.name, 'es')
       );
 
-    const storeName = storeRes.data?.name ?? 'Mi tienda';
+    const storeName = storeRes.data?.name ?? 'Mi comercio';
     const buffer = await buildTemplateWorkbook({
       storeName,
       products,

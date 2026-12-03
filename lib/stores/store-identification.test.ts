@@ -35,7 +35,7 @@ describe('parseStoreIdentification', () => {
 
   it('un número sin tipo, o con un tipo que no existe, no se guarda', () => {
     expect(parseStoreIdentification({ document_number: '1020304050' }, null)).toEqual({
-      error: 'Elige el tipo de identificación de la tienda.',
+      error: 'Elige el tipo de identificación del comercio.',
     });
     expect(parseStoreIdentification({ identification_type_id: 'no-existe', document_number: '1020304050' }, null)).toEqual({
       error: 'El tipo de identificación no existe.',

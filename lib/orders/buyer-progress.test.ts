@@ -17,7 +17,7 @@ describe('buyerOrderProgress', () => {
   });
 
   it('empacando: la tienda lo prepara', () => {
-    expect(buyerOrderProgress('packing', null, vencido)).toMatchObject({ title: 'La tienda está preparando tu pedido', step: 1 });
+    expect(buyerOrderProgress('packing', null, vencido)).toMatchObject({ title: 'El comercio está preparando tu pedido', step: 1 });
   });
 
   it('listo para recoger: depende del domicilio', () => {

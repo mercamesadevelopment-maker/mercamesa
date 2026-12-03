@@ -38,7 +38,7 @@ describe('buildStoreUpdate', () => {
   });
 
   it('el nombre no se puede vaciar', () => {
-    expect(buildStoreUpdate({ name: '' }, false)).toEqual({ error: 'El nombre de la tienda es obligatorio.' });
+    expect(buildStoreUpdate({ name: '' }, false)).toEqual({ error: 'El nombre del comercio es obligatorio.' });
   });
 
   it('el tendero no toca los campos de la plataforma; el admin sí', () => {

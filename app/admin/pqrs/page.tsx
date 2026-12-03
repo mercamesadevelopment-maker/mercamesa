@@ -8,7 +8,7 @@ export default function AdminPqrsPage() {
     <PqrsView
       scope="admin"
       title="PQRSF"
-      subtitle="Todos los casos de compradores y tiendas. Los que están «en revisión» esperan tu decisión."
+      subtitle="Todos los casos de compradores y comercios. Los que están «en revisión» esperan tu decisión."
     />
   );
 }

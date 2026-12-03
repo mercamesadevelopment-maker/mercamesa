@@ -37,9 +37,9 @@ export async function createPqrs(
     if (order && order.buyerId !== actor.userId) throw new PqrsInputError('No encontramos ese pedido.', 404);
   } else {
     storeId = storeId ?? input.storeId ?? null;
-    if (!storeId) throw new PqrsInputError('Indica la tienda.');
+    if (!storeId) throw new PqrsInputError('Indica el comercio.');
     if (!actor.storeIds.includes(storeId)) {
-      throw new PqrsInputError('Solo el equipo de la tienda puede radicar este caso.', 403);
+      throw new PqrsInputError('Solo el equipo del comercio puede radicar este caso.', 403);
     }
     if (reason.order === 'required' && order && !order.buyerId) {
       throw new PqrsInputError('Ese pedido fue una venta de mostrador: no tiene un comprador registrado.');
@@ -139,7 +139,7 @@ export async function createPqrs(
     actorId: actor.userId,
     title: 'Nueva PQRS',
     message: esperaTienda
-      ? `Un comprador radicó un caso sobre un pedido de tu tienda: «${reason.label}». Tienes ${settings.storeResponseHours} horas para responder; después lo decide MercaMesa.`
+      ? `Un comprador radicó un caso sobre un pedido de tu comercio: «${reason.label}». Tienes ${settings.storeResponseHours} horas para responder; después lo decide MercaMesa.`
       : `Se radicó un caso: «${reason.label}».`,
   });
 

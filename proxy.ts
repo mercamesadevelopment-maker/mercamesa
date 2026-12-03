@@ -2,11 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { isPublicPath } from '@/lib/auth/public-paths'
 
-// Únicos destinos a los que puede apuntar un link compartido (producto o
-// tienda). Se preserva solo para estos, para no mandar de vuelta a alguien sin
+// Únicos destinos a los que puede apuntar un link compartido (producto,
+// tienda o lista de compras). Se preserva solo para estos, para no mandar de vuelta a alguien sin
 // sesión a `/admin/...` tras loguearse, donde de todos modos no tendría permiso.
 // (Las rutas viejas `/sections/...` redirigen antes de llegar acá: next.config.js.)
-const SHAREABLE_PREFIXES = ['/stores', '/products']
+const SHAREABLE_PREFIXES = ['/stores', '/products', '/lists']
 
 const ROLE_FAMILY_BY_PREFIX: Record<string, string[]> = {
   // superadmin entra a todo /admin; el filtro fino por módulo lo hace el bloque 2.

@@ -121,7 +121,7 @@ export default function PlazaDetailPage() {
       <div className="mb-10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <h2 className="text-2xl font-display text-mm-g">
-            Tiendas ({salesType === 'all' ? plaza.stores_count || 0 : filteredStores.length})
+            Comercios ({salesType === 'all' ? plaza.stores_count || 0 : filteredStores.length})
           </h2>
           {plaza.stores && plaza.stores.length > 0 && (
             <SalesTypeFilter value={salesType} onChange={setSalesType} className="w-full sm:w-auto" />
@@ -163,7 +163,7 @@ export default function PlazaDetailPage() {
                     onClick={() => router.push(`/stores/${store.slug}`)}
                     className="text-xs font-bold text-mm-g hover:underline flex items-center gap-1"
                   >
-                    Visitar Tienda <ChevronRight className="w-3 h-3" />
+                    Visitar Comercio <ChevronRight className="w-3 h-3" />
                   </button>
                 </div>
               </motion.div>
@@ -172,8 +172,8 @@ export default function PlazaDetailPage() {
         ) : (
           <div className="py-12 bg-mm-gbg/30 rounded-3xl border border-mm-crd text-center text-mm-txw">
             {plaza.stores && plaza.stores.length > 0
-              ? 'No hay tiendas de ese tipo en esta plaza.'
-              : 'Aún no hay tiendas registradas en esta plaza.'}
+              ? 'No hay comercios de ese tipo en esta plaza.'
+              : 'Aún no hay comercios registrados en esta plaza.'}
           </div>
         )}
       </div>

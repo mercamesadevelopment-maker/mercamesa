@@ -125,7 +125,7 @@ export async function fetchCart(buyerId: string): Promise<CartItem[]> {
       image: imageUrl,
       plazaId: 1,
       storeId: sp?.store_id || '',
-      storeName: sp?.stores?.name || 'Tienda',
+      storeName: sp?.stores?.name || 'Comercio',
       qty: item.quantity,
       wsMin: Number(sp?.wholesale_min_qty || 0),
       minStock: Number(sp?.min_order_qty || 0),

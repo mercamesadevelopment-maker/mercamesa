@@ -54,7 +54,7 @@ function Accounting() {
         <div>
           <h1 className="font-display text-3xl text-mm-g">Contabilidad</h1>
           <p className="text-sm text-mm-txs">
-            Lo que pagan los compradores, lo que se les devuelve y lo que se les paga a las tiendas.
+            Lo que pagan los compradores, lo que se les devuelve y lo que se les paga a los comercios.
           </p>
         </div>
       </div>

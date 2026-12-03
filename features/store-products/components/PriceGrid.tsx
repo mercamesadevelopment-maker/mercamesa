@@ -145,7 +145,7 @@ export function PriceGrid({ rows, grid, units, rowActions, showStore, selection,
     if (showStore) {
       cols.push({
         key: 'store',
-        label: 'Tienda',
+        label: 'Comercio',
         type: 'readonly',
         width: '10rem',
         render: (r) => <span className="block truncate text-xs text-mm-txs">{r.storeName ?? '—'}</span>,

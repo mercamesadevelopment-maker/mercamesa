@@ -19,7 +19,7 @@ const ESTADO: Record<string, { label: string; clase: string }> = {
   skipped: { label: 'No aplica', clase: 'bg-mm-gbg text-mm-txw' },
 };
 
-const ASUME: Record<string, string> = { store: 'La tienda', logistics: 'Logística', platform: 'MercaMesa' };
+const ASUME: Record<string, string> = { store: 'El comercio', logistics: 'Logística', platform: 'MercaMesa' };
 
 /** Las notas crédito de Siigo, una por devolución. */
 export function CreditNotesTab({ query, pagination }: AccountingTabProps) {
@@ -69,7 +69,7 @@ export function CreditNotesTab({ query, pagination }: AccountingTabProps) {
     },
     {
       key: 'store',
-      label: 'Tienda y plaza',
+      label: 'Comercio y plaza',
       render: (n: CreditNoteRow) => (
         <div className="text-xs">
           <p className="text-mm-txs">{n.storeName ?? '—'}</p>

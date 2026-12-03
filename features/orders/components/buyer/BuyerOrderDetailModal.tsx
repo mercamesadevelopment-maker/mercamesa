@@ -19,6 +19,7 @@ import { OrderSavings } from './OrderSavings';
 import { BuyerOrderHero } from './BuyerOrderHero';
 import { ProtectOrderCard } from './ProtectOrderCard';
 import { OrderSection } from './OrderSection';
+import { SaveOrderAsListButton } from '@/features/shopping-lists/components/SaveOrderAsListButton';
 import { useDeliveryTracking } from '@/features/orders/hooks/use-delivery-tracking';
 import type { OrderStatus } from '@/app/orders/types/order.types';
 
@@ -137,6 +138,13 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
                 </div>
               ))}
             </div>
+
+            {/* El pedido entero, con todas sus tiendas, para volver a comprarlo después. */}
+            {order.order_id && products.length > 0 && (
+              <div className="mt-4">
+                <SaveOrderAsListButton orderId={order.order_id} />
+              </div>
+            )}
 
             <OrderSavings amount={Number(order.discount_total ?? 0)} className="mt-4 border-t border-mm-crd/65 pt-4" />
 

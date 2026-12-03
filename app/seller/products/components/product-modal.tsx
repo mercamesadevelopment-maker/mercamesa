@@ -141,7 +141,7 @@ export function ProductModal({
             maxLength={PRODUCT_CODE_MAX_LENGTH}
           />
           <p className="text-xs text-mm-txw ml-1">
-            El código con el que identificas este producto en tu tienda. No puede repetirse
+            El código con el que identificas este producto en tu comercio. No puede repetirse
             entre tus productos (máx. {PRODUCT_CODE_MAX_LENGTH} caracteres). Si lo dejas vacío,
             MercaMesa le asigna uno (por ejemplo MM-000123).
           </p>
@@ -230,7 +230,7 @@ export function ProductModal({
             className="w-5 h-5 rounded border-mm-crd text-mm-g focus:ring-mm-g"
           />
           <label htmlFor="isFeatured" className="text-sm font-bold text-mm-g cursor-pointer">
-            Destacar este producto <span className="font-normal text-mm-txs">(máx. 5 por tienda)</span>
+            Destacar este producto <span className="font-normal text-mm-txs">(máx. 5 por comercio)</span>
           </label>
         </div>
 

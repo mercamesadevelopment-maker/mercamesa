@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (!supabase || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
     if (!(await canManageStore(supabase, id, user.id))) {
-      return NextResponse.json({ error: 'No tienes permisos sobre esta tienda.' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes permisos sobre este comercio.' }, { status: 403 });
     }
 
     const service = createSupabaseServiceClient() as unknown as SupabaseClient<any>;

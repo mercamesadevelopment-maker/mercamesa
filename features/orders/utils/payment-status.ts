@@ -11,5 +11,5 @@ export function isPaymentApproved(paymentStatus: string | null | undefined): boo
 
 export const UNPAID_STATUS_CHANGE_WARNING =
   'El pago de este pedido aún no se ha confirmado. Si lo avanzas, se descuenta ' +
-  'del inventario y la tienda queda comprometida con un pedido que quizá no se pague. ' +
+  'del inventario y el comercio queda comprometido con un pedido que quizá no se pague. ' +
   'Lo normal es esperar: cuando se apruebe el pago, el pedido pasa solo a «Confirmado».';

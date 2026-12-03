@@ -34,7 +34,7 @@ async function gestor(storeId: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { denied: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   if (!(await canManageStore(supabase, storeId, user.id))) {
-    return { denied: NextResponse.json({ error: 'No tienes permisos sobre esta tienda.' }, { status: 403 }) };
+    return { denied: NextResponse.json({ error: 'No tienes permisos sobre este comercio.' }, { status: 403 }) };
   }
   return { supabase, user };
 }

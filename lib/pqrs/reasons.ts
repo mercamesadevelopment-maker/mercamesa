@@ -146,7 +146,7 @@ export const PQRS_REASONS: PqrsReason[] = [
   },
   {
     key: 'mala_atencion',
-    label: 'Mala atención de la tienda o del domiciliario',
+    label: 'Mala atención del comercio o del domiciliario',
     help: 'Cuéntanos qué pasó. Esta queja la revisa MercaMesa.',
     kind: 'queja',
     openedBy: 'buyer',
@@ -197,7 +197,7 @@ export const PQRS_REASONS: PqrsReason[] = [
     // respuesta ni devolución: el admin la cierra.
     key: 'felicitacion',
     label: 'Felicitación',
-    help: 'Cuéntanos qué te gustó. Si es sobre un pedido, elígelo y se lo hacemos llegar a la tienda.',
+    help: 'Cuéntanos qué te gustó. Si es sobre un pedido, elígelo y se lo hacemos llegar al comercio.',
     kind: 'felicitacion',
     openedBy: 'buyer',
     order: 'optional',
@@ -214,7 +214,7 @@ export const PQRS_REASONS: PqrsReason[] = [
   // --- Tendero -----------------------------------------------------------
   {
     key: 'bloquear_comprador',
-    label: 'Solicitar que un comprador no pueda comprar en mi tienda',
+    label: 'Solicitar que un comprador no pueda comprar en mi comercio',
     help: 'Elige un pedido de ese comprador y cuéntanos por qué: pedidos que cancela, direcciones falsas, etc.',
     kind: 'peticion',
     openedBy: 'seller',
@@ -262,7 +262,7 @@ export const PQRS_REASONS: PqrsReason[] = [
   },
   {
     key: 'problema_con_dispersion',
-    label: 'Problema con un pago de MercaMesa a mi tienda',
+    label: 'Problema con un pago de MercaMesa a mi comercio',
     help: 'Indica el pedido si aplica y qué valor esperabas recibir.',
     kind: 'reclamo',
     openedBy: 'seller',
@@ -372,7 +372,7 @@ export function kindsFor(opener: PqrsOpener): PqrsKind[] {
 }
 
 export const PQRS_LIABLE_LABELS: Record<PqrsLiable, string> = {
-  store: 'La tienda',
+  store: 'El comercio',
   logistics: 'MercaMesa (logística)',
   platform: 'MercaMesa',
   buyer: 'El comprador',

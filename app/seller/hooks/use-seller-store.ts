@@ -71,11 +71,11 @@ export function useSellerStore() {
           if (storesError) console.error('Error listing stores:', storesError);
           finalStores = (todas ?? []).map((s) => ({ id: s.id, name: s.name }));
 
-          if (finalStores.length === 0) setError('No hay tiendas activas.');
+          if (finalStores.length === 0) setError('No hay comercios activos.');
         } else if (members && members.length > 0) {
           finalStores = members.map((m: any) => ({
             id: m.store_id,
-            name: m.stores?.name || 'Mi Tienda'
+            name: m.stores?.name || 'Mi comercio'
           }));
         } else {
           // Sin tiendas asociadas no se elige ninguna.
@@ -84,7 +84,7 @@ export function useSellerStore() {
           // usuario sin `store_members` terminaba gestionando el inventario, las
           // ofertas y el horario de una tienda que no es suya. Con la pantalla
           // de configuración de tienda eso sería, además, poder editarla.
-          setError('Tu usuario no está asociado a ninguna tienda. Pídele al equipo de MercaMesa que te asocie a la tuya.');
+          setError('Tu usuario no está asociado a ningún comercio. Pídele al equipo de MercaMesa que te asocie al tuyo.');
         }
 
         setStores(finalStores);

@@ -73,10 +73,10 @@ export function AccountingFilters({ values, options, hasFilters, onChange, onCle
 
       <div className="min-w-[11rem] flex-1">
       <SearchableSelect
-        options={[{ value: '', label: 'Todas las tiendas' }, ...tiendas]}
+        options={[{ value: '', label: 'Todos los comercios' }, ...tiendas]}
         value={values.storeId}
         onChange={(v) => onChange({ storeId: v })}
-        placeholder="Todas las tiendas"
+        placeholder="Todos los comercios"
       />
       </div>
 

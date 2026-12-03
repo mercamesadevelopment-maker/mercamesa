@@ -76,7 +76,7 @@ export function SalesView() {
           </div>
           {stores.length > 1 && (
             <div className="flex flex-col gap-1 min-w-[200px]">
-              <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Tienda Activa</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Comercio Activo</label>
               <select
                 value={storeId || ''}
                 onChange={(e) => selectStore(e.target.value)}

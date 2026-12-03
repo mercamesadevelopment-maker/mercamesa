@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const denied = await requirePermission(supabase, 'stores', 'create', 'No tienes permisos para crear tiendas');
+    const denied = await requirePermission(supabase, 'stores', 'create', 'No tienes permisos para crear comercios');
     if (denied) return denied;
 
     const { status, body } = await createStore(

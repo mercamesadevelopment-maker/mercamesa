@@ -116,7 +116,7 @@ export async function loadStoreStatement(
     held: groupHeld(elegibilidad.descartados),
     withholdings: null,
     note:
-      'A la tienda se le paga el valor de sus productos; el domicilio y los gastos de MercaMesa los paga el comprador aparte. ' +
+      'Al comercio se le paga el valor de sus productos; el domicilio y los gastos de MercaMesa los paga el comprador aparte. ' +
       'La liquidación se arma los martes y jueves y se paga cuando MercaMesa la aprueba. Este cálculo no incluye retenciones.',
   };
 }

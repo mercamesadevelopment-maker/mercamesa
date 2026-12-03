@@ -51,7 +51,7 @@ export const LIST_NAMES = {
   categories: 'Categorías',
   units: 'Unidades de medida',
   yesNo: 'Sí / No',
-  storeGroups: 'Grupos de tiendas',
+  storeGroups: 'Grupos de comercios',
   iva: 'Tarifas de IVA',
 } as const;
 

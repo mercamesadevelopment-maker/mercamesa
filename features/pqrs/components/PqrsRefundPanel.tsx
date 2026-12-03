@@ -60,7 +60,7 @@ export function PqrsRefundPanel({ viewer, refund, preview, working, onAction }: 
       preview.itemsStoreCharge !== null &&
         (viewer === 'seller'
           ? `Si aceptas, se descuentan ${formatCOP(preview.itemsStoreCharge)} de tu próximo pago.`
-          : `Si la asume la tienda, se le descuentan ${formatCOP(preview.itemsStoreCharge)}.`),
+          : `Si la asume el comercio, se le descuentan ${formatCOP(preview.itemsStoreCharge)}.`),
       preview.orderTotal !== null && `Devolviendo el pedido completo, recibe ${formatCOP(preview.orderTotal)}.`,
     ].filter(Boolean);
 
@@ -91,7 +91,7 @@ export function PqrsRefundPanel({ viewer, refund, preview, working, onAction }: 
           {viewer === 'buyer' ? 'Recibiste ' : 'Al comprador se le devolvieron '}
           <span className="font-bold text-mm-g">{formatCOP(refund.total)}</span>
           {refund.method === 'credit'
-            ? ' de saldo a favor, que puedes usar en cualquier tienda.'
+            ? ' de saldo a favor, que puedes usar en cualquier comercio.'
             : ' en dinero.'}
         </p>
       )}
@@ -100,7 +100,7 @@ export function PqrsRefundPanel({ viewer, refund, preview, working, onAction }: 
         <p className="text-sm text-mm-txs">
           {refund.storeCharge
             ? <>Se descuentan <span className="font-bold text-mm-g">{formatCOP(refund.storeCharge)}</span> de tu próximo pago.</>
-            : 'Esta devolución no se le descuenta a tu tienda.'}
+            : 'Esta devolución no se le descuenta a tu comercio.'}
         </p>
       )}
 
@@ -139,14 +139,14 @@ export function PqrsRefundPanel({ viewer, refund, preview, working, onAction }: 
               placeholder={
                 refund.can.markPaid
                   ? 'Referencia del reembolso (transferencia o reversión)'
-                  : 'Por qué se le quita el descuento a la tienda'
+                  : 'Por qué se le quita el descuento al comercio'
               }
             />
           )}
           <div className="flex flex-wrap gap-2 justify-end">
             {refund.can.voidStoreCharge && (
               <Button variant="outline" size="sm" disabled={working || notes.trim().length < 10} onClick={() => run('void_store_charge')}>
-                Quitar el descuento a la tienda
+                Quitar el descuento al comercio
               </Button>
             )}
             {refund.can.toMoney && (

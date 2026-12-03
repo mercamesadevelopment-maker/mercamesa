@@ -94,7 +94,7 @@ export async function DELETE(
 
     if ((storeProdCount ?? 0) > 0) {
       return NextResponse.json({
-        error: `No se puede eliminar porque hay ${storeProdCount} producto(s) de tienda usando esta unidad.`
+        error: `No se puede eliminar porque hay ${storeProdCount} producto(s) de comercio usando esta unidad.`
       }, { status: 400 });
     }
 

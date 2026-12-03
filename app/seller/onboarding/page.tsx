@@ -58,7 +58,7 @@ export default function SellerOnboarding() {
   const columns = [
     {
       key: 'name',
-      label: 'Tienda',
+      label: 'Comercio',
       sortable: true,
       render: (item: Store) => (
         <div className="flex items-center gap-3">
@@ -99,7 +99,7 @@ export default function SellerOnboarding() {
         const verified = isStoreVerified(item);
         return (
           <Badge variant={verified ? 'success' : 'warning'}>
-            {verified ? 'Verificada' : 'Pendiente'}
+            {verified ? 'Verificado' : 'Pendiente'}
           </Badge>
         );
       }
@@ -110,14 +110,14 @@ export default function SellerOnboarding() {
     fetchStores(true);
   };
 
-  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando tiendas de vendedor...</div>;
+  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando comercios de vendedor...</div>;
   if (error) return <div className="p-8 text-center text-r">Error: {error}</div>;
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-6 animate-fade-up">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-display text-mm-g">Finalizar Registro de Tienda</h2>
+          <h2 className="text-2xl font-display text-mm-g">Finalizar Registro de Comercio</h2>
           <p className="text-sm text-mm-txs mt-1">Para poder operar en la plataforma, debes subir y verificar la documentación requerida.</p>
         </div>
       </div>
@@ -129,7 +129,7 @@ export default function SellerOnboarding() {
           <Search className="w-4 h-4 text-mm-txw absolute left-4 pointer-events-none" />
           <input
             type="text"
-            placeholder="Buscar tienda por nombre..."
+            placeholder="Buscar comercio por nombre..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none transition-all text-sm text-mm-g placeholder:text-mm-txw"
@@ -188,7 +188,7 @@ export default function SellerOnboarding() {
                   // documento vencido.
                   onClick={() => router.push('/seller/settings')}
                   className="flex items-center gap-2"
-                  title="Ir a mi tienda"
+                  title="Ir a mi comercio"
                 >
                   <Check className="w-4 h-4" /> Ir a mi Panel <ArrowRight className="w-4 h-4" />
                 </Button>

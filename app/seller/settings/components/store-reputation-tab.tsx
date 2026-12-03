@@ -94,7 +94,7 @@ export function StoreReputationTab({ storeId }: StoreReputationTabProps) {
           {reviews.length === 0 ? (
             <div className="bg-white p-12 rounded-[40px] border border-mm-crd shadow-sm text-center">
               <Smile className="w-12 h-12 text-mm-txw mx-auto mb-4 opacity-20" />
-              <p className="text-mm-txs">Esta tienda aún no tiene calificaciones. ¡Brinda un gran servicio para obtener las primeras!</p>
+              <p className="text-mm-txs">Este comercio aún no tiene calificaciones. ¡Brinda un gran servicio para obtener las primeras!</p>
             </div>
           ) : (
             [...reviews]

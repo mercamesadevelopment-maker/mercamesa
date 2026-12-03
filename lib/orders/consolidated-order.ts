@@ -86,7 +86,7 @@ export function toConsolidatedOrder(o: any): ConsolidatedOrder {
       code: p.code,
       status: p.status,
       storeId: p.store_id,
-      storeName: p.stores?.name ?? 'Tienda',
+      storeName: p.stores?.name ?? 'Comercio',
       localAddress: p.stores?.local_address ?? null,
       packingNotes: p.packing_notes ?? null,
       subtotal: Number(p.subtotal || 0),

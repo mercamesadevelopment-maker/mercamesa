@@ -170,20 +170,20 @@ export function OrdersView({
           <p className="text-mm-txs">
             {variant === 'admin'
               ? 'Gestiona todos los pedidos de la plataforma en tiempo real.'
-              : 'Gestiona el flujo de trabajo de tu tienda en tiempo real.'}
+              : 'Gestiona el flujo de trabajo de tu comercio en tiempo real.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
           {stores.length > storeFilterThreshold && (
             <div className="flex flex-col gap-1 min-w-[200px]">
-              <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Filtrar por Tienda</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Filtrar por Comercio</label>
               <select
                 value={selectedStoreId}
                 onChange={(e) => setSelectedStoreId(e.target.value)}
                 className="bg-white text-mm-g font-semibold text-sm border border-mm-crd rounded-xl px-4 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-mm-g/20 cursor-pointer"
               >
-                <option value="all">Todas las tiendas</option>
+                <option value="all">Todos los comercios</option>
                 {stores.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}

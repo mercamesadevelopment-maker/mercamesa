@@ -25,4 +25,4 @@ export function canEditCatalogImage(product: CatalogAccess, actor: CatalogImageA
 }
 
 export const CATALOG_IMAGE_FORBIDDEN =
-  'Solo puedes cambiar las fotos de los productos de tu grupo de tiendas o de los que propusiste.';
+  'Solo puedes cambiar las fotos de los productos de tu grupo de comercios o de los que propusiste.';

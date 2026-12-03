@@ -49,13 +49,13 @@ export function buyerOrderProgress(
   switch (status) {
     case 'pending':
       return opts.payable
-        ? { title: 'Falta pagar tu pedido', detail: 'Cuando se confirme el pago, la tienda empieza a prepararlo.', step: null, tone: 'action' }
+        ? { title: 'Falta pagar tu pedido', detail: 'Cuando se confirme el pago, el comercio empieza a prepararlo.', step: null, tone: 'action' }
         : { title: 'Este pedido no se pagó a tiempo', detail: 'Si todavía lo quieres, haz uno nuevo.', step: null, tone: 'closed' };
     case 'confirmed':
     case 'paid':
-      return { title: 'Tu pedido está confirmado', detail: 'La tienda empezará a prepararlo pronto.', step: 0, tone: 'active' };
+      return { title: 'Tu pedido está confirmado', detail: 'El comercio empezará a prepararlo pronto.', step: 0, tone: 'active' };
     case 'packing':
-      return { title: 'La tienda está preparando tu pedido', detail: 'Te avisaremos cuando salga.', step: 1, tone: 'active' };
+      return { title: 'El comercio está preparando tu pedido', detail: 'Te avisaremos cuando salga.', step: 1, tone: 'active' };
     case 'at_collection':
       if (stage === 'assigned' || stage === 'picking_up') {
         return { title: 'El domiciliario va por tu pedido', detail: conductor, step: 2, tone: 'active' };

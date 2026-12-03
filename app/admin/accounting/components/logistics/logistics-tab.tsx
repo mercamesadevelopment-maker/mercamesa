@@ -126,7 +126,7 @@ export function LogisticsTab({ query }: { query: string }) {
         <>
           <p className="text-sm text-mm-txs">
             Del {dia(data.from)} al {dia(prevDay(data.to))}. Un servicio es un pedido que salió de la bahía y en el que
-            logística recibió alguna parte o lo despachó; un pedido de varias tiendas cuenta una vez. Solo aplica el
+            logística recibió alguna parte o lo despachó; un pedido de varios comercios cuenta una vez. Solo aplica el
             filtro de plaza y el de fecha (sin fecha, el mes en curso).
           </p>
           <TotalsCards

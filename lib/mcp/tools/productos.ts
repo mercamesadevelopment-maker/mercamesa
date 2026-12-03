@@ -34,12 +34,12 @@ export function registerProductos(server: McpServer) {
     {
       title: 'Buscar productos',
       description:
-        'Busca en la vitrina pública de MercaMesa: productos publicados con su tienda, plaza, precio, oferta vigente, existencias y ' +
-        '`codigo` (el del producto en su tienda). Para el inventario completo de un tendero, inventario_del_tendero. ' +
+        'Busca en la vitrina pública de MercaMesa: productos publicados con su comercio, plaza, precio, oferta vigente, existencias y ' +
+        '`codigo` (el del producto en su comercio). Para el inventario completo de un comerciante, inventario_del_tendero. ' +
         'No necesita teléfono.',
       inputSchema: z.object({
         texto: z.string().max(80).optional().describe('Lo que busca el comprador, por ejemplo "papa criolla".'),
-        tienda_id: uuid.optional().describe('Solo los de una tienda (el tienda_id de un resultado anterior).'),
+        tienda_id: uuid.optional().describe('Solo los de un comercio (el tienda_id de un resultado anterior).'),
         categoria: z.string().max(80).optional().describe('Nombre exacto de la categoría.'),
         pagina,
       }),

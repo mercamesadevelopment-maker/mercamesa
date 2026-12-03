@@ -31,7 +31,7 @@ export function SalesHistoryView() {
     }).join('\n');
 
     const message = `*MERCAMESA - Recibo de Venta (${item.type === 'online' ? 'Digital' : 'Físico'})*\n\n` +
-      `*Tienda:* ${storeName}\n` +
+      `*Comercio:* ${storeName}\n` +
       `*Código:* ${item.id}\n` +
       `*Fecha:* ${date}\n\n` +
       `*Productos:*\n${itemsText}\n\n` +
@@ -152,7 +152,7 @@ export function SalesHistoryView() {
           </div>
           {stores.length > 1 && (
             <div className="flex flex-col gap-1 min-w-[200px]">
-              <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Tienda Activa</label>
+              <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Comercio Activo</label>
               <select
                 value={storeId || ''}
                 onChange={(e) => selectStore(e.target.value)}
