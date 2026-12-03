@@ -4054,6 +4054,7 @@ export type Database = {
           description: string | null
           document_dv: string | null
           document_number: string | null
+          holiday_hours: Json | null
           id: string
           identification_type_id: string | null
           is_active: boolean
@@ -4087,6 +4088,7 @@ export type Database = {
           description?: string | null
           document_dv?: string | null
           document_number?: string | null
+          holiday_hours?: Json | null
           id?: string
           identification_type_id?: string | null
           is_active?: boolean
@@ -4120,6 +4122,7 @@ export type Database = {
           description?: string | null
           document_dv?: string | null
           document_number?: string | null
+          holiday_hours?: Json | null
           id?: string
           identification_type_id?: string | null
           is_active?: boolean

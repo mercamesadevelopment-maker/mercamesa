@@ -5,6 +5,7 @@ import { getPublicSupabaseAnonKey, getPublicSupabaseUrl } from '@/lib/env';
 import { parseCategoryIds, setStoreCategories, CategoryLinksError } from './category-links';
 import { validateStoreFields } from './validate-store';
 import { parsePickupAddress } from './pickup-address';
+import { isValidHolidayHours } from './business-hours';
 import { processStoreImage } from './store-images';
 import { resolveStoreIdentification } from './store-identification';
 import { storeError, type StoreResult } from './store-result';
@@ -55,6 +56,9 @@ export function buildStoreInsert(
   const recogida = parsePickupAddress(body);
   if (recogida.error) return { error: recogida.error };
 
+  const holidayHours = body.holiday_hours ?? null;
+  if (!isValidHolidayHours(holidayHours)) return { error: 'El horario de festivos no es válido.' };
+
   return {
     categoryIds,
     insert: {
@@ -79,6 +83,7 @@ export function buildStoreInsert(
       cover_image_url: null,
       logo_url: null,
       business_hours: body.business_hours || null,
+      holiday_hours: holidayHours,
       ...recogida.fields,
     },
   };

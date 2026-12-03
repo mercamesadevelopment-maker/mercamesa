@@ -1,43 +1,9 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '../../../../../lib/supabase/server'
+import { isValidBusinessHours, isValidHolidayHours } from '@/lib/stores/business-hours'
+import type { Database } from '@/types/database_generated'
 
-interface BusinessHourEntry {
-  day: number
-  is_closed: boolean
-  open_time: string | null
-  close_time: string | null
-}
-
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
-
-function isValidBusinessHours(value: unknown): value is BusinessHourEntry[] {
-  if (!Array.isArray(value) || value.length !== 7) return false
-
-  const seenDays = new Set<number>()
-
-  return value.every((entry) => {
-    if (
-      typeof entry !== 'object' ||
-      entry === null ||
-      typeof entry.day !== 'number' ||
-      entry.day < 1 ||
-      entry.day > 7 ||
-      typeof entry.is_closed !== 'boolean'
-    ) {
-      return false
-    }
-
-    if (seenDays.has(entry.day)) return false
-    seenDays.add(entry.day)
-
-    if (entry.is_closed) {
-      return entry.open_time == null && entry.close_time == null
-    }
-
-    return typeof entry.open_time === 'string' && TIME_RE.test(entry.open_time) &&
-      typeof entry.close_time === 'string' && TIME_RE.test(entry.close_time)
-  })
-}
+type StoreUpdate = Database['public']['Tables']['stores']['Update']
 
 export async function PUT(
   request: Request,
@@ -55,6 +21,10 @@ export async function PUT(
     const body = await request.json()
     if (!isValidBusinessHours(body.business_hours)) {
       return NextResponse.json({ error: 'business_hours inválido' }, { status: 400 })
+    }
+    // El horario de festivos es opcional: sin él, no se toca.
+    if (body.holiday_hours !== undefined && !isValidHolidayHours(body.holiday_hours)) {
+      return NextResponse.json({ error: 'holiday_hours inválido' }, { status: 400 })
     }
 
     // Admins pueden ajustar el horario de cualquier tienda
@@ -92,9 +62,12 @@ export async function PUT(
 
     const { data, error } = await supabase
       .from('stores')
-      .update({ business_hours: body.business_hours })
+      .update({
+        business_hours: body.business_hours,
+        ...(body.holiday_hours !== undefined ? { holiday_hours: body.holiday_hours } : {}),
+      } as StoreUpdate)
       .eq('id', id)
-      .select('id, business_hours')
+      .select('id, business_hours, holiday_hours')
       .single()
 
     if (error) {

@@ -100,6 +100,22 @@ describe('consultar_cobertura: puntos de recogida', () => {
     expect(puntos[0].stores[0]).toMatchObject({ open: true });
   });
 
+  it('un festivo usa el horario de festivos de la tienda', () => {
+    // Martes 8 de diciembre de 2026, festivo, a las 10:00 en Colombia.
+    const festivo = new Date('2026-12-08T15:00:00Z');
+    const [p] = pickupPoints(
+      [
+        tienda({ holiday_hours: { is_closed: true, open_time: null, close_time: null } }),
+        tienda({ id: 't2', name: 'Arepas' }),
+      ],
+      festivo
+    );
+    expect(p.stores).toEqual([
+      { name: 'Arepas', open: true, hoursLabel: 'Abierta · cierra a las 18:00' },
+      { name: 'Carnes', open: false, hoursLabel: 'Cerrada por festivo · abre mañana a las 06:00' },
+    ]);
+  });
+
   it('una tienda sin horario no se da por abierta', () => {
     const [p] = pickupPoints([tienda({ business_hours: null })]);
     expect(p.stores[0]).toEqual({ name: 'Carnes', open: false, hoursLabel: 'Sin horario publicado' });

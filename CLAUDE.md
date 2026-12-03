@@ -374,6 +374,26 @@ Convención para agregar uno nuevo:
 con `StoreIdentificationFields` de `features/stores`. Las reglas están en `lib/stores/store-identification.ts`:
 con NIT o RUT el DV se escribe y se comprueba, no se calcula. No es pública (`lib/stores/public-store.ts`).
 
+## Horario de festivos
+
+`stores.holiday_hours`: un horario para todos los festivos de Colombia.
+- `null` es igual que el día de la semana.
+- Si no, `{ is_closed, open_time, close_time }`, validado con `isValidHolidayHours`.
+
+La app calcula sola cuáles días son festivo (`lib/stores/colombian-holidays.ts`: Ley Emiliani y Pascua). No se
+cargan a mano.
+
+`openStatus(hours, now, holidayHours)` (`lib/stores/business-hours.ts`) lo usa. Por eso respetan el festivo:
+- el encabezado de la tienda;
+- su tarjeta;
+- `consultar_cobertura` del MCP.
+
+Lo editan, con `WeeklyHoursEditor`:
+- el admin, en `StoreModal`;
+- el tendero, en Ajustes → Horario.
+
+Las plazas usan el mismo editor sin festivos.
+
 ## Página del producto
 
 `/products/[id]` (el id de `store_products`) muestra lo que la tarjeta no alcanza: la descripción del
