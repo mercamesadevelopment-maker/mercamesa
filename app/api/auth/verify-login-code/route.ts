@@ -7,6 +7,7 @@ import {
   GENERIC_CODE_ERROR,
 } from '@/lib/auth/verification-codes'
 import { bloqueoPorInactividad } from '@/lib/auth/deactivation'
+import { pauseBlockFor } from '@/lib/platform/platform-status'
 
 /**
  * Segundo paso del ingreso de admin y superadmin: valida el código y **recién
@@ -65,6 +66,12 @@ export async function POST(request: Request) {
     const bloqueo = await bloqueoPorInactividad(service, profile.id)
     if (bloqueo) {
       return NextResponse.json({ error: bloqueo }, { status: 403 })
+    }
+
+    // Pudieron apagar la plataforma entre el primer paso y este.
+    const pausa = await pauseBlockFor(service, profile.id)
+    if (pausa) {
+      return NextResponse.json({ error: pausa, code: 'platform_paused' }, { status: 503 })
     }
 
     const { data: link, error: linkError } = await service.auth.admin.generateLink({

@@ -13,6 +13,7 @@ import { sendEmail, adminLoginCodeEmail } from '@/lib/email/resend'
 import { bloqueoPorInactividad } from '@/lib/auth/deactivation'
 import { wasClosedForInactivity } from '@/lib/accounts/closed-emails'
 import { clearInactivityNotice } from '@/lib/accounts/process-inactive'
+import { pauseBlockFor } from '@/lib/platform/platform-status'
 
 /**
  * Roles que deben verificar además con un código al correo. El auxiliar
@@ -124,6 +125,14 @@ export async function POST(request: Request) {
       if (bloqueo) {
         await deshacerSesion()
         return NextResponse.json({ error: bloqueo }, { status: 403 })
+      }
+
+      // Con la plataforma en pausa solo entra el superadmin. Va después de la
+      // contraseña, por lo mismo que la inactividad: no revela de quién es el correo.
+      const pausa = await pauseBlockFor(service, userId)
+      if (pausa) {
+        await deshacerSesion()
+        return NextResponse.json({ error: pausa, code: 'platform_paused' }, { status: 503 })
       }
     }
 

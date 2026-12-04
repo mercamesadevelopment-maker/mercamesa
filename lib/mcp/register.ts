@@ -11,6 +11,7 @@ import { registerCobertura } from './tools/cobertura';
 import { registerCasos } from './tools/casos';
 import { registerTendero } from './tools/tendero';
 import { registerEscritura } from './tools/escritura';
+import { pauseAwareServer } from './pause';
 
 /**
  * Las herramientas de Carolina, el agente de Meteor. Las que escriben
@@ -19,7 +20,9 @@ import { registerEscritura } from './tools/escritura';
  * sin `confirmar: true` solo devuelven el resumen. Documentación:
  * `docs/mcp-meteor.md`.
  */
-export function registerMeteorTools(server: McpServer) {
+export function registerMeteorTools(mcp: McpServer) {
+  // Con la plataforma en pausa, toda herramienta responde PLATAFORMA_EN_PAUSA.
+  const server = pauseAwareServer(mcp);
   registerIdentificarUsuario(server);
   registerListarPedidos(server);
   registerDetallePedido(server);

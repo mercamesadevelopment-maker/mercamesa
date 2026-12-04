@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import { FolderTree, Scale, LayoutGrid, FileCheck, Settings2, Store, Wallet, Users, IdCard, Percent, Gavel, LifeBuoy } from 'lucide-react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { FolderTree, Scale, LayoutGrid, FileCheck, Settings2, Store, Wallet, Users, IdCard, Percent, Gavel, LifeBuoy, Power } from 'lucide-react';
+import { fetchPlatformStatus } from '@/features/platform/services/platform.service';
 import { CategoriesTab } from './components/categories-tab';
 import { MeasurementUnitsTab } from './components/measurement-units-tab';
 import { ModulesTab } from './components/modules-tab';
@@ -13,6 +15,7 @@ import { IdentificationTab } from './components/identification-tab';
 import { PricingTab } from './components/pricing-tab';
 import { LegalDocumentsTab } from './components/legal-documents-tab';
 import { PqrsSettingsTab } from './components/pqrs-settings-tab';
+import { PlatformPauseTab } from './components/platform-pause-tab';
 
 type TabKey =
   | 'categories'
@@ -25,9 +28,10 @@ type TabKey =
   | 'pricing'
   | 'order_min_price'
   | 'legal'
-  | 'pqrs';
+  | 'pqrs'
+  | 'platform';
 
-const TABS: { key: TabKey; label: string; icon: React.ElementType; description: string }[] = [
+const TABS: { key: TabKey; label: string; icon: React.ElementType; description: string; soloSuperadmin?: boolean }[] = [
   {
     key: 'categories',
     label: 'Categorías del producto',
@@ -99,12 +103,45 @@ const TABS: { key: TabKey; label: string; icon: React.ElementType; description: 
     description:
       'Cuánto tiempo tiene el comprador para reclamar por un producto y cuánto el comercio para responder antes de que el caso pase a MercaMesa.',
   },
+  {
+    key: 'platform',
+    label: 'Estado de la plataforma',
+    icon: Power,
+    description:
+      'Apagar la plataforma ante mejoras, fraude, un ataque o vacaciones. Mientras está en pausa solo entra el superadmin; los demás ven una pantalla con el mensaje que se deje aquí.',
+    soloSuperadmin: true,
+  },
 ];
 
 export default function AdminSettingsPage() {
-  const [activeTab, setActiveTab] = useState<TabKey>('categories');
+  return (
+    <Suspense fallback={null}>
+      <AdminSettingsContent />
+    </Suspense>
+  );
+}
 
-  const currentTabObj = TABS.find((t) => t.key === activeTab) || TABS[0];
+function AdminSettingsContent() {
+  const searchParams = useSearchParams();
+  const tabUrl = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    TABS.some((t) => t.key === tabUrl && !t.soloSuperadmin) ? (tabUrl as TabKey) : 'categories'
+  );
+
+  // «Estado de la plataforma» es solo del superadmin. El servidor lo exige igual;
+  // esto solo evita mostrarle al admin una pestaña que no le responde.
+  const [esSuperadmin, setEsSuperadmin] = useState(false);
+  useEffect(() => {
+    fetchPlatformStatus()
+      .then((s) => {
+        setEsSuperadmin(s.canManage);
+        if (s.canManage && tabUrl === 'platform') setActiveTab('platform');
+      })
+      .catch(() => setEsSuperadmin(false));
+  }, [tabUrl]);
+
+  const tabs = TABS.filter((t) => !t.soloSuperadmin || esSuperadmin);
+  const currentTabObj = tabs.find((t) => t.key === activeTab) || tabs[0];
 
   return (
     <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8 animate-fade-up">
@@ -127,7 +164,7 @@ export default function AdminSettingsPage() {
 
       {/* Tabs Navigation */}
       <div className="flex flex-wrap gap-2 border-b border-mm-crd/50 pb-2">
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
           return (
@@ -167,6 +204,7 @@ export default function AdminSettingsPage() {
         {activeTab === 'order_min_price' && <OrderMinPriceTab />}
         {activeTab === 'legal' && <LegalDocumentsTab />}
         {activeTab === 'pqrs' && <PqrsSettingsTab />}
+        {activeTab === 'platform' && esSuperadmin && <PlatformPauseTab />}
       </div>
     </div>
   );
