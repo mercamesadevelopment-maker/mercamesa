@@ -47,6 +47,8 @@ interface Cuenta {
   status: 'pending' | 'verified' | 'rejected';
   rejectionReason: string | null;
   verifiedAt: string | null;
+  /** Lo que corrigió MercaMesa contra el certificado bancario, si la corrigió. */
+  correctionNote?: string | null;
 }
 
 /**
@@ -426,9 +428,15 @@ function EstadoCuenta({ cuenta }: { cuenta: Cuenta }) {
           </p>
         )}
         {cuenta.status === 'rejected' && cuenta.rejectionReason && (
-          <p>{cuenta.rejectionReason} — corrige y vuelve a registrarlos.</p>
+          <p>
+            MercaMesa revisó tu cuenta y encontró algo por corregir: <span className="font-bold">{cuenta.rejectionReason.replace(/[.\s]+$/, '')}</span>.
+            Mientras tanto no te podemos pagar. Registra los datos corregidos.
+          </p>
         )}
         {cuenta.status === 'verified' && <p>Tus pagos se consignan a {destino}.</p>}
+        {cuenta.status === 'verified' && cuenta.correctionNote && (
+          <p className="mt-1">MercaMesa corrigió un dato de tu cuenta: {cuenta.correctionNote}</p>
+        )}
       </div>
     </div>
   );

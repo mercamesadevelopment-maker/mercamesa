@@ -396,3 +396,37 @@ export function pqrsUpdateEmail(code: string, heading: string, message: string) 
     `,
   });
 }
+
+/**
+ * MercaMesa revisó la cuenta bancaria de un comercio: o corrigió un dato contra
+ * el certificado, o le pide al comercio que la corrija (y mientras tanto no se le
+ * paga).
+ */
+export function storeBankAccountReviewEmail(input: {
+  kind: 'corrected' | 'correction_requested';
+  storeName: string;
+  detail: string;
+  url: string;
+}) {
+  const comercio = escaparHtml(input.storeName);
+  const detalle = escaparHtml(input.detail);
+  const corregida = input.kind === 'corrected';
+  return plantilla({
+    title: corregida ? 'Corregimos un dato de tu cuenta bancaria' : 'Hay algo por corregir en tu cuenta bancaria',
+    heading: corregida ? 'Corregimos un dato de tu cuenta bancaria' : 'Revisamos tu cuenta bancaria',
+    body: `
+      ${
+        corregida
+          ? `<p class="text">Revisamos la cuenta a la que le pagamos a <span class="highlight">${comercio}</span> y corregimos un dato contra tu certificado bancario:</p>
+             <p class="text"><span class="highlight">${detalle}</span></p>
+             <p class="text">Tu cuenta sigue verificada y los próximos pagos salen con el dato corregido. Si algo no coincide, escríbenos.</p>`
+          : `<p class="text">Revisamos la cuenta a la que le pagamos a <span class="highlight">${comercio}</span> y encontramos algo por corregir:</p>
+             <p class="text"><span class="highlight">${detalle}</span></p>
+             <p class="text">Mientras no la corrijas no podemos pagarte. Entra a «Mi comercio» → «Datos bancarios» y registra los datos correctos.</p>`
+      }
+      <p class="text">
+        <a href="${input.url}" style="display:inline-block;background-color:#0E3B2F;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:16px;">Ver mis datos bancarios</a>
+      </p>
+    `,
+  });
+}

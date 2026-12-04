@@ -3226,6 +3226,8 @@ export type Database = {
           bank_code: string | null
           bbva_office_code: string | null
           breb_key: string | null
+          corrected_from: string | null
+          correction_note: string | null
           created_at: string
           created_by: string | null
           holder_address: string
@@ -3251,6 +3253,8 @@ export type Database = {
           bank_code?: string | null
           bbva_office_code?: string | null
           breb_key?: string | null
+          corrected_from?: string | null
+          correction_note?: string | null
           created_at?: string
           created_by?: string | null
           holder_address: string
@@ -3276,6 +3280,8 @@ export type Database = {
           bank_code?: string | null
           bbva_office_code?: string | null
           breb_key?: string | null
+          corrected_from?: string | null
+          correction_note?: string | null
           created_at?: string
           created_by?: string | null
           holder_address?: string
@@ -3300,6 +3306,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "banks"
             referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "store_bank_accounts_corrected_from_fkey"
+            columns: ["corrected_from"]
+            isOneToOne: false
+            referencedRelation: "store_bank_accounts"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "store_bank_accounts_created_by_fkey"
@@ -4725,6 +4738,10 @@ export type Database = {
       call_edge_cron: { Args: { fn: string }; Returns: number }
       clave_fonetica: { Args: { texto: string }; Returns: string }
       copiar_precio_minimo_al_historial: { Args: never; Returns: undefined }
+      corregir_cuenta_bancaria: {
+        Args: { p_cuenta: string; p_datos: Json; p_nota: string }
+        Returns: string
+      }
       create_order_refund: { Args: { p: Json }; Returns: string }
       email_registrado_en_auth: { Args: { p_email: string }; Returns: boolean }
       es_lector_de_plataforma: { Args: never; Returns: boolean }

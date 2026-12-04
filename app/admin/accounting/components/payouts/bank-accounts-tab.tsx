@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2, ShieldCheck, ShieldX, Clock, AlertTriangle, FileText, FileSignature } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldX, Clock, AlertTriangle, FileText, FileSignature, PencilLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { Modal } from '@/components/ui/modal/modal';
 import { fechaCorta } from '@/lib/dates/relative-time';
 import { useBankAccounts } from '../../hooks/use-bank-accounts';
 import type { CuentaBancaria } from '../../types/payouts';
+import { CorrectBankAccountModal } from './correct-bank-account-modal';
+import { RequestCorrectionModal } from './request-correction-modal';
 
 const ESTADO: Record<CuentaBancaria['status'], { label: string; icon: React.ElementType; clase: string }> = {
   pending: { label: 'Por verificar', icon: Clock, clase: 'border-amber-200 bg-amber-50' },
@@ -38,8 +40,11 @@ function destino(c: CuentaBancaria): string {
  * está el documento con el que se compara.
  */
 export function BankAccountsTab() {
-  const { accounts, sinCuenta, loading, error, fetchAccounts, verificar } = useBankAccounts();
+  const { accounts, sinCuenta, loading, error, fetchAccounts, verificar, corregir } = useBankAccounts();
   const [revisando, setRevisando] = useState<CuentaBancaria | null>(null);
+  // Sobre una cuenta ya verificada: corregir un dato o pedirle al comercio que la corrija.
+  const [corrigiendo, setCorrigiendo] = useState<CuentaBancaria | null>(null);
+  const [pidiendo, setPidiendo] = useState<CuentaBancaria | null>(null);
   const [motivo, setMotivo] = useState('');
   const [trabajando, setTrabajando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -108,8 +113,14 @@ export function BankAccountsTab() {
                   )}
                   {c.status === 'verified' && (
                     <p className="mt-1 text-xs text-mm-txw">
-                      Verificada por {c.verifiedByName ?? 'alguien'}
+                      {c.correctedFrom ? 'Corregida' : 'Verificada'} por {c.verifiedByName ?? 'alguien'}
                       {c.verifiedAt && ` el ${fechaCorta(c.verifiedAt)}`}
+                    </p>
+                  )}
+                  {c.correctionNote && (
+                    <p className="mt-1 flex items-start gap-1 text-xs text-mm-txs">
+                      <PencilLine className="mt-0.5 h-3 w-3 shrink-0" />
+                      Corrección de MercaMesa: {c.correctionNote}
                     </p>
                   )}
                   <Autorizacion aceptadaEl={c.authorizationAcceptedAt} />
@@ -124,6 +135,18 @@ export function BankAccountsTab() {
                     <Button size="sm" variant="outline" onClick={() => { setRevisando(c); setMotivo(''); setFallo(null); }}>
                       Revisar
                     </Button>
+                  )}
+                  {/* Después de verificada puede aparecer un dato malo: se corrige
+                      contra el certificado o se le pide al comercio. */}
+                  {c.status === 'verified' && (
+                    <>
+                      <Button size="sm" variant="outline" onClick={() => setCorrigiendo(c)}>
+                        Corregir dato
+                      </Button>
+                      <Button size="sm" variant="outline" className="border-r/40 text-r hover:bg-rl" onClick={() => setPidiendo(c)}>
+                        Pedir corrección
+                      </Button>
+                    </>
                   )}
                 </div>
               </div>
@@ -152,6 +175,13 @@ export function BankAccountsTab() {
           </p>
         </div>
       )}
+
+      <CorrectBankAccountModal cuenta={corrigiendo} onClose={() => setCorrigiendo(null)} onSave={corregir} />
+      <RequestCorrectionModal
+        cuenta={pidiendo}
+        onClose={() => setPidiendo(null)}
+        onConfirm={(id, m) => verificar(id, false, m)}
+      />
 
       <Modal
         isOpen={!!revisando}
