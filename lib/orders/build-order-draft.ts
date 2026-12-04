@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveOfferPrices } from '@/lib/offers/resolve-offer-prices';
 import { MAX_STORES_PER_ORDER, offerLimitMessage, offerLimitViolations, tooManyStoresMessage } from '@/lib/offers/offer-limit';
 import { isBuyerBlocked } from '@/lib/stores/buyer-blocks';
-import { loadOrderMinPrice } from '@/lib/pricing/settings';
+import { itemWeightKg, minimumMessage, minimumShortfalls } from './minimum-order';
+import { loadStoreMinimums } from './load-minimums';
 import { MIXED_PICKUP_MESSAGE, sharePickupPoint } from './pickup-group';
 
 /**
@@ -63,6 +64,8 @@ export interface DraftStorePart {
   storeId: string;
   storeName: string;
   subtotal: number;
+  /** Kilos de sus productos por kg o lb: para el peso mínimo. */
+  weightKg: number;
 }
 
 export interface OrderDraft {
@@ -171,9 +174,15 @@ export async function buildOrderDraft(
     productsListSubtotal += precio.listPrice * quantity;
 
     const storeId = String(producto.store_id);
+    const unitName = producto.measurement_units?.abbreviation || item.unit_name || 'und';
+    const peso = itemWeightKg(quantity, unitName);
     const parte = partes.get(storeId);
-    if (parte) parte.subtotal += totalPrice;
-    else partes.set(storeId, { storeId, storeName: producto.stores?.name ?? 'Comercio', subtotal: totalPrice });
+    if (parte) {
+      parte.subtotal += totalPrice;
+      parte.weightKg += peso;
+    } else {
+      partes.set(storeId, { storeId, storeName: producto.stores?.name ?? 'Comercio', subtotal: totalPrice, weightKg: peso });
+    }
 
     return {
       store_product_id: item.store_product_id,
@@ -182,7 +191,7 @@ export async function buildOrderDraft(
       total_price: totalPrice,
       list_unit_price: precio.listPrice,
       catalog_name: producto.catalog_products?.name || item.catalog_name || 'Producto',
-      unit_name: producto.measurement_units?.abbreviation || item.unit_name || 'und',
+      unit_name: unitName,
       notes: item.notes || null,
       iva_rate: Number(producto.catalog_products?.iva_rate ?? 0),
     };
@@ -270,20 +279,18 @@ export async function buildOrderDraft(
 }
 
 /**
- * El mínimo de compra, medido sobre el pedido completo.
- *
- * Con una sola tienda por pedido daba igual decir «por tienda» o «por pedido».
- * Con varias no: el mínimo existe para que valga la pena despachar un domicilio,
- * y el domicilio es uno por pedido. Lanza si no se alcanza.
+ * El pedido mínimo, comercio por comercio: la parte de cada uno alcanza su
+ * mínimo de valor y de peso (el suyo o el de MercaMesa). Si a uno le falta, no
+ * se puede pedir, aunque los otros comercios del pedido sí lleguen. Lanza si no
+ * se alcanza.
  */
 export async function assertMinimumPurchase(supabase: SupabaseClient<any>, draft: OrderDraft): Promise<void> {
-  const minimo = await loadOrderMinPrice(supabase);
-  if (minimo === null || draft.productsSubtotal >= minimo) return;
-
-  const faltante = minimo - draft.productsSubtotal;
-  throw new OrderDraftError(
-    `Te faltan $${faltante.toLocaleString('es-CO')} para el mínimo de compra de $${minimo.toLocaleString('es-CO')}.`,
-    400,
-    'below_minimum'
+  const minimos = await loadStoreMinimums(
+    supabase,
+    draft.storeParts.map((p) => p.storeId)
   );
+  const faltantes = minimumShortfalls(draft.storeParts, minimos);
+  if (faltantes.length === 0) return;
+
+  throw new OrderDraftError(minimumMessage(faltantes), 400, 'below_minimum', { shortfalls: faltantes });
 }

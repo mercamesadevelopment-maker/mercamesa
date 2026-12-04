@@ -45,6 +45,37 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '2.13.0',
+    fecha: '2026-12-08',
+    resumen: 'Pedido mínimo por comercio, en valor y en peso.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'reglas_de_compra',
+        detalle:
+          '`peso_minimo_kg`: el peso mínimo de MercaMesa (solo cuentan los productos por kg o lb), o `null`. `regla_del_minimo`: cómo se cumple, para contárselo al usuario. `minimo_de_compra` y `peso_minimo_kg` son los de MercaMesa: cada comercio puede tener los suyos.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'reglas_de_compra',
+        detalle:
+          'Entrada opcional `tienda_ids` (hasta 20, los `tienda_id` de buscar_productos). Con ella responde también `minimos_por_comercio`: por cada comercio activo, `tienda_id`, `tienda`, `minimo_de_compra` (pesos) y `peso_minimo_kg`, ya resueltos (el del comercio o, si no tiene, el de MercaMesa; `null` es sin mínimo), y `origen_minimo` / `origen_peso` (`comercio` o `mercamesa`).',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'crear_orden',
+        detalle:
+          'El pedido mínimo se cumple comercio por comercio: la parte de cada comercio tiene que alcanzar su valor y su peso mínimos (los del comercio o, si no tiene, los de MercaMesa). Antes se medía el valor sobre todo el pedido. Si a un comercio le falta, responde `DATOS_INVALIDOS` y `message` dice a qué comercio y cuánto le falta, por ejemplo «A Carnes La 70 le faltan $5.000 y 1,5 kg para su pedido mínimo ($20.000 · 2 kg).».',
+      },
+      {
+        tipo: 'corregido',
+        donde: 'crear_orden',
+        detalle:
+          'Repetir `crear_orden` con el mismo carrito y `usar_saldo` ya no pierde el saldo a favor: si el primer intento ya lo apartó, se reutiliza ese pedido con su saldo. Antes se creaba otro pedido sin saldo y el pago cobraba el total.',
+      },
+    ],
+  },
+  {
     version: '2.12.0',
     fecha: '2026-12-08',
     resumen: 'Pausa de la plataforma: mientras MercaMesa está apagada, Carolina tampoco opera.',

@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { resolverPedido, verificarIntentosAbiertos } from '../_shared/zonapagos.ts'
-import { valorMinimoDeFraccion } from '../_shared/zonapagos-fraccion.ts'
+import { armarInicioPago, montoACobrarOFallar } from '../_shared/zonapagos-cobro.ts'
 
 serve(async (req) => {
   const corsHeaders = {
@@ -84,62 +84,16 @@ serve(async (req) => {
     // Lo que se cobra es el total menos el saldo a favor que el pedido tiene
     // apartado. Ese saldo es fijo desde que se creó el pedido, así que un
     // reintento cobra exactamente lo mismo que el primer intento.
-    const amountToCharge = Number(order.total) - Number(order.credit_applied ?? 0)
+    const amountToCharge = montoACobrarOFallar(order)
 
-    if (!(amountToCharge > 0)) {
-      throw new Error('Este pedido ya quedó pagado con tu saldo a favor.')
-    }
-
-    // ZonaPagos rechaza una descripción de más de 70 caracteres. El navegador ya
-    // la recorta (`lib/payments/payment-description.ts`); esto es la red de abajo.
-    const descripcion = String(compraData.descripcion ?? '').trim().slice(0, 70) || 'Pedido MercaMesa'
-
-    // 3. Armar el JSON EXACTO con la estructura que exige Zonapagos
-    const zonapagosPayload = {
-      "InformacionPago": {
-        "flt_total_con_iva": amountToCharge,
-        "flt_valor_iva": compraData.iva || 0,
-        "str_id_pago": compraData.idPago,
-        "str_descripcion_pago": descripcion,
-        "str_email": compraData.email,
-        "str_id_cliente": compraData.idCliente,
-        "str_tipo_id": compraData.tipoIdCliente,
-        "str_nombre_cliente": compraData.nombreCliente,
-        "str_apellido_cliente": compraData.apellidoCliente,
-        "str_telefono_cliente": compraData.telefonoCliente,
-        "str_opcional1": compraData.orderId || '',
-        "str_opcional2": '',
-        "str_opcional3": '',
-        "str_opcional4": '',
-        "str_opcional5": ''
-      },
-      "InformacionSeguridad": {
-        "int_id_comercio": idComercio,
-        "str_usuario": usuario,
-        "str_clave": clave,
-        "int_modalidad": 1
-      },
-      "AdicionalesPago": [
-        { "int_codigo": 111, "str_valor": "0" },
-        { "int_codigo": 112, "str_valor": "0" }
-      ],
-      "AdicionalesConfiguracion": [
-        { "int_codigo": 50,  "str_valor": codigoServicio },
-        { "int_codigo": 100, "str_valor": "1" },
-        { "int_codigo": 101, "str_valor": "1" },
-        { "int_codigo": 102, "str_valor": "1" },
-        { "int_codigo": 103, "str_valor": "0" },
-        { "int_codigo": 104, "str_valor": `${appUrl}/orders/payment-status?order_id=${compraData.orderId}` },
-        // Mínimo de cada parte si el pago se divide; no puede pasar de lo que se cobra.
-        { "int_codigo": 105, "str_valor": String(valorMinimoDeFraccion(amountToCharge)) },
-        { "int_codigo": 106, "str_valor": "3" },
-        { "int_codigo": 107, "str_valor": "0" },
-        { "int_codigo": 108, "str_valor": "1" },
-        { "int_codigo": 109, "str_valor": "1" },
-        { "int_codigo": 110, "str_valor": "0" },
-        ...(compraData.guardarTarjeta ? [{ "int_codigo": 200, "str_valor": "1" }] : [])
-      ]
-    }
+    // El JSON exacto que exige ZonaPagos, con el monto del pedido (no el del navegador).
+    const zonapagosPayload = armarInicioPago(amountToCharge, compraData, {
+      idComercio,
+      usuario,
+      clave,
+      codigoServicio,
+      appUrl,
+    })
 
     const zonapagosResponse = await fetch('https://www.zonapagos.com/Apis_CicloPago/api/InicioPago', {
       method: 'POST',

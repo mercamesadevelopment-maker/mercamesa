@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { armarPagoConToken, montoACobrarOFallar } from '../_shared/zonapagos-cobro.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -60,11 +61,7 @@ serve(async (req) => {
 
     // Igual que en `zonapagos-inicio`: se cobra el total menos el saldo a favor
     // apartado para el pedido.
-    const amountToCharge = Number(order.total) - Number(order.credit_applied ?? 0)
-
-    if (!(amountToCharge > 0)) {
-      throw new Error('Este pedido ya quedó pagado con tu saldo a favor.')
-    }
+    const amountToCharge = montoACobrarOFallar(order)
 
     const idComercio = parseInt(Deno.env.get('ZONAPAGOS_ID_COMERCIO') || '0')
     const usuario = Deno.env.get('ZONAPAGOS_USUARIO')
@@ -73,19 +70,11 @@ serve(async (req) => {
     const strIdPago = Date.now().toString()
     const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '0.0.0.0'
 
-    const pagoPayload = {
-      int_id_comercio: idComercio,
-      str_usuario: usuario,
-      str_clave: clave,
-      str_tipo_identificador: '1',
-      str_identificador: paymentMethod.zonapagos_token,
-      str_id_pago: strIdPago,
-      str_total_con_iva: String(amountToCharge),
-      str_valor_iva: '0',
-      int_no_cuotas: 1,
-      str_descripcion_pago: `Pedido ${orderId}`,
-      str_direccion_ip_cliente: clientIp,
-    }
+    const pagoPayload = armarPagoConToken(
+      amountToCharge,
+      { orderId, idPago: strIdPago, token: paymentMethod.zonapagos_token, clientIp },
+      { idComercio, usuario, clave }
+    )
 
     const response = await fetch('https://zonapagos.com/ApisToken/api/PagoAPTC', {
       method: 'POST',

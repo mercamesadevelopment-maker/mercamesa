@@ -36,6 +36,7 @@ import { CART_SAVINGS_LABEL } from "@/lib/copy/discount-notice";
 import { CARD_TOKENIZATION_ENABLED } from "@/features/payment/config";
 import { CartItem } from "@/features/cart/types/cart.types";
 import { maxQtyFor, offerLimitLabel } from "@/lib/offers/offer-limit";
+import { minimumLabel, missingLabel } from "@/lib/orders/minimum-order";
 
 interface CartPanelProps {
   isOpen: boolean;
@@ -66,8 +67,9 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
     isQuoting,
     quoteError,
     canPlaceOrder,
-    minPrice,
-    belowMinimum,
+    minimums,
+    shortfalls,
+    shortfallByStore,
     getPrice,
     handlePlaceOrder,
     saveCard,
@@ -341,10 +343,16 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
 
                     {/* Agrupado por tienda */}
                     <div className="space-y-6">
-                    {cartByStore.map((group, groupIdx) => (
+                    {cartByStore.map((group, groupIdx) => {
+                      const minimo = minimums[String(group.store.id)];
+                      const faltante = shortfallByStore.get(String(group.store.id));
+                      return (
                       <div
                         key={group.store.id || groupIdx}
-                        className="bg-white border border-mm-crd/40 rounded-2xl p-4 space-y-4 shadow-sm"
+                        className={cn(
+                          "bg-white border rounded-2xl p-4 space-y-4 shadow-sm",
+                          faltante ? "border-amber-300" : "border-mm-crd/40",
+                        )}
                       >
                         {/* Store Header */}
                         <div className="flex items-center justify-between pb-3 border-b border-mm-gbg">
@@ -352,9 +360,18 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                             <span className="text-xl">
                               {group.store.emoji || "🏪"}
                             </span>
-                            <h3 className="font-bold text-mm-g text-base leading-tight">
-                              {group.store.name}
-                            </h3>
+                            <div className="min-w-0">
+                              <h3 className="font-bold text-mm-g text-base leading-tight">
+                                {group.store.name}
+                              </h3>
+                              {/* El pedido mínimo de este comercio: se cumple
+                                  comercio por comercio, no en toda la canasta. */}
+                              {minimumLabel(minimo) && (
+                                <p className="font-mono text-[10px] uppercase tracking-wide text-mm-txw mt-0.5">
+                                  Mínimo {minimumLabel(minimo)}
+                                </p>
+                              )}
+                            </div>
                           </div>
                           {/* Lo que suma esta tienda: con varias en la canasta
                               el subtotal del pie ya no dice cuánto es de cada una. */}
@@ -367,6 +384,16 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                             )}
                           </span>
                         </div>
+
+                        {faltante && (
+                          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+                            <p className="text-[11px] text-amber-900 leading-relaxed">
+                              Te faltan <span className="font-bold">{missingLabel(faltante)}</span> para
+                              el pedido mínimo de este comercio.
+                            </p>
+                          </div>
+                        )}
 
                         {/* Store Products */}
                         {group.items.map((item, itemIdx) => (
@@ -464,7 +491,8 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                           </div>
                         ))}
                       </div>
-                    ))}
+                      );
+                    })}
                     </div>
                     </div>
                   </motion.div>
@@ -629,14 +657,14 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                     // El mínimo se avisa acá y no al pagar: no depende del
                     // domicilio, así que no hay razón para pedir la dirección
                     // primero y rechazar el pedido al final.
-                    disabled={belowMinimum !== null}
+                    disabled={shortfalls.length > 0}
                     className="w-full py-4 text-lg"
                   >
                     Continuar
                   </Button>
-                  {minPrice !== null && belowMinimum && (
+                  {shortfalls.length > 0 && (
                     <p className="text-[11px] text-amber-800 text-center mt-2">
-                      {mensajeMinimo(belowMinimum, minPrice)}
+                      {mensajeMinimo(shortfalls)}
                     </p>
                   )}
                 </>

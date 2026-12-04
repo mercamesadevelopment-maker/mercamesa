@@ -2647,6 +2647,7 @@ export type Database = {
           messages_per_order: number
           notes: string | null
           order_min_price: number | null
+          order_min_weight_kg: number | null
           platform_commission_rate: number
           service_commission_rate: number
           siigo_delivery_product_code: string
@@ -2662,6 +2663,7 @@ export type Database = {
           messages_per_order: number
           notes?: string | null
           order_min_price?: number | null
+          order_min_weight_kg?: number | null
           platform_commission_rate: number
           service_commission_rate: number
           siigo_delivery_product_code: string
@@ -2677,6 +2679,7 @@ export type Database = {
           messages_per_order?: number
           notes?: string | null
           order_min_price?: number | null
+          order_min_weight_kg?: number | null
           platform_commission_rate?: number
           service_commission_rate?: number
           siigo_delivery_product_code?: string
@@ -4315,6 +4318,8 @@ export type Database = {
           logo_url: string | null
           longitude: number | null
           marketplace_id: string
+          min_order_price: number | null
+          min_order_weight_kg: number | null
           name: string
           own_delivery: boolean
           own_delivery_collection: string
@@ -4352,6 +4357,8 @@ export type Database = {
           logo_url?: string | null
           longitude?: number | null
           marketplace_id: string
+          min_order_price?: number | null
+          min_order_weight_kg?: number | null
           name: string
           own_delivery?: boolean
           own_delivery_collection?: string
@@ -4389,6 +4396,8 @@ export type Database = {
           logo_url?: string | null
           longitude?: number | null
           marketplace_id?: string
+          min_order_price?: number | null
+          min_order_weight_kg?: number | null
           name?: string
           own_delivery?: boolean
           own_delivery_collection?: string
