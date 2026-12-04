@@ -48,5 +48,9 @@
     <p>Parece que no tienes internet. Revisa tu conexión y vuelve a intentarlo: tu canasta y tus pedidos te esperan.</p>
     <button type="button" onclick="location.reload()">Reintentar</button>
   </main>
+  <script>
+    // Cuando vuelve la red, la página se recarga sola.
+    window.addEventListener('online', function () { location.reload(); });
+  </script>
 </body>
 </html>
