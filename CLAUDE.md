@@ -333,6 +333,9 @@ Inventario actual:
 - `business-hours/` — editor de horarios de tienda.
 - `image-viewer/` — `ImageViewer`, una foto en grande a pantalla completa con zoom al tocarla
   (`hooks/useImageZoom.ts`). Lo usa la tarjeta del producto.
+- `product-thumb.tsx` — `ProductThumb`, la miniatura de un producto en un renglón (pedido, lista de compras), con
+  reserva si no hay foto o no carga. La foto de un producto de pedido sale de `orderItemImageUrl()`
+  (`lib/orders/item-image.ts`) y su cantidad con unidad, de `orderItemQtyLabel()`.
 - `map-picker/` — selector de ubicación en mapa (Leaflet).
 - `quantity-stepper/` — stepper de cantidad.
 - `category-scroller.tsx`, `searchable-select.tsx` — componentes de un solo archivo,
