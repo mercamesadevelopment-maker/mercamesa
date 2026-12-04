@@ -4,8 +4,9 @@
  * para que no se puedan separar.
  *
  * `/mcp/cambios` es para el equipo de Meteor, que no tiene cuenta en MercaMesa.
+ * `/pausa` es la pantalla de la plataforma en pausa (`lib/platform/`).
  */
-export const PUBLIC_PATHS = ['/', '/accept-invite', '/mcp/cambios'];
+export const PUBLIC_PATHS = ['/', '/accept-invite', '/mcp/cambios', '/pausa'];
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.includes(pathname);

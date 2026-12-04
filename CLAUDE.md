@@ -474,6 +474,30 @@ En los dos casos el equipo del comercio recibe un aviso en la campana y un corre
 `sellerBankAccountPath(storeId)`. Las validaciones de la cuenta son las mismas para el comerciante y para el admin:
 `parseBankAccountInput`, en `lib/payouts/bank-account-rules.ts`.
 
+## Pausa de la plataforma
+
+El superadmin puede apagar MercaMesa en Parametrización → Estado de la plataforma: mejoras, fraude, ciberataque,
+vacaciones u otro, con un mensaje para la gente y una fecha estimada de regreso (no reabre sola).
+
+- **Estado:** `platform_pause_history`, append-only y sin políticas; la fila más reciente manda. Lo público sale de
+  `estado_de_la_plataforma()` (sin la nota interna ni quién la apagó), que puede llamar cualquiera.
+- **Quién entra:** solo `superadmin` (`canBypassPause`). Los demás:
+  - páginas: van a `/pausa`;
+  - API: `503` con `code: 'platform_paused'`;
+  - ingreso: `login` y `verify-login-code` los rechazan con el mismo mensaje.
+- **Dónde se aplica:**
+  - `proxy.ts`, con el estado en memoria 10 s (`loadPlatformStatus`, `lib/platform/`);
+  - `createOrder`;
+  - el trigger `frenar_pedido_en_pausa` en `orders`, que frena cualquier camino;
+  - el MCP: `pauseAwareServer` envuelve `registerTool` y toda herramienta responde `PLATAFORMA_EN_PAUSA`.
+- **Siguen funcionando** (`apiAllowedDuringPause`, en `lib/platform/pause-rules.ts`): el ingreso y la salida, ZonaPagos,
+  el webhook de Pibox, las tareas programadas, los avisos de Meteor y `/api/platform/status`. **Un webhook nuevo se agrega
+  ahí**, o en pausa responde 503.
+- **Pestañas abiertas:** `PlatformPauseWatcher`, en el shell, consulta el estado cada minuto: saca a quien no es superadmin
+  y al superadmin le muestra una franja roja. `/pausa` vuelve sola al inicio cuando se reactiva.
+- Fraude y ciberataque no se nombran en la pantalla pública (`pauseTitle`). Ante un ataque, la pausa no reemplaza rotar
+  llaves ni revisar accesos.
+
 ## Historial de precios
 
 Cada cambio del precio o del precio mayorista de un producto de tienda queda en `store_product_price_changes`:
