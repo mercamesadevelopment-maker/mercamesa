@@ -116,7 +116,8 @@ export function useOrders() {
           *,
           store_products!inner (
             store_id,
-            catalog_product_id
+            catalog_product_id,
+            catalog_products ( image_url )
           )
         `)
         .in('order_id', orderIds)

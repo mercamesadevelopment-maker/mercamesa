@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal } from '@/components/ui/modal/modal';
 import { Button } from '@/components/ui/button';
+import { ProductThumb } from '@/components/ui/product-thumb';
 import { cn } from '@/lib/utils/cn';
 import { formatOrderCode } from '@/lib/orders/order-code';
 import { fechaCompleta } from '@/lib/dates/relative-time';
@@ -8,6 +9,7 @@ import { buyerInvoiceConcepts } from '@/lib/pricing/buyer-concepts';
 import { buyerOrderProgress } from '@/lib/orders/buyer-progress';
 import { OWN_DELIVERY_LABEL, PAY_ON_DELIVERY_LABEL, storeDeliveryFeeLabel } from '@/lib/delivery/own-delivery';
 import { formatCOP } from '@/lib/utils/format';
+import { orderItemQtyLabel, orderItemUnit } from '@/lib/orders/item-image';
 import { OrderStatusTimeline } from '@/features/orders/components/OrderStatusTimeline';
 import { InvoiceLink } from '@/features/orders/components/InvoiceLink';
 import { MapPin, CreditCard, Clock, ShoppingBag, Image as ImageIcon } from 'lucide-react';
@@ -128,17 +130,20 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
             <div className="space-y-3">
               {products.map((item: any, idx: number) => (
                 <div key={idx} className="flex items-center justify-between gap-3 text-sm">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-mm-crd/50 bg-mm-gbg">
-                      {item.image_url ? (
-                        <img src={item.image_url} alt={item.catalog_name} className="h-full w-full object-cover" />
-                      ) : (
-                        <ImageIcon className="h-4 w-4 text-mm-txw" />
-                      )}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ProductThumb
+                      src={item.image_url}
+                      alt={item.catalog_name}
+                      className="h-12 w-12 rounded-xl border border-mm-crd/50 bg-mm-gbg"
+                      fallback={<ImageIcon className="h-5 w-5 text-mm-txw" />}
+                    />
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 break-words font-medium text-mm-txs">{item.catalog_name}</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-mm-txw">
+                        {orderItemQtyLabel(item.quantity, item.unit_name)} · {formatCOP(Number(item.unit_price))} /{' '}
+                        {orderItemUnit(item.unit_name)}
+                      </p>
                     </div>
-                    <span className="truncate font-medium text-mm-txs">
-                      {item.quantity}x {item.catalog_name}
-                    </span>
                   </div>
                   <span className="shrink-0 whitespace-nowrap text-right">
                     {Number(item.list_unit_price) > Number(item.unit_price) && (

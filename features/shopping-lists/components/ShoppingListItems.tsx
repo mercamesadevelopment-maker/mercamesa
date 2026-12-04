@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
 import { displayPrice } from '@/lib/offers/display-price';
 import { LIST_QTY_MAX } from '@/lib/shopping-lists/rules';
+import { ProductThumb } from '@/components/ui/product-thumb';
 import { QuantityStepper } from '@/components/ui/quantity-stepper/QuantityStepper';
 import { useSession } from '@/features/auth/session-context';
 import { getProductPath } from '@/features/products/utils/share-link';
@@ -45,7 +45,7 @@ export function ShoppingListItems({ items, onQtyChange, onRemove }: ShoppingList
           const unit = p?.measurement_units?.abbreviation ?? '';
           return (
             <li key={item.id} className={cn('flex items-center gap-3 p-3 sm:p-4', !p && 'opacity-60')}>
-              <ItemThumb src={p?.imageSignedUrl ?? null} />
+              <ProductThumb src={p?.imageSignedUrl} className="h-12 w-12 rounded-xl bg-hueso text-xl" />
 
               <div className="min-w-0 flex-1">
                 {p ? (
@@ -100,20 +100,6 @@ export function ShoppingListItems({ items, onQtyChange, onRemove }: ShoppingList
       <p className="text-right text-sm text-mm-txs">
         Total aproximado hoy: <span className="font-extrabold text-tinta">{formatCOP(total)}</span>
       </p>
-    </div>
-  );
-}
-
-/** La foto del producto o, si no hay o no carga, la caja. */
-function ItemThumb({ src }: { src: string | null }) {
-  const [rota, setRota] = useState(false);
-  return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-hueso text-xl">
-      {src && !rota ? (
-        <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" onError={() => setRota(true)} />
-      ) : (
-        '📦'
-      )}
     </div>
   );
 }
