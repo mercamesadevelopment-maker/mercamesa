@@ -118,16 +118,17 @@ export async function createOrder(
 
   // ¿Quiere pagar con su saldo a favor, y tiene? Lo que mande el navegador es
   // solo la intención; cuánto se aparta lo decide la base al final.
-  let wantsCredit = false;
-  if (!isInStore && (order as any).use_credit === true) {
+  const wantsCredit = !isInStore && (order as any).use_credit === true;
+  let availableCredit = 0;
+  if (wantsCredit) {
     const { data: saldo } = await service.rpc('buyer_credit_balance', { p_buyer: userId });
-    wantsCredit = Number(saldo ?? 0) > 0;
+    availableCredit = Number(saldo ?? 0);
   }
 
   // Un reintento con el mismo carrito reutiliza el pedido pendiente en vez de
   // crear otro. Va antes de cotizar el domicilio: ese pedido ya tiene el suyo.
   if (!isInStore) {
-    const reused = await findReusable(supabase, userId, draft, order.delivery_address_id!, wantsCredit);
+    const reused = await findReusable(supabase, userId, draft, order.delivery_address_id!, wantsCredit, availableCredit);
     if (reused) return { status: 200, body: { data: reused, idempotent: true } };
   }
 
@@ -205,7 +206,7 @@ export async function createOrder(
     order: orderInsertData,
     items: draft.items,
     storeOrders: recalculatedStoreOrders,
-    creditBuyerId: wantsCredit ? userId : null,
+    creditBuyerId: wantsCredit && availableCredit > 0 ? userId : null,
   });
 }
 
@@ -285,31 +286,43 @@ export function inStorePricing(productsSubtotal: number, productsListSubtotal: n
 }
 
 /**
- * El pedido pendiente del mismo carrito, si sirve para este reintento.
+ * Si el pedido pendiente del mismo carrito sirve para este reintento, según el
+ * saldo a favor.
  *
- * El saldo apartado de un pedido es fijo: no se cambia en un reintento. Si el
- * comprador ahora eligió distinto (antes sin saldo y ahora con, o al revés), ese
- * pedido no sirve y se crea uno nuevo; el anterior vence solo y devuelve lo que
- * tuviera apartado.
+ * El saldo apartado de un pedido es fijo: no se cambia en un reintento.
+ * - El pedido ya tiene saldo apartado: sirve si el comprador sigue queriendo
+ *   usarlo. No se mira el saldo disponible: ya está apartado en ESE pedido, así
+ *   que hoy da 0. Antes se miraba, y el reintento después de un fallo al abrir
+ *   la pasarela creaba un pedido nuevo sin saldo y se cobraba el total.
+ * - El pedido no tiene saldo: sirve si no quiere usarlo, o si quiere pero no
+ *   tiene (con otro pedido tampoco tendría).
+ * Si no sirve se crea uno nuevo; el anterior vence solo y devuelve lo apartado.
  */
+export function reusableMatchesCredit(reusedCreditApplied: number, wantsCredit: boolean, availableCredit: number): boolean {
+  if (reusedCreditApplied > 0) return wantsCredit;
+  return !wantsCredit || availableCredit <= 0;
+}
+
+/** El pedido pendiente del mismo carrito, si sirve para este reintento. */
 async function findReusable(
   supabase: SupabaseClient<any>,
   userId: string,
   draft: { storeParts: StorePart[]; items: any[] },
   deliveryAddressId: string,
-  wantsCredit: boolean
+  wantsCredit: boolean,
+  availableCredit: number
 ) {
   const reusableId = await findReusableOrderId(supabase, {
     buyerId: userId,
     storeIds: draft.storeParts.map((p) => p.storeId),
     deliveryAddressId,
     items: draft.items,
+    acceptsCredit: (creditApplied) => reusableMatchesCredit(creditApplied, wantsCredit, availableCredit),
   });
   if (!reusableId) return null;
 
   const { data: reused } = await supabase.from('orders').select('*, order_items (*)').eq('id', reusableId).single();
-  const usaSaldo = Number((reused as any)?.credit_applied ?? 0) > 0;
-  return reused && usaSaldo === wantsCredit ? reused : null;
+  return reused ?? null;
 }
 
 /**
