@@ -10,6 +10,7 @@ import { processStoreImage } from './store-images';
 import { resolveStoreIdentification } from './store-identification';
 import { storeError, type StoreResult } from './store-result';
 import { ownDeliveryFieldsFrom } from '@/lib/delivery/own-delivery';
+import { parseStoreSlug } from './store-slug';
 
 type StoreInsert = Database['public']['Tables']['stores']['Insert'];
 
@@ -41,9 +42,12 @@ export function buildStoreInsert(
   }
 
   const name = body.name as string;
-  const slug = body.slug as string;
   const marketplace_id = body.marketplace_id as string;
-  if (!name || !slug || !marketplace_id) return { error: 'Missing required fields' };
+  if (!name || !body.slug || !marketplace_id) return { error: 'Missing required fields' };
+  // La URL pública del comercio: se normaliza, no se guarda tal cual se escribió.
+  const identificador = parseStoreSlug(body.slug);
+  if ('error' in identificador) return { error: identificador.error };
+  const slug = identificador.slug;
 
   const description = (body.description as string) || null;
   const contact_email = (body.contact_email as string) || null;

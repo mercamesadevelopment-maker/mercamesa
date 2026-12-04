@@ -455,6 +455,25 @@ y el archivo sale con la cuenta verificada vigente de cada tienda (`payout_items
 ella). Mismos pedidos y montos, mismo nombre; queda `file_regenerated_at/by`. Si el banco ya pagó alguna
 línea, no se usa: pagaría dos veces.
 
+## Dispersiones: revisar una cuenta ya verificada
+
+En Contabilidad → Dispersiones → Cuentas bancarias, una cuenta verificada tiene dos acciones
+(`lib/payouts/bank-account-review.ts`):
+
+- **Corregir dato:** se corrige contra el certificado bancario, con una nota obligatoria. La función SQL
+  `corregir_cuenta_bancaria` crea una fila nueva:
+  - verificada por quien corrige y con la autorización que aceptó el comercio;
+  - con `corrected_from` (de qué cuenta sale) y `correction_note`.
+
+  La anterior deja de ser vigente, y los `payout_items` de borradores pasan a la nueva. No se edita en sitio, porque lo
+  ya pagado tiene que seguir apuntando a la cuenta a la que se pagó.
+- **Pedir corrección:** la cuenta pasa a `rejected` con el motivo, y los pagos se detienen. Si un borrador la incluye,
+  aprobarlo se rechaza (`lib/payouts/approval-check.ts`).
+
+En los dos casos el equipo del comercio recibe un aviso en la campana y un correo, que lleva a
+`sellerBankAccountPath(storeId)`. Las validaciones de la cuenta son las mismas para el comerciante y para el admin:
+`parseBankAccountInput`, en `lib/payouts/bank-account-rules.ts`.
+
 ## Historial de precios
 
 Cada cambio del precio o del precio mayorista de un producto de tienda queda en `store_product_price_changes`:

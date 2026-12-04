@@ -4,6 +4,7 @@ import { createSupabaseServiceClient } from '@/lib/supabase/service';
 import { requirePermission } from '@/lib/auth/require-permission';
 import { generarArchivo } from '@/lib/payouts/generate-file';
 import { FlatFileError } from '@/lib/payouts/bbva-flat-file';
+import { loadUnverifiedPayoutStores, unverifiedAccountsMessage } from '@/lib/payouts/approval-check';
 
 /**
  * Aprueba el borrador y genera el archivo para el banco.
@@ -54,6 +55,13 @@ export async function POST(
         },
         { status: 409 }
       );
+    }
+
+    // Un comercio al que se le pidió corregir la cuenta no se le paga: el archivo
+    // saldría con el dato marcado como malo.
+    const sinVerificar = await loadUnverifiedPayoutStores(service, id);
+    if (sinVerificar.length > 0) {
+      return NextResponse.json({ error: unverifiedAccountsMessage(sinVerificar) }, { status: 409 });
     }
 
     // El archivo primero. Si falla —un dato que no cabe, una cuenta BBVA sin

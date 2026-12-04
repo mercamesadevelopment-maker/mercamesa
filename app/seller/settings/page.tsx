@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bike, Clock, FileText, Loader2, Star, Store, Info, Landmark } from 'lucide-react';
 import { useSellerStore } from '@/app/seller/hooks/use-seller-store';
 import { StoreHoursTab } from './components/store-hours-tab';
@@ -27,6 +27,18 @@ const TABS: { key: TabKey; label: string; icon: React.ElementType }[] = [
 export default function SellerSettingsPage() {
   const { stores, storeId, storeName, loading: loadingStore, error, selectStore } = useSellerStore();
   const [activeTab, setActiveTab] = useState<TabKey>('profile');
+
+  // `?tab=bank&store=<id>`: el aviso de una revisión de la cuenta bancaria lleva
+  // directo a esa pestaña, en el comercio que se revisó.
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab && TABS.some((t) => t.key === tab)) setActiveTab(tab as TabKey);
+  }, []);
+  useEffect(() => {
+    const store = new URLSearchParams(window.location.search).get('store');
+    if (store && store !== storeId && stores.some((s) => s.id === store)) selectStore(store);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stores]);
 
   if (loadingStore) {
     return (
