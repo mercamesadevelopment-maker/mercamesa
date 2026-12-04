@@ -15,8 +15,16 @@ import {
   PERFIL_SIN_EMAIL,
 } from '@/features/payment/services/payment.service';
 import { CartItem } from '@/features/cart/types/cart.types';
-import { formatCOP } from '@/lib/utils/format';
-import { checkoutCartDb, clearCartDb, fetchOrderMinPrice } from '../services/cart.service';
+import { checkoutCartDb, clearCartDb } from '../services/cart.service';
+import { fetchOrderMinimums } from '@/features/orders/services/order-minimums.service';
+import {
+  itemWeightKg,
+  minimumMessage,
+  minimumShortfalls,
+  type EffectiveMinimum,
+  type MinimumShortfall,
+} from '@/lib/orders/minimum-order';
+import { creditPreview } from '@/lib/pricing/credit-preview';
 import { quoteCheckout, type CheckoutQuote } from '../services/checkout-quote.service';
 import { cartSavings, NO_SAVINGS } from '../utils/cart-savings';
 import { CARD_TOKENIZATION_ENABLED } from '@/features/payment/config';
@@ -24,20 +32,12 @@ import type { Database } from '@/types/database_generated';
 
 type SavedPaymentMethod = Database['public']['Tables']['buyer_payment_methods']['Row'];
 
-/** Cuánto le falta a la canasta para llegar al valor mínimo de compra. */
-export interface FaltanteDelMinimo {
-  subtotal: number;
-  /** Siempre positivo. */
-  shortfall: number;
-}
-
 /**
- * El mínimo dicho de la única forma que le sirve al comprador: cuánto falta.
- * Se mide sobre el pedido completo —el domicilio es uno por pedido—, así que
- * con varias tiendas en la canasta basta con que entre todas lleguen.
+ * El pedido mínimo dicho de la única forma que le sirve al comprador: a qué
+ * comercio le falta y cuánto. Se cumple comercio por comercio.
  */
-export function mensajeMinimo(faltante: FaltanteDelMinimo, minPrice: number): string {
-  return `Te faltan ${formatCOP(faltante.shortfall)} para el mínimo de compra de ${formatCOP(minPrice)}.`;
+export function mensajeMinimo(faltantes: MinimumShortfall[]): string {
+  return minimumMessage(faltantes);
 }
 
 export function useCheckout() {
@@ -109,36 +109,47 @@ export function useCheckout() {
   const savings = isWS ? NO_SAVINGS : cartSavings(cartState.items, getPrice);
 
   /**
-   * El valor mínimo de compra. Se consulta acá y no en la cotización porque el
-   * mínimo no depende del domicilio: así el paso 1 puede avisar antes de pedir
-   * la dirección, en vez de dejar que el comprador se entere al pagar.
+   * El pedido mínimo de cada comercio de la canasta (el suyo o el de MercaMesa).
+   * Se consulta acá y no en la cotización porque no depende del domicilio: así
+   * el paso 1 puede avisar antes de pedir la dirección.
    */
-  const [minPrice, setMinPrice] = useState<number | null>(null);
+  const [minimums, setMinimums] = useState<Record<string, EffectiveMinimum>>({});
+  const storesKey = storesInCart.map(String).sort().join(',');
 
   useEffect(() => {
+    if (!storesKey) {
+      setMinimums({});
+      return;
+    }
     let cancelled = false;
 
-    fetchOrderMinPrice()
-      .then((valor) => {
-        if (!cancelled) setMinPrice(valor);
+    fetchOrderMinimums(storesKey.split(','))
+      .then((r) => {
+        if (!cancelled) setMinimums(r.stores);
       })
       // Si no se puede leer, no se bloquea la compra: el servidor lo vuelve a
       // comprobar de todos modos. Solo se pierde el aviso temprano.
-      .catch((e) => console.error('No se pudo leer el valor mínimo de compra:', e));
+      .catch((e) => console.error('No se pudo leer el pedido mínimo:', e));
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [storesKey]);
 
   /**
-   * Cuánto falta para el mínimo, o `null` si ya se alcanzó. Se mide sobre toda
-   * la canasta, igual que lo hace el servidor (`assertMinimumPurchase`).
+   * A qué comercios les falta para su mínimo, con las mismas reglas del servidor
+   * (`assertMinimumPurchase`): cada parte alcanza su valor y su peso.
    */
-  const belowMinimum: FaltanteDelMinimo | null =
-    minPrice !== null && cartState.items.length > 0 && subtotal < minPrice
-      ? { subtotal, shortfall: minPrice - subtotal }
-      : null;
+  const shortfalls: MinimumShortfall[] = minimumShortfalls(
+    cartByStore.map((g) => ({
+      storeId: String(g.store.id),
+      storeName: g.store.name,
+      subtotal: g.items.reduce((acc, i) => acc + getPrice(i) * i.qty, 0),
+      weightKg: g.items.reduce((acc, i) => acc + itemWeightKg(i.qty, i.unit || 'und'), 0),
+    })),
+    new Map(Object.entries(minimums))
+  );
+  const shortfallByStore = new Map(shortfalls.map((f) => [f.storeId, f]));
 
   // El precio ya no se calcula en el navegador: el servidor cotiza el domicilio
   // con el operador logístico y aplica las comisiones parametrizadas. Acá solo se
@@ -215,11 +226,10 @@ export function useCheckout() {
     };
   }, []);
 
-  const creditToApply = useCredit ? Math.min(creditBalance, total) : 0;
-  const totalToPay = total - creditToApply;
+  const { creditToApply, totalToPay } = creditPreview(total, creditBalance, useCredit);
   // Sin cotización no se puede pagar: no hay un total que cobrar. Tampoco por
   // debajo del mínimo: el servidor lo rechazaría al final.
-  const canPlaceOrder = !!quote && !isQuoting && !quoteError && belowMinimum === null;
+  const canPlaceOrder = !!quote && !isQuoting && !quoteError && shortfalls.length === 0;
 
   const handlePlaceOrder = async (onClose: () => void) => {
     if (isPlacingOrder) return;
@@ -231,8 +241,8 @@ export function useCheckout() {
       return;
     }
 
-    if (minPrice !== null && belowMinimum) {
-      setErrorMessage(mensajeMinimo(belowMinimum, minPrice));
+    if (shortfalls.length > 0) {
+      setErrorMessage(mensajeMinimo(shortfalls));
       return;
     }
 
@@ -404,8 +414,9 @@ export function useCheckout() {
     isQuoting,
     quoteError,
     canPlaceOrder,
-    minPrice,
-    belowMinimum,
+    minimums,
+    shortfalls,
+    shortfallByStore,
     getPrice,
     handlePlaceOrder,
     saveCard,

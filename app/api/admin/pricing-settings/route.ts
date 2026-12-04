@@ -126,6 +126,7 @@ export async function POST(request: Request) {
         // Ya no se factura con él; se repite para las notas crédito de facturas viejas.
         siigo_platform_product_code: vigente?.siigo_platform_product_code ?? null,
         order_min_price: vigente?.order_min_price ?? null,
+        order_min_weight_kg: vigente?.order_min_weight_kg ?? null,
         change_type: 'rates',
         notes: notes.trim(),
         changed_by: user.id,

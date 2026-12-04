@@ -6,7 +6,7 @@ import {
   type OrderDeliveryQuote,
 } from '@/lib/pricing/delivery-quote';
 import type { StoreDelivery } from '@/lib/delivery/own-delivery';
-import { loadOrderMinPrice } from '@/lib/pricing/settings';
+import { loadOrderMinimums } from '@/lib/pricing/settings';
 import { openStatus, type BusinessHours, type HolidayHours } from '@/lib/stores/business-hours';
 
 /**
@@ -107,7 +107,7 @@ export async function loadCoverage(
       .from('stores')
       .select('id, name, pickup_group, business_hours, holiday_hours, marketplaces ( name, is_active )')
       .eq('is_active', true),
-    loadOrderMinPrice(service),
+    loadOrderMinimums(service).then((m) => m.price),
   ]);
   if (storesError) throw new Error(`No se pudieron leer los comercios: ${storesError.message}`);
 

@@ -9,6 +9,7 @@ import { processStoreImage } from './store-images';
 import { resolveStoreIdentification } from './store-identification';
 import { storeError, type StoreResult } from './store-result';
 import { ownDeliveryFieldsFrom } from '@/lib/delivery/own-delivery';
+import { storeMinimumFieldsFrom } from '@/lib/orders/minimum-order';
 import { parseStoreSlug } from './store-slug';
 
 type StoreUpdate = Database['public']['Tables']['stores']['Update'];
@@ -130,6 +131,12 @@ export function buildStoreUpdate(
   const domicilio = ownDeliveryFieldsFrom(body);
   if (domicilio && 'error' in domicilio) return { error: domicilio.error };
   if (domicilio && 'value' in domicilio) Object.assign(updateData, domicilio.value);
+
+  // Pedido mínimo, en valor y en peso: lo fija el comercio o el admin. Vacío
+  // vuelve al de MercaMesa.
+  const minimo = storeMinimumFieldsFrom(body);
+  if ('error' in minimo) return { error: minimo.error };
+  Object.assign(updateData, minimo.value);
 
   // Las categorías no son una columna de `stores`, así que no van en
   // `updateData`: se reconcilian aparte, después de guardar la tienda.
