@@ -9,6 +9,7 @@ import { AppNotification } from '@/features/notifications/types/notification.typ
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { useNotifications } from '../hooks/use-notifications';
+import { sellerBankAccountPath } from '@/lib/payouts/bank-account-paths';
 
 export function NotificationsView() {
   const { notifs } = useNotificationsState();
@@ -25,6 +26,11 @@ export function NotificationsView() {
         router.push('/seller/sales/offers');
       }
     }
+
+    // MercaMesa revisó la cuenta bancaria del comercio: a sus datos bancarios.
+    if (notif.entityType === 'store_bank_account') {
+      router.push(sellerBankAccountPath(notif.entityId));
+    }
   };
 
   const getNotifIcon = (type: AppNotification['type']) => {
@@ -35,6 +41,8 @@ export function NotificationsView() {
       case 'payment': return { icon: CreditCard, color: 'bg-okl text-ok' };
       case 'store_offer_pending': return { icon: AlertCircle, color: 'bg-mm-orl text-mm-oro' };
       case 'store_offer_reviewed': return { icon: CheckCircle2, color: 'bg-okl text-ok' };
+      case 'bank_account_corrected': return { icon: CheckCircle2, color: 'bg-okl text-ok' };
+      case 'bank_account_correction_requested': return { icon: AlertCircle, color: 'bg-rl text-r' };
       default: return { icon: Bell, color: 'bg-mm-gbg text-mm-g' };
     }
   };

@@ -53,7 +53,22 @@ export function useBankAccounts() {
     [fetchAccounts]
   );
 
-  return { accounts, sinCuenta, loading, error, fetchAccounts, verificar };
+  /** MercaMesa corrige un dato contra el certificado: queda verificada y se le avisa al comercio. */
+  const corregir = useCallback(
+    async (id: string, datos: Record<string, unknown>, nota: string) => {
+      await handle(
+        await fetch(`/api/admin/bank-accounts/${id}/correct`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ datos, nota }),
+        })
+      );
+      await fetchAccounts();
+    },
+    [fetchAccounts]
+  );
+
+  return { accounts, sinCuenta, loading, error, fetchAccounts, verificar, corregir };
 }
 
 /** El catálogo de bancos. Solo viene BBVA; el resto los carga el superadmin. */

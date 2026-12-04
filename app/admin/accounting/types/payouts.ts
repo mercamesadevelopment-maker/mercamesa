@@ -94,6 +94,9 @@ export interface CuentaBancaria {
   createdAt: string;
   /** Null en las cuentas registradas antes de existir la autorización de pago. */
   authorizationAcceptedAt: string | null;
+  /** Si MercaMesa la corrigió: la cuenta que reemplaza y qué se corrigió. */
+  correctedFrom: string | null;
+  correctionNote: string | null;
 }
 
 /** En el formato por líneas el archivo no lleva datos del ordenante: solo el

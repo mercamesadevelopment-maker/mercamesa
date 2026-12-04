@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requirePermission } from '@/lib/auth/require-permission';
+import { BankAccountReviewError, requestBankAccountCorrection } from '@/lib/payouts/bank-account-review';
 
 /**
  * Verifica o rechaza la cuenta bancaria de una tienda.
@@ -62,12 +63,16 @@ export async function POST(
       );
     }
 
+    // Rechazar —también una cuenta ya verificada en la que después apareció un
+    // dato malo— detiene los pagos y le avisa al comercio qué corregir.
+    if (!aprobar) {
+      await requestBankAccountCorrection(supabase, id, motivo);
+      return NextResponse.json({ status: 'rejected' }, { status: 200 });
+    }
+
     const { error } = await supabase
       .from('store_bank_accounts')
-      .update({
-        status: aprobar ? 'verified' : 'rejected',
-        rejection_reason: aprobar ? null : motivo,
-      })
+      .update({ status: 'verified', rejection_reason: null })
       .eq('id', id);
 
     if (error) {
@@ -78,8 +83,11 @@ export async function POST(
       );
     }
 
-    return NextResponse.json({ status: aprobar ? 'verified' : 'rejected' }, { status: 200 });
+    return NextResponse.json({ status: 'verified' }, { status: 200 });
   } catch (error: unknown) {
+    if (error instanceof BankAccountReviewError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     const message = error instanceof Error ? error.message : 'Internal Server Error';
     return NextResponse.json({ error: message }, { status: 500 });
   }
