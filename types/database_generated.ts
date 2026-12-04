@@ -4746,6 +4746,10 @@ export type Database = {
       email_registrado_en_auth: { Args: { p_email: string }; Returns: boolean }
       es_lector_de_plataforma: { Args: never; Returns: boolean }
       escalate_overdue_pqrs: { Args: never; Returns: number }
+      estado_de_foto: {
+        Args: { p: Database["public"]["Tables"]["catalog_products"]["Row"] }
+        Returns: string
+      }
       expire_unpaid_orders: { Args: never; Returns: number }
       fn_is_store_image_of_member: {
         Args: { p_name: string }
