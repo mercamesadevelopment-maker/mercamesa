@@ -15,7 +15,8 @@ export type McpErrorCode =
   | 'SIN_COTIZACION'
   | 'DATOS_INVALIDOS'
   | 'NO_PERMITIDO'
-  | 'FALLO_CONSULTA';
+  | 'FALLO_CONSULTA'
+  | 'PLATAFORMA_EN_PAUSA';
 
 export function ok(data: Record<string, unknown>) {
   return {

@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { Database } from '../../../../types/database_generated';
+import type { PhotoFilter } from '@/lib/catalog/photo-filter';
 
 type Product = Database['public']['Tables']['catalog_products']['Row'] & {
   imageSignedUrl?: string | null;
@@ -21,6 +22,8 @@ export interface CatalogQuery {
   group: string;
   /** `pending` para ver solo los propuestos por tenderos que esperan revisión. */
   review: '' | 'pending';
+  /** Sin foto, foto en blanco o con foto real; vacío para todas. */
+  photo: '' | PhotoFilter;
   sort: string | null;
   dir: 'asc' | 'desc';
 }
@@ -53,6 +56,7 @@ export function useProducts() {
       if (query.categoryIds.length > 0) params.set('category_ids', query.categoryIds.join(','));
       if (query.group) params.set('group', query.group);
       if (query.review) params.set('review', query.review);
+      if (query.photo) params.set('photo', query.photo);
       if (query.sort) {
         params.set('sort', query.sort);
         params.set('dir', query.dir);

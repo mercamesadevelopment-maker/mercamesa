@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// La URL de las fotos sale de la URL de Supabase, que se lee al cargar el módulo.
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://demo.supabase.co';
+});
+
 import { toStoreOrderCard } from './store-order-card';
 
 const pedido = { code: 'MM-2026-000100', fulfillment: 'consolidated', payment_status: 'approved' };
@@ -39,5 +45,26 @@ describe('toStoreOrderCard', () => {
 
   it('marca el pedido como de varias tiendas', () => {
     expect(toStoreOrderCard(parte('parte-a', 'tienda-a', 1), items).fulfillment).toBe('consolidated');
+  });
+
+  it('cada producto lleva su unidad y la foto del catálogo, si la tiene', () => {
+    const conFoto = [
+      {
+        id: 'i-c',
+        order_id: 'pedido-1',
+        catalog_name: 'Cebolla',
+        quantity: 1.5,
+        unit_price: 4000,
+        unit_name: 'kg',
+        store_products: { store_id: 'tienda-a', catalog_products: { image_url: 'imgs/c/img-1.jpg' } },
+      },
+      ...items,
+    ];
+    const [cebolla, tomate] = toStoreOrderCard(parte('parte-a', 'tienda-a', 1), conFoto).items;
+
+    expect(cebolla.unit).toBe('kg');
+    expect(cebolla.image).toMatch(/products\/imgs\/c\/img-1__thumb\.webp$/);
+    // Antes el renglón solo tenía el emoji: la consulta no traía la foto.
+    expect(tomate.image).toBeUndefined();
   });
 });

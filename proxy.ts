@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { isPublicPath } from '@/lib/auth/public-paths'
+import { loadPlatformStatus } from '@/lib/platform/platform-status'
+import {
+  apiAllowedDuringPause,
+  canBypassPause,
+  pageAllowedDuringPause,
+  pauseApiMessage,
+  PAUSE_PAGE,
+} from '@/lib/platform/pause-rules'
 
 // Únicos destinos a los que puede apuntar un link compartido (producto,
 // tienda o lista de compras). Se preserva solo para estos, para no mandar de vuelta a alguien sin
@@ -56,6 +64,33 @@ export async function proxy(request: NextRequest) {
 
   const isPublic = isPublicPath(pathname)
   const isApiRoute = pathname.startsWith('/api')
+
+  // Pausa de la plataforma: solo pasa el superadmin. Va antes que todo lo
+  // demás, incluidas las rutas de API, que normalmente no se miran acá. El rol
+  // solo se consulta en pausa: con la plataforma encendida el costo es el estado
+  // (guardado en memoria unos segundos).
+  const plataforma = await loadPlatformStatus(supabase)
+  if (plataforma.paused) {
+    let rol: string | undefined
+    if (user) {
+      const { data } = await supabase.from('profiles').select('roles(name)').eq('id', user.id).maybeSingle()
+      rol = (data?.roles as any)?.name
+    }
+    if (!canBypassPause(rol)) {
+      if (isApiRoute) {
+        if (apiAllowedDuringPause(pathname)) return supabaseResponse
+        return NextResponse.json(
+          { error: pauseApiMessage(plataforma.publicMessage), code: 'platform_paused' },
+          { status: 503 }
+        )
+      }
+      if (pageAllowedDuringPause(pathname)) return supabaseResponse
+      return NextResponse.redirect(new URL(PAUSE_PAGE, request.url))
+    }
+  } else if (pathname === PAUSE_PAGE) {
+    // Ya no está en pausa: la pantalla no tiene nada que decir.
+    return NextResponse.redirect(new URL('/', request.url))
+  }
 
   // Las rutas de API manejan su propio 401 en cada route.ts; un redirect
   // aquí rompería cualquier fetch() que espere una respuesta JSON.

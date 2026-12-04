@@ -1,5 +1,6 @@
 import type { Order, OrderStatus, OrderStatusHistoryItem } from '@/features/orders/types/order.types';
 import type { OrderItem } from '@/lib/orders/types';
+import { orderItemImageUrl } from '@/lib/orders/item-image';
 import { formatDeliveryAddress, getDeliveryInstructions } from './format-delivery-address';
 
 /**
@@ -33,6 +34,8 @@ export function toStoreOrderCard(so: any, itemsData: any[]): Order {
       price: Number(item.unit_price),
       unit: item.unit_name || 'unid',
       emoji: getEmojiForName(item.catalog_name),
+      // La foto del catálogo maestro; sin ella queda el emoji.
+      image: orderItemImageUrl(item.store_products?.catalog_products?.image_url) ?? undefined,
       // La indicación que el comprador escribió en la canasta ("más
       // verde", "bien maduro"). Es para quien arma el pedido.
       notes: item.notes || undefined,

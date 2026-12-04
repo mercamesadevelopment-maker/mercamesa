@@ -34,6 +34,8 @@ import { OrderSavings } from '@/features/orders/components/buyer/OrderSavings';
 import { ReorderModal } from './ReorderModal';
 import { usePayOrder, isPayable } from '@/features/orders/hooks/use-pay-order';
 import { PqrsFormModal } from '@/features/pqrs/components/PqrsFormModal';
+import { orderItemQtyLabel } from '@/lib/orders/item-image';
+import { ProductThumb } from '@/components/ui/product-thumb';
 
 interface OrderCardProps {
   order: OrderDetail;
@@ -160,20 +162,17 @@ export function OrderCard({
                 >
                   {/* min-w-0 + flex-1: un nombre largo se recorta a dos líneas en vez de empujar el precio. */}
                   <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <div className="w-8 h-8 bg-mm-gbg rounded-lg flex items-center justify-center text-lg overflow-hidden shrink-0 border border-mm-crd/50">
-                      {item.image_url ? (
-                        <img
-                          src={item.image_url}
-                          alt={item.catalog_name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <ImageIcon className="w-4 h-4 text-mm-txw" />
-                      )}
-                    </div>
+                    <ProductThumb
+                      src={item.image_url}
+                      alt={item.catalog_name}
+                      className="h-8 w-8 rounded-lg border border-mm-crd/50 bg-mm-gbg"
+                      fallback={<ImageIcon className="w-4 h-4 text-mm-txw" />}
+                    />
 
                     <span className="text-mm-txs font-medium line-clamp-2 break-words">
-                      {item.quantity}x{' '}
+                      <span className="font-mono text-xs text-mm-txw">
+                        {orderItemQtyLabel(item.quantity, item.unit_name)}
+                      </span>{' '}
                       {item.catalog_name}
                     </span>
                   </div>

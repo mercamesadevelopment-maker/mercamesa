@@ -14,6 +14,7 @@ import { useMediaQuery } from '@/features/layout/hooks/use-media-query';
 import { LegalGate } from '@/features/legal/components/LegalGate';
 import { ActiveOrderBubble } from '@/features/orders/components/buyer/ActiveOrderBubble';
 import { isPublicPath } from '@/lib/auth/public-paths';
+import { PlatformPauseWatcher } from '@/features/platform/components/PlatformPauseWatcher';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -69,6 +70,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           sidebarCollapsed ? "lg:pl-20" : "lg:pl-64"
         )}
       >
+        {/* Plataforma en pausa: saca a quien tenía la app abierta, y al
+            superadmin le recuerda que solo él la ve. */}
+        <PlatformPauseWatcher enabled={session.hydrated && session.isLoggedIn} />
         {children}
       </main>
       <CartPanel isOpen={cartPanel.isOpen} onClose={cartPanel.close} />

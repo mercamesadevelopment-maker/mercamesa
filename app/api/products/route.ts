@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isMasterSortField } from '@/lib/catalog/master-grid';
+import { isPhotoFilter } from '@/lib/catalog/photo-filter';
 import { applyProductSearch, findSimilarProductIds } from '@/lib/search/server';
 import { createClient } from '../../../lib/supabase/server';
 import { Database } from '../../../types/database_generated';
@@ -97,6 +98,11 @@ export async function GET(request: Request) {
       const group = params.get('group');
       if (group === '__public__') query = query.is('owner_group_id', null);
       else if (group) query = query.eq('owner_group_id', group);
+
+      // Sin foto, con la imagen blanca de relleno o con foto real: lo calcula
+      // la base (`estado_de_foto`, campo calculado). Otro valor se ignora.
+      const photo = params.get('photo');
+      if (isPhotoFilter(photo)) query = (query as any).eq('estado_de_foto', photo) as typeof query;
 
       // Lista cerrada (`MASTER_SORT_FIELDS`): un `sort` que venga de fuera no
       // puede nombrar cualquier columna. Categoría y unidad no están porque

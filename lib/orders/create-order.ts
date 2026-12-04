@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { pauseBlockFor } from '@/lib/platform/platform-status';
 import { fulfillmentSnapshot } from '@/lib/orders/consolidated-order';
 import type { CreateOrderPayload } from '@/lib/orders/types';
 import { computeOrderPricing, withStoreDelivery, type OrderPricing } from '@/lib/pricing/compute-order-pricing';
@@ -48,6 +49,11 @@ export async function createOrder(
     return { status: 400, body: { error: idempotencyError.message } };
   }
   if (existingOrder) return { status: 200, body: { data: existingOrder, idempotent: true } };
+
+  // Con la plataforma en pausa no nace ningún pedido. El trigger de `orders`
+  // también lo frena; esto lo dice antes de cotizar y con el mensaje público.
+  const pausa = await pauseBlockFor(service, userId);
+  if (pausa) return { status: 503, body: { error: pausa, code: 'platform_paused' } };
 
   /**
    * Canal de la venta. Una venta de mostrador no es un pedido del marketplace:

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createSupabaseServiceClient } from '@/lib/supabase/service';
 import { INVOICE_LINK_COLUMNS, invoiceLinkFor, type SiigoInvoiceRow } from '@/lib/siigo/invoice-link';
+import { withItemImages } from '@/lib/orders/item-image';
+import { loadOrderItemImages } from '@/lib/orders/load-item-images';
 
 export async function GET(request: Request) {
   try {
@@ -53,12 +55,16 @@ export async function GET(request: Request) {
     }
     const invoiceByOrder = new Map((invoices as SiigoInvoiceRow[]).map((i) => [i.order_id, i]));
 
+    // La foto de cada producto, que la vista no trae.
+    const imageByProduct = await loadOrderItemImages(service, (data ?? []).flatMap((o) => (o.products as any[]) ?? []));
+
     const total = count || 0;
     const totalPages = Math.ceil(total / limit);
 
     return NextResponse.json({
       data: (data ?? []).map((o) => ({
         ...o,
+        products: withItemImages(o.products as any[], imageByProduct),
         invoice: invoiceLinkFor(o.order_id ? invoiceByOrder.get(o.order_id) : null, 'buyer'),
       })),
       meta: {
