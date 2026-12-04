@@ -7,15 +7,21 @@
  * ver un precio o un estado desactualizado.
  *
  * - Al instalarse guarda solo la pantalla sin conexión y su ícono.
- * - Al abrir una página va siempre a la red; si no hay red, muestra esa pantalla.
+ * - Al abrir una página con el equipo sin red, muestra esa pantalla.
+ * - Con red, no se mete en la navegación: si la página no carga por otra razón
+ *   (el reloj del equipo adelantado hace ver vencido el certificado, un
+ *   antivirus, un bloqueo de la red), el navegador muestra su propio aviso, que
+ *   dice la causa. Antes todo error salía como «Sin conexión» y despistaba.
+ * - El ícono de esa pantalla sale de lo guardado si la red falla.
  * - Todo lo demás (API, Supabase, imágenes, archivos de Next) no lo toca.
  *
  * Al cambiar algo de lo guardado, subir la versión: al activarse se borran las
- * cachés anteriores.
+ * cachés anteriores. Las pruebas están en `sw.test.ts`.
  */
-const CACHE = 'mercamesa-offline-v2';
+const CACHE = 'mercamesa-offline-v3';
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png'];
+const OFFLINE_ICON = '/icons/icon-192.png';
+const PRECACHE = [OFFLINE_URL, OFFLINE_ICON];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,16 +41,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function fromCache(path) {
+  const cache = await caches.open(CACHE);
+  return (await cache.match(path)) || Response.error();
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
-  // Solo la navegación entre páginas. Lo demás sigue directo a la red.
-  if (request.mode !== 'navigate') return;
+  if (request.mode === 'navigate') {
+    // Con red, el navegador se encarga solo y muestra el error verdadero.
+    if (self.navigator.onLine !== false) return;
+    event.respondWith(fetch(request).catch(() => fromCache(OFFLINE_URL)));
+    return;
+  }
 
-  event.respondWith(
-    fetch(request).catch(async () => {
-      const cache = await caches.open(CACHE);
-      return (await cache.match(OFFLINE_URL)) || Response.error();
-    })
-  );
+  const url = new URL(request.url);
+  if (request.method === 'GET' && url.origin === self.location.origin && url.pathname === OFFLINE_ICON) {
+    event.respondWith(fetch(request).catch(() => fromCache(OFFLINE_ICON)));
+  }
 });
