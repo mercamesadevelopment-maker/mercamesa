@@ -2249,6 +2249,47 @@ export type Database = {
           },
         ]
       }
+      platform_pause_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          expected_back_at: string | null
+          id: string
+          internal_note: string | null
+          paused: boolean
+          public_message: string | null
+          reason: string | null
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          expected_back_at?: string | null
+          id?: string
+          internal_note?: string | null
+          paused: boolean
+          public_message?: string | null
+          reason?: string | null
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          expected_back_at?: string | null
+          id?: string
+          internal_note?: string | null
+          paused?: boolean
+          public_message?: string | null
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_pause_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pqrs: {
         Row: {
           buyer_id: string | null
@@ -4750,6 +4791,16 @@ export type Database = {
         Args: { p: Database["public"]["Tables"]["catalog_products"]["Row"] }
         Returns: string
       }
+      estado_de_la_plataforma: {
+        Args: never
+        Returns: {
+          expected_back_at: string
+          paused: boolean
+          paused_since: string
+          public_message: string
+          reason: string
+        }[]
+      }
       expire_unpaid_orders: { Args: never; Returns: number }
       fn_is_store_image_of_member: {
         Args: { p_name: string }
@@ -4795,6 +4846,7 @@ export type Database = {
         Args: { o: Database["public"]["Tables"]["orders"]["Row"] }
         Returns: string
       }
+      plataforma_en_pausa: { Args: never; Returns: boolean }
       puede_ver_cliente: { Args: { p_client: string }; Returns: boolean }
       puede_ver_direccion: { Args: { p_address: string }; Returns: boolean }
       puede_ver_parte: { Args: { p_store_order: string }; Returns: boolean }

@@ -45,6 +45,25 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '2.12.0',
+    fecha: '2026-12-08',
+    resumen: 'Pausa de la plataforma: mientras MercaMesa está apagada, Carolina tampoco opera.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'Errores',
+        detalle:
+          'Código `PLATAFORMA_EN_PAUSA`. Lo devuelve cualquier herramienta mientras MercaMesa está en pausa (mejoras, vacaciones o un evento de seguridad), sin consultar ni escribir nada. `message` trae lo que se le puede decir al usuario, con el mensaje que dejó MercaMesa. Cuando la plataforma vuelve, las herramientas responden como siempre: no hay que hacer nada para reactivarlas.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'Avisos',
+        detalle:
+          'Siguen saliendo durante la pausa: los pagos que ya ocurrieron y los mensajeros que ya iban en camino se siguen registrando.',
+      },
+    ],
+  },
+  {
     version: '2.11.0',
     fecha: '2026-12-05',
     resumen: 'Comercios con domiciliario propio: sin Pibox, con su propio valor de domicilio y solo en su ciudad.',
