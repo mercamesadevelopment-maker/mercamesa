@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inStorePricing, toStoreOrderRows } from './create-order';
+import { inStorePricing, reusableMatchesCredit, toStoreOrderRows } from './create-order';
 
 describe('toStoreOrderRows', () => {
   it('las tiendas las deciden los productos; del navegador solo notas y refrigerado', () => {
@@ -32,5 +32,30 @@ describe('inStorePricing', () => {
       deliveryFee: 0,
       total: 18000,
     });
+  });
+});
+
+describe('reusableMatchesCredit: el reintento no pierde el saldo apartado', () => {
+  it('el pedido ya tiene el saldo apartado y el disponible quedó en 0: se reutiliza', () => {
+    // El caso real: el primer intento apartó el saldo, abrir la pasarela falló y
+    // el comprador volvió a «Confirmar y pagar». Antes se creaba otro pedido sin
+    // saldo y ZonaPagos cobraba el total.
+    expect(reusableMatchesCredit(10000, true, 0)).toBe(true);
+  });
+
+  it('el pedido tiene saldo pero ahora no lo quiere usar: no sirve', () => {
+    expect(reusableMatchesCredit(10000, false, 0)).toBe(false);
+  });
+
+  it('el pedido no tiene saldo y ahora quiere usar el que tiene: no sirve', () => {
+    expect(reusableMatchesCredit(0, true, 5000)).toBe(false);
+  });
+
+  it('el pedido no tiene saldo y quiere usarlo pero no tiene: sirve', () => {
+    expect(reusableMatchesCredit(0, true, 0)).toBe(true);
+  });
+
+  it('sin saldo de por medio: sirve', () => {
+    expect(reusableMatchesCredit(0, false, 0)).toBe(true);
   });
 });

@@ -424,6 +424,34 @@ Domicilios), con `StoreOwnDeliveryFields` de `features/stores`.
   de terceros: «Domicilio del comercio», con el código de «Productos de terceros».
 - **Liquidación:** `payoutDeliveryAmount`.
 
+## Pedido mínimo
+
+Cada comercio puede fijar su pedido mínimo en valor y en peso (`stores.min_order_price` y `min_order_weight_kg`).
+Lo editan el admin (`StoreModal`) y el comerciante (Ajustes → Pedido mínimo), con `StoreMinimumOrderFields` de
+`features/stores`. Un campo vacío (`null`) usa el de MercaMesa: `order_min_price` y `order_min_weight_kg` de
+`pricing_settings_history`, en Parametrización → Pedido Mínimo. Un 0 propio es «sin mínimo».
+
+- **Se cumple comercio por comercio:** en un pedido de varios comercios, la parte de cada uno alcanza su valor y su
+  peso; lo que sobra en uno no cubre a otro.
+- **Peso:** solo los productos por kg o lb (`itemWeightKg`). Muchos en «g» son paquetes con precio de paquete.
+- **Reglas:** `lib/orders/minimum-order.ts` (puras, con pruebas). Lee `loadStoreMinimums` (`lib/orders/load-minimums.ts`).
+- **Quién decide:** `assertMinimumPurchase` al crear el pedido, también por el MCP. La canasta solo avisa, con
+  `GET /api/orders/minimums`.
+
+## Saldo a favor y pasarela
+
+El saldo se aparta al crear el pedido (`reserve_order_credit`, `least(saldo, total)`) y queda en
+`orders.credit_applied`. ZonaPagos cobra `total - credit_applied`, leído del pedido y nunca del navegador:
+`supabase/functions/_shared/zonapagos-cobro.ts` arma el cobro de `zonapagos-inicio` y de `zonapagos-pago-token`, y lo
+prueba `lib/payments/zonapagos-cobro.test.ts`. La canasta muestra lo mismo con `creditPreview`
+(`lib/pricing/credit-preview.ts`).
+
+Un reintento con el mismo carrito reutiliza el pedido pendiente que ya tiene el saldo apartado
+(`reusableMatchesCredit`, `lib/orders/create-order.ts`): en ese momento el saldo disponible es 0 porque está en ese
+pedido. Mirar el disponible creaba otro pedido sin saldo y la pasarela cobraba el total. Por lo mismo la canasta manda
+`use_credit` tal como lo marcó el comprador (`creditRequested`), sin mirar el saldo que ve: cuánto se aplica lo decide
+el servidor.
+
 ## Listas de compras
 
 `shopping_lists` y `shopping_list_items`: listas del comprador. Cada renglón es un producto de una tienda

@@ -56,19 +56,21 @@ export type StoreCategoryUpdate = Partial<StoreCategoryInsert>;
 export type OrderMinPriceHistoryRow = {
   id: string;
   min_price: number;
+  /** Peso mínimo en kg; `null` es «sin peso mínimo». */
+  min_weight_kg: number | null;
   notes: string | null;
   changed_by: string | null;
   created_at: string;
   profiles?: { full_name: string } | null;
 };
-export type OrderMinPriceHistoryInsert = Pick<OrderMinPriceHistoryRow, 'min_price' | 'notes'>;
+export type OrderMinPriceHistoryInsert = Pick<OrderMinPriceHistoryRow, 'min_price' | 'min_weight_kg' | 'notes'>;
 
 export type PricingSettingsRow = Database['public']['Tables']['pricing_settings_history']['Row'] & {
   profiles?: { full_name: string } | null;
 };
 export type PricingSettingsInsert = Omit<
   Database['public']['Tables']['pricing_settings_history']['Insert'],
-  'id' | 'created_at' | 'changed_by' | 'order_min_price' | 'change_type'
+  'id' | 'created_at' | 'changed_by' | 'order_min_price' | 'order_min_weight_kg' | 'change_type'
 >;
 
 /** Resultado de crear/verificar en Siigo los productos de servicio. */

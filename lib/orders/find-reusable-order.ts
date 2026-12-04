@@ -21,6 +21,12 @@ export interface ReusableOrderInput {
   storeIds: string[];
   deliveryAddressId: string;
   items: { store_product_id: string; quantity: number; notes?: string | null }[];
+  /**
+   * Si un pedido con este saldo apartado sirve (`reusableMatchesCredit`). Entre
+   * los que sirven se prefiere el que tiene saldo apartado: es el que el
+   * comprador vio con el descuento.
+   */
+  acceptsCredit?: (creditApplied: number) => boolean;
 }
 
 export async function findReusableOrderId(
@@ -29,7 +35,7 @@ export async function findReusableOrderId(
 ): Promise<string | null> {
   const { data, error } = await supabase
     .from('orders')
-    .select('id, payable_until, order_items ( store_product_id, quantity, notes ), store_orders ( store_id )')
+    .select('id, payable_until, credit_applied, order_items ( store_product_id, quantity, notes ), store_orders ( store_id )')
     .eq('buyer_id', input.buyerId)
     .eq('delivery_address_id', input.deliveryAddressId)
     .eq('status', 'pending')
@@ -46,13 +52,15 @@ export async function findReusableOrderId(
   const tiendas = firmaDeTiendas(input.storeIds);
   const ahora = Date.now();
 
-  const reusable = (data as any[]).find(
+  const candidatos = (data as any[]).filter(
     (o) =>
       o.payable_until &&
       new Date(o.payable_until).getTime() > ahora &&
       firmaDeTiendas((o.store_orders ?? []).map((so: any) => so.store_id)) === tiendas &&
-      firmaDeItems(o.order_items ?? []) === firma
+      firmaDeItems(o.order_items ?? []) === firma &&
+      (!input.acceptsCredit || input.acceptsCredit(Number(o.credit_applied ?? 0)))
   );
+  const reusable = candidatos.find((o) => Number(o.credit_applied ?? 0) > 0) ?? candidatos[0];
 
   return reusable?.id ?? null;
 }

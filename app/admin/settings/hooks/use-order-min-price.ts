@@ -24,9 +24,9 @@ export function useOrderMinPrice() {
     fetchHistory();
   }, [fetchHistory]);
 
-  const addAdjustment = async (minPrice: number, notes: string) => {
+  const addAdjustment = async (minPrice: number, minWeightKg: number | null, notes: string) => {
     try {
-      await addOrderMinPriceAdjustmentService({ min_price: minPrice, notes });
+      await addOrderMinPriceAdjustmentService({ min_price: minPrice, min_weight_kg: minWeightKg, notes });
       await fetchHistory();
     } catch (err: unknown) {
       throw new Error(err instanceof Error ? err.message : 'Error al registrar el ajuste');
@@ -34,11 +34,13 @@ export function useOrderMinPrice() {
   };
 
   const currentMinPrice = history[0]?.min_price ?? 0;
+  const currentMinWeightKg = history[0]?.min_weight_kg ?? null;
   const currentAdjustment = history[0] ?? null;
 
   return {
     history,
     currentMinPrice,
+    currentMinWeightKg,
     currentAdjustment,
     loading,
     error,
