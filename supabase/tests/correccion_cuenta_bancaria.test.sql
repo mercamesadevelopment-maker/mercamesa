@@ -12,6 +12,10 @@ insert into public.profiles (id, email, full_name, role_id, is_active)
 select '00000000-0000-0000-0000-0000000c0a71', 'aux-correccion@prueba.test', 'Auxiliar', id, true
 from public.roles where name = 'accountant';
 
+-- El banco de la cuenta. En el CI la tabla viene vacía: los bancos salen de la
+-- copia de producción, que solo existe en local.
+insert into public.banks (code, name) values ('0007', 'Banco de prueba') on conflict (code) do nothing;
+
 -- La cuenta de la tienda A, verificada, con una liquidación aprobada y otra en borrador.
 insert into public.store_bank_accounts (id, store_id, payment_method, bank_code, account_kind, account_number,
   holder_document_type, holder_document_number, holder_document_dv, holder_name, holder_address,
