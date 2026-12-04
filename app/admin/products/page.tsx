@@ -13,6 +13,7 @@ import { usePendingReview } from './hooks/usePendingReview';
 import { MasterCatalogGrid } from './components/MasterCatalogGrid';
 import { useMasterGrid } from './hooks/use-master-grid';
 import { masterSortField, type MasterOptions } from '@/lib/catalog/master-grid';
+import { PHOTO_FILTERS, PHOTO_FILTER_LABELS, isPhotoFilter, type PhotoFilter } from '@/lib/catalog/photo-filter';
 import { leafCategoryOptions, categoryFilterOptions, categoryWithDescendants } from '@/lib/categories/picker';
 import { nextSort, type SortState } from '@/lib/utils/sort-rows';
 import { Button } from '@/components/ui/button';
@@ -73,6 +74,8 @@ export default function ProductsAdmin() {
   const [selectedGroupFilter, setSelectedGroupFilter] = useState('');
   // Productos que propusieron los tenderos desde la carga masiva.
   const [reviewFilter, setReviewFilter] = useState<'' | 'pending'>('');
+  // Los que necesitan una foto real: sin foto (la cajita) o con la imagen blanca.
+  const [photoFilter, setPhotoFilter] = useState<'' | PhotoFilter>('');
   const review = usePendingReview();
   const [mergeTarget, setMergeTarget] = useState<Product | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
@@ -135,7 +138,7 @@ export default function ProductsAdmin() {
   // en la página 7 de un resultado que ahora tiene dos es quedarse en blanco.
   useEffect(() => {
     setPage(1);
-  }, [searchAplicada, selectedCategory, selectedGroupFilter, reviewFilter, rowsPerPage, sort]);
+  }, [searchAplicada, selectedCategory, selectedGroupFilter, reviewFilter, photoFilter, rowsPerPage, sort]);
 
   /**
    * La única consulta al servidor. Se vuelve a lanzar cuando cambia cualquier
@@ -150,13 +153,14 @@ export default function ProductsAdmin() {
       categoryIds: selectedCategoryIds,
       group: selectedGroupFilter,
       review: reviewFilter,
+      photo: photoFilter,
       sort: masterSortField(sort.key),
       dir: sort.order,
     });
     review.refreshCount();
   }, [
     fetchProducts, page, rowsPerPage, searchAplicada,
-    selectedCategoryIds, selectedGroupFilter, reviewFilter, sort, review.refreshCount,
+    selectedCategoryIds, selectedGroupFilter, reviewFilter, photoFilter, sort, review.refreshCount,
   ]);
 
   useEffect(() => {
@@ -371,6 +375,18 @@ export default function ProductsAdmin() {
             <option value={PUBLIC_FILTER}>Solo públicos</option>
             {storeGroups.map((group) => (
               <option key={group.id} value={group.id}>{group.name}</option>
+            ))}
+          </select>
+        </div>
+        <div className="w-full sm:w-48">
+          <select
+            value={photoFilter}
+            onChange={(e) => setPhotoFilter(isPhotoFilter(e.target.value) ? e.target.value : '')}
+            className="w-full px-4 py-2.5 rounded-xl border border-mm-crd bg-white focus:border-mm-g outline-none transition-all text-sm text-mm-g cursor-pointer"
+          >
+            <option value="">Foto: todas</option>
+            {PHOTO_FILTERS.map((f) => (
+              <option key={f} value={f}>{PHOTO_FILTER_LABELS[f]}</option>
             ))}
           </select>
         </div>
