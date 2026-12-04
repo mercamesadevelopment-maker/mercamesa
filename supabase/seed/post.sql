@@ -61,3 +61,16 @@ select public.asignar_codigos_faltantes();
 -- índice único que `pre.sql` quitó para cargar la copia.
 select public.limpiar_telefonos_repetidos();
 create unique index if not exists profiles_phone_unique on public.profiles (phone) where phone is not null;
+
+-- Identificadores de comercio de la copia, con la misma regla de la migración
+-- `identificador_de_comercio` (lo quitó `pre.sql`).
+update public.stores
+   set slug = btrim(
+         regexp_replace(
+           lower(translate(btrim(slug), 'áéíóúüñÁÉÍÓÚÜÑàèìòùÀÈÌÒÙ', 'aeiouunaeiouunaeiouaeiou')),
+           '[^a-z0-9]+', '-', 'g'),
+         '-')
+ where slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$';
+alter table public.stores drop constraint if exists stores_slug_formato;
+alter table public.stores
+  add constraint stores_slug_formato check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$');

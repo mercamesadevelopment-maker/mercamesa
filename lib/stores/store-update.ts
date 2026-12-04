@@ -9,6 +9,7 @@ import { processStoreImage } from './store-images';
 import { resolveStoreIdentification } from './store-identification';
 import { storeError, type StoreResult } from './store-result';
 import { ownDeliveryFieldsFrom } from '@/lib/delivery/own-delivery';
+import { parseStoreSlug } from './store-slug';
 
 type StoreUpdate = Database['public']['Tables']['stores']['Update'];
 
@@ -102,9 +103,16 @@ export function buildStoreUpdate(
   Object.assign(updateData, recogida.fields);
 
   if (isAdmin) {
+    // La URL pública del comercio: se normaliza, no se guarda tal cual se escribió.
+    if (body.slug !== undefined) {
+      const identificador = parseStoreSlug(body.slug);
+      if ('error' in identificador) return { error: identificador.error };
+      updateData.slug = identificador.slug;
+    }
+
     ADMIN_ONLY_FIELDS.forEach((field) => {
       const val = body[field];
-      if (val === undefined) return;
+      if (val === undefined || field === 'slug') return;
       updateData[field] = field === 'is_verified' ? Boolean(val) : val || null;
     });
 
