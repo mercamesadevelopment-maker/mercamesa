@@ -3,6 +3,7 @@ import { MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
 import { loadOrderMinimums } from '@/lib/pricing/settings';
 import { carrierOf, receiverOf } from './consolidation';
 import { normalizeText } from '@/lib/utils/text';
+import { effectiveMinimum, type GlobalMinimum } from './minimum-order';
 
 /**
  * Las reglas para armar un pedido, dichas para el chat de Meteor
@@ -88,4 +89,52 @@ export async function loadPurchaseRules(
     (m) => !buscada || normalizeText(m.name).includes(buscada) || m.slug === buscada
   );
   return purchaseRules(minimo.price, plazas, minimo.weightKg);
+}
+
+/** Lo mínimo de un comercio, tal como lo lee el chat. */
+export interface StoreMinimumView {
+  storeId: string;
+  storeName: string;
+  minPrice: number | null;
+  minWeightKg: number | null;
+  /** De dónde sale cada valor: del comercio o de MercaMesa. */
+  priceSource: 'comercio' | 'mercamesa';
+  weightSource: 'comercio' | 'mercamesa';
+}
+
+export interface StoreMinimumRow {
+  id: string;
+  name: string;
+  min_order_price: number | string | null;
+  min_order_weight_kg: number | string | null;
+}
+
+/** El mínimo efectivo de cada comercio, en el orden en que se pidieron. Sin base. */
+export function storeMinimumViews(rows: StoreMinimumRow[], global: GlobalMinimum, order: string[] = []): StoreMinimumView[] {
+  const pos = new Map(order.map((id, i) => [id, i]));
+  return [...rows]
+    .sort((a, b) => (pos.get(a.id) ?? Infinity) - (pos.get(b.id) ?? Infinity))
+    .map((row) => {
+      const m = effectiveMinimum(row, global);
+      return {
+        storeId: row.id,
+        storeName: row.name,
+        minPrice: m.price,
+        minWeightKg: m.weightKg,
+        priceSource: m.priceSource,
+        weightSource: m.weightSource,
+      };
+    });
+}
+
+/** El mínimo de los comercios activos que se nombren. Uno inactivo o que no existe no sale. */
+export async function loadStoreMinimumViews(service: SupabaseClient<any>, storeIds: string[]): Promise<StoreMinimumView[]> {
+  const ids = [...new Set(storeIds.filter(Boolean))];
+  if (ids.length === 0) return [];
+  const [global, { data, error }] = await Promise.all([
+    loadOrderMinimums(service),
+    service.from('stores').select('id, name, min_order_price, min_order_weight_kg').in('id', ids).eq('is_active', true),
+  ]);
+  if (error) throw new Error(`No se pudo leer el pedido mínimo de los comercios: ${error.message}`);
+  return storeMinimumViews((data ?? []) as StoreMinimumRow[], global, ids);
 }

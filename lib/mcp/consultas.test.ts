@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chatRole } from './identity';
 import { toPaymentStatus, type RefundRow } from '@/lib/orders/buyer-payment';
-import { purchaseRules } from '@/lib/orders/purchase-rules';
+import { purchaseRules, storeMinimumViews } from '@/lib/orders/purchase-rules';
 import { pickupPoints, type CoverageStoreRow } from '@/lib/orders/coverage';
 import { MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
 import { toPaymentStatusView } from './views';
@@ -70,6 +70,28 @@ describe('reglas_de_compra', () => {
     expect(r.maxStoresPerOrder).toBe(MAX_STORES_PER_ORDER);
     expect(r.marketplaces[0].howItLeaves).toMatch(/patinador.*logística/);
     expect(r.marketplaces[1].howItLeaves).toMatch(/cada (tienda|comercio) lleva su parte/);
+  });
+});
+
+describe('reglas_de_compra: el mínimo de cada comercio', () => {
+  const global = { price: 12000, weightKg: 1.5 };
+  const fila = (id: string, precio: number | null, peso: number | null) => ({
+    id,
+    name: `Comercio ${id}`,
+    min_order_price: precio,
+    min_order_weight_kg: peso,
+  });
+
+  it('el propio del comercio; el que no lo tiene, campo por campo, el de MercaMesa', () => {
+    const [a, b] = storeMinimumViews([fila('a', 30000, null), fila('b', null, 2)], global, ['a', 'b']);
+    expect(a).toMatchObject({ minPrice: 30000, minWeightKg: 1.5, priceSource: 'comercio', weightSource: 'mercamesa' });
+    expect(b).toMatchObject({ minPrice: 12000, minWeightKg: 2, priceSource: 'mercamesa', weightSource: 'comercio' });
+  });
+
+  it('un 0 propio es «sin mínimo» y respeta el orden pedido', () => {
+    const r = storeMinimumViews([fila('b', 0, 0), fila('a', null, null)], global, ['a', 'b']);
+    expect(r.map((m) => m.storeId)).toEqual(['a', 'b']);
+    expect(r[1]).toMatchObject({ minPrice: null, minWeightKg: null, priceSource: 'comercio' });
   });
 });
 

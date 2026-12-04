@@ -56,6 +56,12 @@ export const MCP_RELEASES: McpRelease[] = [
           '`peso_minimo_kg`: el peso mínimo de MercaMesa (solo cuentan los productos por kg o lb), o `null`. `regla_del_minimo`: cómo se cumple, para contárselo al usuario. `minimo_de_compra` y `peso_minimo_kg` son los de MercaMesa: cada comercio puede tener los suyos.',
       },
       {
+        tipo: 'nuevo',
+        donde: 'reglas_de_compra',
+        detalle:
+          'Entrada opcional `tienda_ids` (hasta 20, los `tienda_id` de buscar_productos). Con ella responde también `minimos_por_comercio`: por cada comercio activo, `tienda_id`, `tienda`, `minimo_de_compra` (pesos) y `peso_minimo_kg`, ya resueltos (el del comercio o, si no tiene, el de MercaMesa; `null` es sin mínimo), y `origen_minimo` / `origen_peso` (`comercio` o `mercamesa`).',
+      },
+      {
         tipo: 'cambio',
         donde: 'crear_orden',
         detalle:
