@@ -33,6 +33,7 @@ import { useIdentificationTypes } from '@/features/auth/hooks/use-identification
 import { MultiSelect } from '@/components/ui/multi-select';
 import { validateStoreFields, STORE_DESCRIPTION_MAX_LENGTH } from '@/lib/stores/validate-store';
 import { storeImageError } from '@/lib/stores/store-image';
+import { normalizeStoreSlug } from '@/lib/stores/store-slug';
 
 type Store = Database['public']['Tables']['stores']['Row'] & {
   coverSignedUrl?: string | null;
@@ -161,7 +162,8 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
     if (!initialData && formData.name) {
       setFormData(prev => ({
         ...prev,
-        slug: formData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, ''),
+        // Sin tildes: «Curcubitáceas» da «curcubitaceas», no «curcubit-ceas».
+        slug: normalizeStoreSlug(formData.name),
       }));
     }
   }, [formData.name, initialData]);
@@ -320,7 +322,16 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
         {/* Nombre + Slug */}
         <div className="grid sm:grid-cols-2 gap-4">
           <Input label="Nombre del Comercio" name="name" value={formData.name} onChange={handleChange} required placeholder="Ej: Frutas y Verduras Don Pepe" />
-          <Input label="Identificador" name="slug" value={formData.slug} onChange={handleChange} required placeholder="ej-frutas-don-pepe" />
+          <Input
+            label="Identificador"
+            name="slug"
+            value={formData.slug}
+            onChange={handleChange}
+            // Es la URL del comercio: al salir del campo queda como se va a guardar.
+            onBlur={() => setFormData((prev) => ({ ...prev, slug: normalizeStoreSlug(prev.slug) }))}
+            required
+            placeholder="ej-frutas-don-pepe"
+          />
         </div>
 
         <StoreIdentificationFields

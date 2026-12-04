@@ -14,3 +14,8 @@ alter table public.store_offers
 -- En producción hubo teléfonos repetidos antes del índice único. Se quita para
 -- cargar la copia y `post.sql` limpia los repetidos y lo vuelve a crear.
 drop index if exists public.profiles_phone_unique;
+
+-- La copia puede traer identificadores de comercio de antes de
+-- `stores_slug_formato` («curcubitaceas », «La-Kelly»). Se quita para cargar y
+-- `post.sql` los normaliza y la vuelve a poner.
+alter table public.stores drop constraint if exists stores_slug_formato;
