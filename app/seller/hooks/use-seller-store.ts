@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { sortByName } from '@/lib/stores/sort-by-name';
 
 export interface SellerStore {
   id: string;
@@ -69,14 +70,17 @@ export function useSellerStore() {
             .order('name', { ascending: true });
 
           if (storesError) console.error('Error listing stores:', storesError);
-          finalStores = (todas ?? []).map((s) => ({ id: s.id, name: s.name }));
+          finalStores = sortByName((todas ?? []).map((s) => ({ id: s.id, name: s.name })));
 
           if (finalStores.length === 0) setError('No hay comercios activos.');
         } else if (members && members.length > 0) {
-          finalStores = members.map((m: any) => ({
-            id: m.store_id,
-            name: m.stores?.name || 'Mi comercio'
-          }));
+          // En orden alfabético: llegaban en el orden en que se asoció a cada comercio.
+          finalStores = sortByName(
+            members.map((m: any) => ({
+              id: m.store_id,
+              name: m.stores?.name || 'Mi comercio'
+            }))
+          );
         } else {
           // Sin tiendas asociadas no se elige ninguna.
           //
