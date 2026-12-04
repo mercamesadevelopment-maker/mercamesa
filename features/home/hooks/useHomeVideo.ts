@@ -1,22 +1,20 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useMediaQuery } from '@/features/layout/hooks/use-media-query';
-import { HOME_ANCHORS } from '../content';
 
 /**
- * El video de la página de inicio.
+ * Los videos de la página de inicio.
  *
- * Mientras no exista «La historia de la plaza», el botón de reproducir y «Mira
- * el video» llevan a la animación de «Así funciona» y la reinician. Cuando llegue
- * el video, se cambia `play` y nada más.
- *
- * Con «reducir movimiento» la animación no arranca sola: queda el póster, y solo
- * se reproduce si la persona la pide.
+ * - El botón de reproducir de la foto de la plaza y «Mira el video» abren el video
+ *   de MercaMesa en YouTube, en una ventana (`HomeVideoModal`).
+ * - «Así funciona» es una animación aparte, en la página. Con «reducir
+ *   movimiento» no arranca sola: queda el póster.
  */
 export function useHomeVideo() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [isOpen, setIsOpen] = useState(false);
 
   const scrollTo = useCallback(
     (anchor: string) => {
@@ -25,15 +23,8 @@ export function useHomeVideo() {
     [reducedMotion]
   );
 
-  const play = useCallback(() => {
-    scrollTo(HOME_ANCHORS.asi);
-    const video = videoRef.current;
-    if (!video) return;
-    video.currentTime = 0;
-    void video.play().catch(() => {
-      // El navegador puede negarse; queda el póster y los controles del sistema.
-    });
-  }, [scrollTo]);
+  const play = useCallback(() => setIsOpen(true), []);
+  const close = useCallback(() => setIsOpen(false), []);
 
-  return { videoRef, autoPlay: !reducedMotion, play, scrollTo };
+  return { videoRef, autoPlay: !reducedMotion, play, close, isOpen, scrollTo };
 }
