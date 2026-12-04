@@ -24,7 +24,7 @@ import {
   type EffectiveMinimum,
   type MinimumShortfall,
 } from '@/lib/orders/minimum-order';
-import { creditPreview } from '@/lib/pricing/credit-preview';
+import { creditPreview, creditRequested } from '@/lib/pricing/credit-preview';
 import { quoteCheckout, type CheckoutQuote } from '../services/checkout-quote.service';
 import { cartSavings, NO_SAVINGS } from '../utils/cart-savings';
 import { CARD_TOKENIZATION_ENABLED } from '@/features/payment/config';
@@ -292,7 +292,7 @@ export function useCheckout() {
           notes: 'Pedido desde la web',
           delivery_address_id: selectedAddressId,
           client_idempotency_key: idempotencyKey,
-          use_credit: useCredit && creditBalance > 0,
+          use_credit: creditRequested(useCredit),
         },
         items: cartState.items.map((i) => ({
           store_product_id: String(i.id),

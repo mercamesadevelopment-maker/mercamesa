@@ -448,7 +448,9 @@ prueba `lib/payments/zonapagos-cobro.test.ts`. La canasta muestra lo mismo con `
 
 Un reintento con el mismo carrito reutiliza el pedido pendiente que ya tiene el saldo apartado
 (`reusableMatchesCredit`, `lib/orders/create-order.ts`): en ese momento el saldo disponible es 0 porque está en ese
-pedido. Mirar el disponible creaba otro pedido sin saldo y la pasarela cobraba el total.
+pedido. Mirar el disponible creaba otro pedido sin saldo y la pasarela cobraba el total. Por lo mismo la canasta manda
+`use_credit` tal como lo marcó el comprador (`creditRequested`), sin mirar el saldo que ve: cuánto se aplica lo decide
+el servidor.
 
 ## Listas de compras
 

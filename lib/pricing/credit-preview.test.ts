@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creditPreview } from './credit-preview';
+import { creditPreview, creditRequested } from './credit-preview';
 import { montoACobrar } from '../../supabase/functions/_shared/zonapagos-cobro';
 
 describe('creditPreview: lo que la canasta muestra antes de pagar', () => {
@@ -30,5 +30,10 @@ describe('creditPreview: lo que la canasta muestra antes de pagar', () => {
       const { creditToApply, totalToPay } = creditPreview(total, saldo, true);
       expect(montoACobrar({ total, credit_applied: creditToApply })).toBe(totalToPay);
     }
+  });
+
+  it('pide el saldo aunque el disponible sea 0: puede estar apartado en el pedido que se reintenta', () => {
+    expect(creditRequested(true)).toBe(true);
+    expect(creditRequested(false)).toBe(false);
   });
 });
