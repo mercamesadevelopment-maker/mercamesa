@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal } from '@/components/ui/modal/modal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { ProductThumb } from '@/components/ui/product-thumb';
 import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
 import { Order, OrderStatus } from '@/features/orders/types/order.types';
@@ -19,6 +20,7 @@ import { useBayReception } from '../hooks/use-bay-reception';
 import { ConsolidatedNotice } from './ConsolidatedNotice';
 import { OwnDeliveryCard } from './OwnDeliveryCard';
 import { packingNotesEditable } from '@/lib/orders/packing-notes';
+import { orderItemQtyLabel, orderItemUnit } from '@/lib/orders/item-image';
 
 /** Estados en los que el pedido ya tiene (o tuvo) domiciliario. */
 const DELIVERY_STATUSES: OrderStatus[] = ['at_collection', 'dispatched', 'delivered', 'returned'];
@@ -179,19 +181,33 @@ export function OrderDetailModal({
                     key={item.id || idx}
                     className="p-3.5 rounded-2xl bg-mm-gbg/10 border border-mm-crd/40 hover:border-mm-g/20 transition-all"
                   >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-2xl select-none flex-shrink-0" role="img" aria-label="product emoji">
-                        {item.emoji || '📦'}
-                      </span>
+                      {/* La foto del catálogo, para reconocer el producto al
+                          empacarlo. Sin foto, el emoji de siempre. */}
+                      <ProductThumb
+                        src={item.image}
+                        alt={item.name}
+                        className="h-14 w-14 rounded-xl border border-mm-crd/60 bg-white"
+                        fallback={
+                          <span className="text-2xl select-none" role="img" aria-label="Producto sin foto">
+                            {item.emoji || '📦'}
+                          </span>
+                        }
+                      />
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-mm-g truncate">{item.name}</p>
-                        <p className="text-[11px] text-mm-txs font-semibold">
-                          {item.qty} {item.unit} x {formatCOP(item.price)}
-                        </p>
+                        <p className="text-sm font-bold text-mm-g line-clamp-2 break-words">{item.name}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="rounded-lg bg-tinta px-2 py-0.5 font-mono text-[11px] font-bold text-hueso">
+                            {orderItemQtyLabel(item.qty, item.unit)}
+                          </span>
+                          <span className="font-mono text-[11px] text-mm-txs">
+                            {formatCOP(item.price)} / {orderItemUnit(item.unit)}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <div className="text-sm font-black text-mm-g ml-4">
+                    <div className="text-sm font-black text-mm-g shrink-0 whitespace-nowrap">
                       {formatCOP(item.price * item.qty)}
                     </div>
                   </div>
