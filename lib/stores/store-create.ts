@@ -10,7 +10,6 @@ import { processStoreImage } from './store-images';
 import { resolveStoreIdentification } from './store-identification';
 import { storeError, type StoreResult } from './store-result';
 import { ownDeliveryFieldsFrom } from '@/lib/delivery/own-delivery';
-import { storeMinimumFieldsFrom } from '@/lib/orders/minimum-order';
 import { parseStoreSlug } from './store-slug';
 
 type StoreInsert = Database['public']['Tables']['stores']['Insert'];
@@ -69,10 +68,6 @@ export function buildStoreInsert(
   const domicilio = ownDeliveryFieldsFrom(body);
   if (domicilio && 'error' in domicilio) return { error: domicilio.error };
 
-  // Pedido mínimo propio. Vacío: usa el de MercaMesa.
-  const minimo = storeMinimumFieldsFrom(body);
-  if ('error' in minimo) return { error: minimo.error };
-
   return {
     categoryIds,
     insert: {
@@ -100,7 +95,6 @@ export function buildStoreInsert(
       holiday_hours: holidayHours,
       ...recogida.fields,
       ...(domicilio && 'value' in domicilio ? domicilio.value : {}),
-      ...minimo.value,
     },
   };
 }

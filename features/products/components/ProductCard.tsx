@@ -27,7 +27,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, highlighted }: ProductCardProps) {
-  const { price, listPrice, hasDiscount, pct, offerMax, tope, stock, qty, unit, add, setQty } = useProductCart(product);
+  const { price, listPrice, hasDiscount, pct, offerMax, tope, stock, qty, unit, add, setQty, minQty, canAdd } =
+    useProductCart(product);
   const [imgSrc, setImgSrc] = useState(product.imageSignedUrl || null);
   const [triedFallback, setTriedFallback] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -137,6 +138,9 @@ export function ProductCard({ product, highlighted }: ProductCardProps) {
             {stock} {unit} disponibles
           </p>
         )}
+        {minQty > 1 && (
+          <p className="font-mono text-[10px] font-bold text-tinta">Mínimo {minQty} {unit}</p>
+        )}
         {offerMax != null && stock > 0 && (
           <p className="font-mono text-[10px] font-bold text-arcilla-oscura">{offerLimitLabel(offerMax, unit)}</p>
         )}
@@ -154,13 +158,16 @@ export function ProductCard({ product, highlighted }: ProductCardProps) {
       >
         {stock <= 0 ? (
           <span className="font-mono text-[11px] uppercase tracking-widest text-r">Agotado</span>
+        ) : qty === 0 && !canAdd ? (
+          // Hay existencias, pero no alcanzan el mínimo del producto.
+          <span className="font-mono text-[10px] uppercase tracking-widest text-mm-txs">Sin {minQty} {unit} disponibles</span>
         ) : qty > 0 ? (
           <QuantityStepper
             qty={qty}
             max={tope}
             onChange={setQty}
-            // Bajar de 1 saca el producto de la canasta.
-            min={1}
+            // Bajar de su mínimo (1 si no tiene) saca el producto de la canasta.
+            min={minQty}
             onBelowMin={() => setQty(0)}
             className="w-full max-w-40 justify-between bg-transparent"
           />

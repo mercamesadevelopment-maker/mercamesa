@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Bike, Clock, FileText, Loader2, Scale, Star, Store, Info, Landmark } from 'lucide-react';
+import { Bike, Clock, FileText, Loader2, Star, Store, Info, Landmark } from 'lucide-react';
 import { useSellerStore } from '@/app/seller/hooks/use-seller-store';
 import { StoreHoursTab } from './components/store-hours-tab';
 import { StoreProfileTab } from './components/store-profile-tab';
@@ -9,15 +9,13 @@ import { StoreReputationTab } from './components/store-reputation-tab';
 import { BankAccountTab } from './components/bank-account-tab';
 import { StoreDocumentsTab } from './components/store-documents-tab';
 import { StoreDeliveryTab } from './components/store-delivery-tab';
-import { StoreMinimumTab } from './components/store-minimum-tab';
 
-type TabKey = 'profile' | 'hours' | 'delivery' | 'minimum' | 'reputation' | 'bank' | 'documents';
+type TabKey = 'profile' | 'hours' | 'delivery' | 'reputation' | 'bank' | 'documents';
 
 const TABS: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: 'profile', label: 'Datos del comercio', icon: Store },
   { key: 'hours', label: 'Horario', icon: Clock },
   { key: 'delivery', label: 'Domicilios', icon: Bike },
-  { key: 'minimum', label: 'Pedido mínimo', icon: Scale },
   { key: 'reputation', label: 'Calificaciones', icon: Star },
   { key: 'bank', label: 'Datos bancarios', icon: Landmark },
   // El tendero solo veía su documentación desde /seller/onboarding, y solo
@@ -121,7 +119,6 @@ export default function SellerSettingsPage() {
         {activeTab === 'profile' && <StoreProfileTab storeId={storeId} />}
         {activeTab === 'hours' && <StoreHoursTab storeId={storeId} />}
         {activeTab === 'delivery' && <StoreDeliveryTab storeId={storeId} />}
-        {activeTab === 'minimum' && <StoreMinimumTab storeId={storeId} />}
         {activeTab === 'reputation' && <StoreReputationTab storeId={storeId} />}
         {activeTab === 'bank' && <BankAccountTab storeId={storeId} />}
         {activeTab === 'documents' && <StoreDocumentsTab storeId={storeId} />}

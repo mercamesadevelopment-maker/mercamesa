@@ -36,7 +36,7 @@ import { CART_SAVINGS_LABEL } from "@/lib/copy/discount-notice";
 import { CARD_TOKENIZATION_ENABLED } from "@/features/payment/config";
 import { CartItem } from "@/features/cart/types/cart.types";
 import { maxQtyFor, offerLimitLabel } from "@/lib/offers/offer-limit";
-import { minimumLabel, missingLabel } from "@/lib/orders/minimum-order";
+import { productMinimumMessage } from "@/lib/orders/product-minimum";
 
 interface CartPanelProps {
   isOpen: boolean;
@@ -67,9 +67,10 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
     isQuoting,
     quoteError,
     canPlaceOrder,
-    minimums,
-    shortfalls,
-    shortfallByStore,
+    minPrice,
+    belowMinimum,
+    productShortfalls,
+    isBelowProductMinimum,
     getPrice,
     handlePlaceOrder,
     saveCard,
@@ -343,16 +344,10 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
 
                     {/* Agrupado por tienda */}
                     <div className="space-y-6">
-                    {cartByStore.map((group, groupIdx) => {
-                      const minimo = minimums[String(group.store.id)];
-                      const faltante = shortfallByStore.get(String(group.store.id));
-                      return (
+                    {cartByStore.map((group, groupIdx) => (
                       <div
                         key={group.store.id || groupIdx}
-                        className={cn(
-                          "bg-white border rounded-2xl p-4 space-y-4 shadow-sm",
-                          faltante ? "border-amber-300" : "border-mm-crd/40",
-                        )}
+                        className="bg-white border border-mm-crd/40 rounded-2xl p-4 space-y-4 shadow-sm"
                       >
                         {/* Store Header */}
                         <div className="flex items-center justify-between pb-3 border-b border-mm-gbg">
@@ -360,18 +355,9 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                             <span className="text-xl">
                               {group.store.emoji || "🏪"}
                             </span>
-                            <div className="min-w-0">
-                              <h3 className="font-bold text-mm-g text-base leading-tight">
-                                {group.store.name}
-                              </h3>
-                              {/* El pedido mínimo de este comercio: se cumple
-                                  comercio por comercio, no en toda la canasta. */}
-                              {minimumLabel(minimo) && (
-                                <p className="font-mono text-[10px] uppercase tracking-wide text-mm-txw mt-0.5">
-                                  Mínimo {minimumLabel(minimo)}
-                                </p>
-                              )}
-                            </div>
+                            <h3 className="font-bold text-mm-g text-base leading-tight">
+                              {group.store.name}
+                            </h3>
                           </div>
                           {/* Lo que suma esta tienda: con varias en la canasta
                               el subtotal del pie ya no dice cuánto es de cada una. */}
@@ -384,16 +370,6 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                             )}
                           </span>
                         </div>
-
-                        {faltante && (
-                          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
-                            <p className="text-[11px] text-amber-900 leading-relaxed">
-                              Te faltan <span className="font-bold">{missingLabel(faltante)}</span> para
-                              el pedido mínimo de este comercio.
-                            </p>
-                          </div>
-                        )}
 
                         {/* Store Products */}
                         {group.items.map((item, itemIdx) => (
@@ -428,6 +404,21 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                                   </span>
                                 </p>
 
+                                {/* La cantidad mínima del producto: el contador no baja de ahí. */}
+                                {(item.minQty ?? 1) > 1 && (
+                                  <p className="font-mono text-[10px] font-bold text-tinta mt-0.5">
+                                    Mínimo {item.minQty} {item.unit || "und"}
+                                  </p>
+                                )}
+                                {isBelowProductMinimum(item.id) && (
+                                  <div className="flex items-center gap-1.5 text-[10px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg mt-1">
+                                    <AlertTriangle className="w-3 h-3 shrink-0 text-amber-600" />
+                                    <span>
+                                      Este producto se vende desde {item.minQty} {item.unit || "und"}. Sube la cantidad o quítalo.
+                                    </span>
+                                  </div>
+                                )}
+
                                 {/* El máximo por pedido de la oferta: el contador no lo pasa. */}
                                 {item.offerMaxQty != null && !item.offerExpired && (
                                   <p className="text-[10px] font-bold text-arcilla-oscura mt-0.5">
@@ -457,11 +448,13 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                                     savings={savingsByItem.get(item.id)?.savings}
                                   />
 
-                                  {/* Control de cantidad. Bajar de 1 no quita el
-                                      producto de una: pide confirmación. */}
+                                  {/* Control de cantidad. Bajar de su mínimo (1 si
+                                      no tiene) no quita el producto de una: pide
+                                      confirmación. */}
                                   <QuantityStepper
                                     size="sm"
                                     qty={item.qty}
+                                    min={Math.min(item.minQty ?? 1, item.qty)}
                                     max={maxQtyFor(item.stock, item.offerMaxQty)}
                                     onChange={(next) =>
                                       updateCartQty(item.id, next)
@@ -491,8 +484,7 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                           </div>
                         ))}
                       </div>
-                      );
-                    })}
+                    ))}
                     </div>
                     </div>
                   </motion.div>
@@ -657,14 +649,19 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                     // El mínimo se avisa acá y no al pagar: no depende del
                     // domicilio, así que no hay razón para pedir la dirección
                     // primero y rechazar el pedido al final.
-                    disabled={shortfalls.length > 0}
+                    disabled={belowMinimum !== null || productShortfalls.length > 0}
                     className="w-full py-4 text-lg"
                   >
                     Continuar
                   </Button>
-                  {shortfalls.length > 0 && (
+                  {productShortfalls.length > 0 && (
                     <p className="text-[11px] text-amber-800 text-center mt-2">
-                      {mensajeMinimo(shortfalls)}
+                      {productMinimumMessage(productShortfalls)}
+                    </p>
+                  )}
+                  {minPrice !== null && belowMinimum && (
+                    <p className="text-[11px] text-amber-800 text-center mt-2">
+                      {mensajeMinimo(belowMinimum, minPrice)}
                     </p>
                   )}
                 </>

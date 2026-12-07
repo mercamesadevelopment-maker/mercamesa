@@ -83,27 +83,18 @@ export async function loadLatestPricingRow(supabase: SupabaseClient<any>) {
   return data;
 }
 
-/** El pedido mínimo de MercaMesa: el de los comercios que no tienen uno propio. */
-export interface OrderMinimums {
-  price: number | null;
-  weightKg: number | null;
-}
-
 /**
- * El pedido mínimo de MercaMesa vigente, en precio y en peso. `null` en un campo
- * si no hay. Cada comercio puede tener el suyo (`lib/orders/load-minimums.ts`).
+ * El valor mínimo de compra vigente, o `null` si no hay. Lo usan el carrito (en
+ * el navegador, como aviso) y la creación del pedido (la regla).
  */
-export async function loadOrderMinimums(supabase: SupabaseClient<any>): Promise<OrderMinimums> {
+export async function loadOrderMinPrice(supabase: SupabaseClient<any>): Promise<number | null> {
   const { data, error } = await supabase
     .from('pricing_settings_history')
-    .select('order_min_price, order_min_weight_kg')
+    .select('order_min_price')
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
 
   if (error) throw error;
-  return {
-    price: data?.order_min_price == null ? null : Number(data.order_min_price),
-    weightKg: data?.order_min_weight_kg == null ? null : Number(data.order_min_weight_kg),
-  };
+  return data?.order_min_price == null ? null : Number(data.order_min_price);
 }

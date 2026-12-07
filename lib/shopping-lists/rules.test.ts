@@ -81,6 +81,24 @@ describe('listNameFromOrder', () => {
 });
 
 describe('planCartFromList', () => {
+  it('sube la cantidad a la mínima del producto y no lo agrega si no hay existencias para ella', () => {
+    const plan = planCartFromList(
+      [
+        item({ storeProductId: 'yuca', name: 'Yuca', quantity: 5, stock: 100, minQty: 20 }),
+        item({ storeProductId: 'papa', name: 'Papa', quantity: 25, stock: 100, minQty: 20 }),
+        item({ storeProductId: 'arracacha', name: 'Arracacha', quantity: 20, stock: 12, minQty: 20 }),
+      ],
+      [],
+      null
+    );
+    expect(plan.add.map((a) => [a.item.name, a.qty])).toEqual([
+      ['Yuca', 20],
+      ['Papa', 25],
+    ]);
+    expect(plan.skip).toEqual([{ item: expect.objectContaining({ name: 'Arracacha' }), reason: 'bajo_minimo' }]);
+    expect(cartPlanSummary(plan)).toContain('Subieron a su cantidad mínima: Yuca.');
+  });
+
   it('con la canasta vacía, el punto lo pone el primer renglón disponible', () => {
     const plan = planCartFromList(
       [

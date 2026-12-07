@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { chatRole } from './identity';
 import { toPaymentStatus, type RefundRow } from '@/lib/orders/buyer-payment';
-import { purchaseRules, storeMinimumViews } from '@/lib/orders/purchase-rules';
+import { purchaseRules } from '@/lib/orders/purchase-rules';
 import { pickupPoints, type CoverageStoreRow } from '@/lib/orders/coverage';
 import { MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
-import { toPaymentStatusView } from './views';
+import { toPaymentStatusView, toProductView } from './views';
+import { toStorefrontItem } from '@/lib/store-products/storefront';
 
 describe('identificar_usuario: el rol para el chat', () => {
   it('tendero, logística, patinador y comprador', () => {
@@ -73,25 +74,22 @@ describe('reglas_de_compra', () => {
   });
 });
 
-describe('reglas_de_compra: el mínimo de cada comercio', () => {
-  const global = { price: 12000, weightKg: 1.5 };
-  const fila = (id: string, precio: number | null, peso: number | null) => ({
-    id,
-    name: `Comercio ${id}`,
-    min_order_price: precio,
-    min_order_weight_kg: peso,
+describe('buscar_productos: la cantidad mínima de cada producto', () => {
+  const fila = {
+    id: 'p1', store_id: 's1', price_per_unit: 3000, stock: 80, is_featured: false, featured_at: null,
+    product_name: 'Yuca', product_image_url: null, category_name: 'Tubérculos', parent_category_name: null,
+    catalog_product_id: 'c1', store_name: 'Guarapazo', store_slug: 'guarapazo', marketplace_name: 'Minorista',
+    unit_abbreviation: 'kg',
+  };
+
+  it('«se vende desde 20 kg» sale como cantidad_minima; 1 o 0 es null', () => {
+    expect(toProductView(toStorefrontItem({ ...fila, min_order_qty: 20 }, undefined)).cantidad_minima).toBe(20);
+    expect(toProductView(toStorefrontItem({ ...fila, min_order_qty: 1 }, undefined)).cantidad_minima).toBeNull();
+    expect(toProductView(toStorefrontItem({ ...fila, min_order_qty: 0 }, undefined)).cantidad_minima).toBeNull();
   });
 
-  it('el propio del comercio; el que no lo tiene, campo por campo, el de MercaMesa', () => {
-    const [a, b] = storeMinimumViews([fila('a', 30000, null), fila('b', null, 2)], global, ['a', 'b']);
-    expect(a).toMatchObject({ minPrice: 30000, minWeightKg: 1.5, priceSource: 'comercio', weightSource: 'mercamesa' });
-    expect(b).toMatchObject({ minPrice: 12000, minWeightKg: 2, priceSource: 'mercamesa', weightSource: 'comercio' });
-  });
-
-  it('un 0 propio es «sin mínimo» y respeta el orden pedido', () => {
-    const r = storeMinimumViews([fila('b', 0, 0), fila('a', null, null)], global, ['a', 'b']);
-    expect(r.map((m) => m.storeId)).toEqual(['a', 'b']);
-    expect(r[1]).toMatchObject({ minPrice: null, minWeightKg: null, priceSource: 'comercio' });
+  it('reglas_de_compra explica el mínimo por producto', () => {
+    expect(purchaseRules(12000, []).minimumRule).toMatch(/cantidad_minima/);
   });
 });
 

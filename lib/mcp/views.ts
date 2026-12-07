@@ -27,6 +27,8 @@ export function toProductView(p: StorefrontItem, code: string | null = null) {
     oferta: p.offer?.label ?? null,
     // Más de esto no entra al pedido (`reglas_de_compra`).
     maximo_por_pedido: p.offer?.maxQtyPerOrder ?? null,
+    // «Se vende desde 20 kg»: menos de esto no entra al pedido (`reglas_de_compra`).
+    cantidad_minima: p.min_order_qty > 1 ? p.min_order_qty : null,
     existencias: p.stock,
     imagen: p.imageSignedUrl,
   };
