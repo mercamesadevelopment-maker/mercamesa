@@ -1,9 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
-import { loadOrderMinimums } from '@/lib/pricing/settings';
+import { loadOrderMinPrice } from '@/lib/pricing/settings';
 import { carrierOf, receiverOf } from './consolidation';
 import { normalizeText } from '@/lib/utils/text';
-import { effectiveMinimum, type GlobalMinimum } from './minimum-order';
 
 /**
  * Las reglas para armar un pedido, dichas para el chat de Meteor
@@ -42,9 +41,7 @@ export function marketplaceRules(m: MarketplaceRow): MarketplaceRules {
 
 export interface PurchaseRules {
   minimumOrder: number | null;
-  /** El peso mínimo de MercaMesa (kg), o `null`. */
-  minimumWeightKg: number | null;
-  /** Cómo se cumple el mínimo: comercio por comercio, en precio y en peso. */
+  /** Cómo se cumple el mínimo: por producto y, sobre todo el pedido, el valor de MercaMesa. */
   minimumRule: string;
   maxStoresPerOrder: number;
   sameMarketplaceOnly: string;
@@ -53,16 +50,11 @@ export interface PurchaseRules {
 }
 
 export const MINIMUM_RULE =
-  'El pedido mínimo se cumple comercio por comercio: la parte de cada comercio tiene que alcanzar su mínimo de valor y de peso (el peso cuenta solo los productos por kg o lb). Cada comercio puede tener el suyo; el que no lo tiene usa el de MercaMesa (`minimo_de_compra` y `peso_minimo_kg`). Si a un comercio le falta, `crear_orden` responde `DATOS_INVALIDOS` diciendo a qué comercio y cuánto le falta.';
+  'Cada producto puede tener una cantidad mínima por pedido, en su unidad (`cantidad_minima` en buscar_productos y detalle_producto; `null` es sin mínimo): un comercio mayorista vende, por ejemplo, desde 20 kg de cada producto. Además, el pedido completo tiene que llegar al valor mínimo de MercaMesa (`minimo_de_compra`). Si un producto no llega a su cantidad mínima o el pedido no llega al valor, `crear_orden` responde `DATOS_INVALIDOS` diciendo qué falta.';
 
-export function purchaseRules(
-  minimumOrder: number | null,
-  marketplaces: MarketplaceRow[],
-  minimumWeightKg: number | null = null
-): PurchaseRules {
+export function purchaseRules(minimumOrder: number | null, marketplaces: MarketplaceRow[]): PurchaseRules {
   return {
     minimumOrder,
-    minimumWeightKg,
     minimumRule: MINIMUM_RULE,
     maxStoresPerOrder: MAX_STORES_PER_ORDER,
     sameMarketplaceOnly:
@@ -79,7 +71,7 @@ export async function loadPurchaseRules(
   plaza?: string | null
 ): Promise<PurchaseRules> {
   const [minimo, { data, error }] = await Promise.all([
-    loadOrderMinimums(service),
+    loadOrderMinPrice(service),
     service.from('marketplaces').select('name, slug, runner_enabled, logistics_enabled').eq('is_active', true).order('name'),
   ]);
   if (error) throw new Error(`No se pudieron leer las plazas: ${error.message}`);
@@ -88,53 +80,5 @@ export async function loadPurchaseRules(
   const plazas = ((data ?? []) as MarketplaceRow[]).filter(
     (m) => !buscada || normalizeText(m.name).includes(buscada) || m.slug === buscada
   );
-  return purchaseRules(minimo.price, plazas, minimo.weightKg);
-}
-
-/** Lo mínimo de un comercio, tal como lo lee el chat. */
-export interface StoreMinimumView {
-  storeId: string;
-  storeName: string;
-  minPrice: number | null;
-  minWeightKg: number | null;
-  /** De dónde sale cada valor: del comercio o de MercaMesa. */
-  priceSource: 'comercio' | 'mercamesa';
-  weightSource: 'comercio' | 'mercamesa';
-}
-
-export interface StoreMinimumRow {
-  id: string;
-  name: string;
-  min_order_price: number | string | null;
-  min_order_weight_kg: number | string | null;
-}
-
-/** El mínimo efectivo de cada comercio, en el orden en que se pidieron. Sin base. */
-export function storeMinimumViews(rows: StoreMinimumRow[], global: GlobalMinimum, order: string[] = []): StoreMinimumView[] {
-  const pos = new Map(order.map((id, i) => [id, i]));
-  return [...rows]
-    .sort((a, b) => (pos.get(a.id) ?? Infinity) - (pos.get(b.id) ?? Infinity))
-    .map((row) => {
-      const m = effectiveMinimum(row, global);
-      return {
-        storeId: row.id,
-        storeName: row.name,
-        minPrice: m.price,
-        minWeightKg: m.weightKg,
-        priceSource: m.priceSource,
-        weightSource: m.weightSource,
-      };
-    });
-}
-
-/** El mínimo de los comercios activos que se nombren. Uno inactivo o que no existe no sale. */
-export async function loadStoreMinimumViews(service: SupabaseClient<any>, storeIds: string[]): Promise<StoreMinimumView[]> {
-  const ids = [...new Set(storeIds.filter(Boolean))];
-  if (ids.length === 0) return [];
-  const [global, { data, error }] = await Promise.all([
-    loadOrderMinimums(service),
-    service.from('stores').select('id, name, min_order_price, min_order_weight_kg').in('id', ids).eq('is_active', true),
-  ]);
-  if (error) throw new Error(`No se pudo leer el pedido mínimo de los comercios: ${error.message}`);
-  return storeMinimumViews((data ?? []) as StoreMinimumRow[], global, ids);
+  return purchaseRules(minimo, plazas);
 }

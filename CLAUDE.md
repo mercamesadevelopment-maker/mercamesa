@@ -426,17 +426,29 @@ Domicilios), con `StoreOwnDeliveryFields` de `features/stores`.
 
 ## Pedido mínimo
 
-Cada comercio puede fijar su pedido mínimo en valor y en peso (`stores.min_order_price` y `min_order_weight_kg`).
-Lo editan el admin (`StoreModal`) y el comerciante (Ajustes → Pedido mínimo), con `StoreMinimumOrderFields` de
-`features/stores`. Un campo vacío (`null`) usa el de MercaMesa: `order_min_price` y `order_min_weight_kg` de
-`pricing_settings_history`, en Parametrización → Pedido Mínimo. Un 0 propio es «sin mínimo».
+Hay dos, y se cumplen los dos:
 
-- **Se cumple comercio por comercio:** en un pedido de varios comercios, la parte de cada uno alcanza su valor y su
-  peso; lo que sobra en uno no cubre a otro.
-- **Peso:** solo los productos por kg o lb (`itemWeightKg`). Muchos en «g» son paquetes con precio de paquete.
-- **Reglas:** `lib/orders/minimum-order.ts` (puras, con pruebas). Lee `loadStoreMinimums` (`lib/orders/load-minimums.ts`).
-- **Quién decide:** `assertMinimumPurchase` al crear el pedido, también por el MCP. La canasta solo avisa, con
-  `GET /api/orders/minimums`.
+- **Por producto:** `store_products.min_order_qty`, en la unidad del producto. Un comercio mayorista vende «desde 20 kg»
+  de cada cosa. 1 o menos es sin mínimo, y un decimal sube al entero siguiente (`minQtyOf`). Lo fija el comerciante
+  («Cantidad mínima por pedido» en Mis productos, o la columna «Pedido mínimo» del Excel) y el admin en el catálogo.
+- **Del pedido completo:** el valor de MercaMesa, `order_min_price` de `pricing_settings_history` (Parametrización →
+  Pedido Mínimo), sobre el subtotal de todos los productos.
+
+Detalles:
+
+- **Reglas:** `lib/orders/product-minimum.ts`, puras y con pruebas.
+- **Quién decide:** `assertMinimumPurchase`, al crear el pedido y también por el MCP. Responde `below_product_minimum`
+  o `below_minimum`. La venta de mostrador no tiene mínimos.
+- **La vitrina** expone `min_order_qty` en `vitrina_productos`.
+- **Al agregar:** la tarjeta y la página del producto lo agregan con su mínimo (`initialQty`) y el contador no baja de
+  ahí. Si las existencias no alcanzan el mínimo, no se puede agregar.
+- **La canasta** avisa en la línea y bloquea «Continuar».
+- **Listas de compras:** suben la cantidad al mínimo.
+- **MCP:** responde `cantidad_minima`.
+
+El mínimo por comercio en valor y peso (`stores.min_order_price`, `min_order_weight_kg` y `order_min_weight_kg`) duró una
+versión. El cliente quería «20 kg de cada producto», no un total por comercio. Esas columnas ya no se usan y se borran
+en una migración aparte.
 
 ## Saldo a favor y pasarela
 

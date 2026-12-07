@@ -8,26 +8,22 @@ import { Table } from '@/components/ui/table/components/Table';
 import { useTable } from '@/components/ui/table/hooks/useTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-fields';
-import { formatCOP, formatQuantity } from '@/lib/utils/format';
+import { formatCOP } from '@/lib/utils/format';
 import { Modal } from '@/components/ui/modal/modal';
 
 export function OrderMinPriceTab() {
-  const { history, currentMinPrice, currentMinWeightKg, currentAdjustment, loading, error, addAdjustment } = useOrderMinPrice();
+  const { history, currentMinPrice, currentAdjustment, loading, error, addAdjustment } = useOrderMinPrice();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ min_price: '', min_weight_kg: '', notes: '' });
+  const [formData, setFormData] = useState({ min_price: '', notes: '' });
 
   const {
     page, setPage, rowsPerPage, setRowsPerPage, sortKey, sortOrder, handleSort, paginatedData, totalPages
   } = useTable({ initialData: history });
 
   const handleOpenAdd = () => {
-    setFormData({
-      min_price: currentMinPrice ? String(currentMinPrice) : '',
-      min_weight_kg: currentMinWeightKg != null ? String(currentMinWeightKg) : '',
-      notes: '',
-    });
+    setFormData({ min_price: currentMinPrice ? String(currentMinPrice) : '', notes: '' });
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -37,11 +33,7 @@ export function OrderMinPriceTab() {
     try {
       setIsSubmitting(true);
       setFormError(null);
-      await addAdjustment(
-        Number(formData.min_price),
-        formData.min_weight_kg.trim() === '' ? null : Number(formData.min_weight_kg),
-        formData.notes
-      );
+      await addAdjustment(Number(formData.min_price), formData.notes);
       setIsModalOpen(false);
     } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : 'Error al guardar');
@@ -67,16 +59,6 @@ export function OrderMinPriceTab() {
       sortable: true,
       render: (item: OrderMinPriceHistoryRow) => (
         <span className="font-bold text-mm-g">{formatCOP(item.min_price)}</span>
-      ),
-    },
-    {
-      key: 'min_weight_kg',
-      label: 'Peso Mínimo',
-      sortable: true,
-      render: (item: OrderMinPriceHistoryRow) => (
-        <span className="font-mono text-sm text-mm-txs">
-          {item.min_weight_kg != null ? `${formatQuantity(Number(item.min_weight_kg))} kg` : '—'}
-        </span>
       ),
     },
     {
@@ -106,17 +88,8 @@ export function OrderMinPriceTab() {
             <Wallet className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-mm-txw">Pedido mínimo vigente</p>
-            <p className="text-3xl font-display text-mm-g">
-              {formatCOP(currentMinPrice)}
-              {currentMinWeightKg != null && (
-                <span className="ml-2 font-mono text-lg text-mm-txs">· {formatQuantity(Number(currentMinWeightKg))} kg</span>
-              )}
-            </p>
-            <p className="mt-1 max-w-md text-xs text-mm-txs">
-              Lo cumple cada comercio por separado. Es el de los comercios que no tienen uno propio: cada comercio puede
-              fijar el suyo en Ajustes, o el admin en Comercios.
-            </p>
+            <p className="text-xs font-bold uppercase tracking-widest text-mm-txw">Precio mínimo vigente</p>
+            <p className="text-3xl font-display text-mm-g">{formatCOP(currentMinPrice)}</p>
             {currentAdjustment && (
               <p className="text-xs text-mm-txs mt-1 flex items-center gap-3">
                 <span className="flex items-center gap-1"><User className="w-3 h-3" /> {currentAdjustment.profiles?.full_name || 'Sistema'}</span>
@@ -146,7 +119,7 @@ export function OrderMinPriceTab() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Nuevo Ajuste del Pedido Mínimo"
+        title="Nuevo Ajuste de Precio Mínimo"
         maxWidth="max-w-md"
       >
         <div className="p-8">
@@ -167,17 +140,6 @@ export function OrderMinPriceTab() {
               placeholder="Ej: 20000"
               required
             />
-
-            <Input
-              label="Peso mínimo (kg, opcional)"
-              type="number"
-              min="0"
-              step="0.01"
-              value={formData.min_weight_kg}
-              onChange={(e) => setFormData({ ...formData, min_weight_kg: e.target.value })}
-              placeholder="Ej: 2. Vacío: sin peso mínimo"
-            />
-            <p className="-mt-2 ml-1 text-[11px] text-mm-txw">Cuenta solo los productos que se venden por kg o lb.</p>
 
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-mm-txs ml-1">Observación del ajuste</label>

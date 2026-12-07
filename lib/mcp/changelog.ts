@@ -45,6 +45,33 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.0.0',
+    fecha: '2026-12-08',
+    resumen:
+      'El pedido mínimo pasa a ser por producto («se vende desde 20 kg» de cada uno). Se retira el mínimo por comercio de la 2.13.0.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'buscar_productos y detalle_producto',
+        detalle:
+          'Campo `cantidad_minima`: la cantidad mínima por pedido de ese producto, en su `unidad` (por ejemplo 20 con `kg`: se vende desde 20 kg). `null` es sin mínimo. Menos de eso no entra al pedido.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'crear_orden',
+        detalle:
+          'Si un producto no llega a su `cantidad_minima`, responde `DATOS_INVALIDOS` y `message` dice cuál, por ejemplo «Yuca de Guarapazo se vende desde 20 kg (llevas 5 kg).». El valor mínimo de MercaMesa (`minimo_de_compra`) vuelve a medirse sobre todo el pedido, no comercio por comercio.',
+      },
+      {
+        tipo: 'retirado',
+        donde: 'reglas_de_compra',
+        detalle:
+          'Se retiran `peso_minimo_kg`, la entrada `tienda_ids` y `minimos_por_comercio`: los comercios ya no tienen un mínimo propio de valor ni de peso. Si se manda `tienda_ids`, se ignora. `regla_del_minimo` sigue y ahora explica el mínimo por producto.',
+        rompe: true,
+      },
+    ],
+  },
+  {
     version: '2.13.0',
     fecha: '2026-12-08',
     resumen: 'Pedido mínimo por comercio, en valor y en peso.',

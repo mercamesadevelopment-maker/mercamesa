@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils/cn';
 
-export function Input({ label, error, className, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }) {
+export function Input({ label, error, hint, className, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string; hint?: string }) {
   return (
     <div className="flex flex-col gap-1.5 w-full">
       {label && <label className="text-sm font-medium text-mm-txs ml-1">{label}</label>}
@@ -13,7 +13,11 @@ export function Input({ label, error, className, ...props }: React.InputHTMLAttr
         )}
         {...props}
       />
-      {error && <span className="text-xs text-r ml-1">{error}</span>}
+      {error ? (
+        <span className="text-xs text-r ml-1">{error}</span>
+      ) : (
+        hint && <span className="text-xs text-mm-txw ml-1">{hint}</span>
+      )}
     </div>
   );
 }

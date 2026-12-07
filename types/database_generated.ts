@@ -4716,6 +4716,7 @@ export type Database = {
           is_featured: boolean | null
           marketplace_id: string | null
           marketplace_name: string | null
+          min_order_qty: number | null
           parent_category_name: string | null
           price_per_unit: number | null
           product_image_url: string | null
