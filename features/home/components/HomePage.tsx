@@ -18,6 +18,7 @@ import { CarolinaCard } from './CarolinaCard';
 import { HomeSteps } from './HomeSteps';
 import { HomeMission } from './HomeMission';
 import { HowItWorks } from './HowItWorks';
+import { HomeVideoModal } from './HomeVideoModal';
 import { HomeFooter } from './HomeFooter';
 
 /**
@@ -103,6 +104,8 @@ export function HomePage({ whatsappUrl }: { whatsappUrl: string | null }) {
         <HowItWorks videoRef={video.videoRef} autoPlay={video.autoPlay} />
         <HomeFooter terms={terms} privacy={privacy} />
       </div>
+
+      <HomeVideoModal isOpen={video.isOpen} onClose={video.close} />
 
       <AnimatePresence>
         {isLoginOpen && (

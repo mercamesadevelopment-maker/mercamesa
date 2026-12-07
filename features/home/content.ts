@@ -24,7 +24,24 @@ export const HOME_STEPS: { icon: StepIcon; title: string; subtitle: string }[] =
   { icon: 'home', title: '3. Llega a tu mesa', subtitle: 'Escogido por los comerciantes para ti' },
 ];
 
-export const HOME_VIDEO_CARD = { title: 'Mira el video', subtitle: 'La historia de la plaza · 1:24' };
+/** El video de MercaMesa, en el canal de YouTube (@Mercamesa). */
+export const HOME_STORY_VIDEO = {
+  youtubeId: 'eQbBoWWrXHA',
+  title: 'Bienvenido a MercaMesa',
+  duration: '1:30',
+};
+
+/**
+ * Con `youtube-nocookie`, YouTube no deja cookies hasta que la persona le da
+ * reproducir. Arranca solo porque se abre con un clic; `rel=0`: al terminar,
+ * sugiere videos del mismo canal y no de otros.
+ */
+export const HOME_STORY_VIDEO_EMBED = `https://www.youtube-nocookie.com/embed/${HOME_STORY_VIDEO.youtubeId}?autoplay=1&rel=0&playsinline=1`;
+
+export const HOME_VIDEO_CARD = {
+  title: 'Mira el video',
+  subtitle: `${HOME_STORY_VIDEO.title} · ${HOME_STORY_VIDEO.duration}`,
+};
 
 export const HOME_VALUES = ['Frescura de verdad', 'Precio justo', 'Orgullo por la plaza'];
 
