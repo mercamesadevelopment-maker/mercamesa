@@ -19,7 +19,7 @@ export function useTopbar() {
 
   const handleLogout = async () => {
     const supabase = createSupabaseBrowserClient();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
     router.push('/');
     setShowProfileMenu(false);
   };
