@@ -99,7 +99,7 @@ export async function POST(request: Request) {
      * lo grave.
      */
     const deshacerSesion = async () => {
-      if (conCookies) await supabase.auth.signOut()
+      if (conCookies) await supabase.auth.signOut({ scope: 'local' })
     }
 
     // El rol y el estado se vuelven a leer por ID, que es lo único fiable: acá
