@@ -114,7 +114,7 @@ function AccountTabContent() {
 
   // `scope: 'global'` revoca los tokens de refresco de TODAS las sesiones del
   // usuario, no solo la de este navegador. Es lo que se necesita ante una
-  // sospecha de suplantación; sin el scope solo cerraría la sesión actual.
+  // sospecha de suplantación. Los demás cierres de sesión van con 'local'.
   const handleSignOutEverywhere = async () => {
     setSigningOutAll(true);
     try {
