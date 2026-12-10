@@ -88,6 +88,11 @@ describe('buscar_productos: la cantidad mínima de cada producto', () => {
     expect(toProductView(toStorefrontItem({ ...fila, min_order_qty: 0 }, undefined)).cantidad_minima).toBeNull();
   });
 
+  it('el «Mín. mayorista» de la tabla del comercio también cuenta', () => {
+    const vista = toProductView(toStorefrontItem({ ...fila, min_order_qty: 1, wholesale_min_qty: 20 }, undefined));
+    expect(vista.cantidad_minima).toBe(20);
+  });
+
   it('reglas_de_compra explica el mínimo por producto', () => {
     expect(purchaseRules(12000, []).minimumRule).toMatch(/cantidad_minima/);
   });

@@ -1,9 +1,9 @@
 -- La cantidad mínima por producto en la vitrina, que la canasta y el MCP leen.
--- Migración: 20261211100000_minimo_por_producto.sql
+-- Migraciones: 20261211100000_minimo_por_producto.sql y 20261212100000_minimo_desde_min_mayorista.sql
 
 begin;
 \ir _helpers/fixtures.inc
-select plan(3);
+select plan(4);
 
 insert into public.catalog_products (id, name, slug, siigo_id)
 values ('00000000-0000-0000-0000-000000000820', 'Yuca prueba', 'yuca-prueba', 'P820');
@@ -19,6 +19,7 @@ values ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-0000000
 update public.stores set is_active = true where id = '00000000-0000-0000-0000-000000000101';
 
 select has_column('public', 'vitrina_productos', 'min_order_qty', 'la vitrina expone la cantidad mínima');
+select has_column('public', 'vitrina_productos', 'wholesale_min_qty', 'y el mínimo mayorista, que también cuenta como mínimo');
 
 select is(
   (select min_order_qty from public.vitrina_productos where product_name = 'Yuca prueba'),

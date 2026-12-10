@@ -18,7 +18,12 @@ import { CartItem } from '@/features/cart/types/cart.types';
 import { formatCOP } from '@/lib/utils/format';
 import { checkoutCartDb, clearCartDb, fetchOrderMinPrice } from '../services/cart.service';
 import { creditPreview, creditRequested } from '@/lib/pricing/credit-preview';
-import { productMinimumMessage, productMinimumShortfalls, type ProductMinimumLine } from '@/lib/orders/product-minimum';
+import {
+  exemptFromOrderMinimum,
+  productMinimumMessage,
+  productMinimumShortfalls,
+  type ProductMinimumLine,
+} from '@/lib/orders/product-minimum';
 import { quoteCheckout, type CheckoutQuote } from '../services/checkout-quote.service';
 import { cartSavings, NO_SAVINGS } from '../utils/cart-savings';
 import { CARD_TOKENIZATION_ENABLED } from '@/features/payment/config';
@@ -135,10 +140,14 @@ export function useCheckout() {
 
   /**
    * Cuánto falta para el mínimo, o `null` si ya se alcanzó. Se mide sobre toda
-   * la canasta, igual que lo hace el servidor (`assertMinimumPurchase`).
+   * la canasta, igual que lo hace el servidor (`assertMinimumPurchase`). Una canasta
+   * con algún producto de mínimo propio no lo pide (`exemptFromOrderMinimum`).
    */
   const belowMinimum: FaltanteDelMinimo | null =
-    minPrice !== null && cartState.items.length > 0 && subtotal < minPrice
+    minPrice !== null &&
+    cartState.items.length > 0 &&
+    !exemptFromOrderMinimum(cartState.items.map((i) => ({ minQty: i.minQty ?? 1 }))) &&
+    subtotal < minPrice
       ? { subtotal, shortfall: minPrice - subtotal }
       : null;
 

@@ -1,5 +1,5 @@
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
-import { minQtyOf } from '@/lib/orders/product-minimum';
+import { productMinQty } from '@/lib/orders/product-minimum';
 import { loadOrderMinPrice } from '@/lib/pricing/settings';
 import { CartItem } from '@/features/cart/types/cart.types';
 import { getSupabaseImageUrl, PRESET_THUMBNAIL } from '@/lib/supabase/supabase-image';
@@ -25,6 +25,7 @@ export async function fetchCart(buyerId: string): Promise<CartItem[]> {
         wholesale_price,
         stock,
         min_order_qty,
+        wholesale_min_qty,
         store_id,
         unit_id,
         catalog_products ( name, image_url, categories ( name ) ),
@@ -131,7 +132,7 @@ export async function fetchCart(buyerId: string): Promise<CartItem[]> {
       qty: item.quantity,
       wsMin: Number(sp?.wholesale_min_qty || 0),
       minStock: Number(sp?.min_order_qty || 0),
-      minQty: minQtyOf(sp?.min_order_qty),
+      minQty: productMinQty(sp?.min_order_qty, sp?.wholesale_min_qty),
       desc: sp?.description || '',
       status: sp?.is_active ? 'active' : 'inactive',
       offerId: validOfferId,

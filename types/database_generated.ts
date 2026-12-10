@@ -4728,6 +4728,7 @@ export type Database = {
           store_name: string | null
           store_slug: string | null
           unit_abbreviation: string | null
+          wholesale_min_qty: number | null
         }
         Relationships: [
           {

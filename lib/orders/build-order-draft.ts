@@ -4,7 +4,7 @@ import { MAX_STORES_PER_ORDER, offerLimitMessage, offerLimitViolations, tooManyS
 import { isBuyerBlocked } from '@/lib/stores/buyer-blocks';
 import { loadOrderMinPrice } from '@/lib/pricing/settings';
 import { MIXED_PICKUP_MESSAGE, sharePickupPoint } from './pickup-group';
-import { minQtyOf, productMinimumMessage, productMinimumShortfalls, type ProductMinimumLine } from './product-minimum';
+import { exemptFromOrderMinimum, productMinQty, productMinimumMessage, productMinimumShortfalls, type ProductMinimumLine } from './product-minimum';
 
 /**
  * Lo que un pedido es, antes de cobrarlo: qué productos, a qué precio y de qué
@@ -134,7 +134,7 @@ export async function buildOrderDraft(
   const { data: dbProducts, error: productsError } = await supabase
     .from('store_products')
     .select(
-      `id, price_per_unit, wholesale_price, store_id, stock, is_active, min_order_qty,
+      `id, price_per_unit, wholesale_price, store_id, stock, is_active, min_order_qty, wholesale_min_qty,
        catalog_products ( name, iva_rate ),
        measurement_units ( abbreviation ),
        stores ( name, pickup_group, is_active )`
@@ -278,7 +278,7 @@ export async function buildOrderDraft(
       name: item.catalog_name,
       storeName: producto?.stores?.name ?? 'Comercio',
       quantity: item.quantity,
-      minQty: minQtyOf(producto?.min_order_qty),
+      minQty: productMinQty(producto?.min_order_qty, producto?.wholesale_min_qty),
       unit: item.unit_name,
     };
   });
@@ -303,9 +303,13 @@ export function assertProductMinimums(draft: Pick<OrderDraft, 'productMinimums'>
  * Con una sola tienda por pedido daba igual decir «por tienda» o «por pedido».
  * Con varias no: el mínimo existe para que valga la pena despachar un domicilio,
  * y el domicilio es uno por pedido. Lanza si no se alcanza.
+ *
+ * Un pedido con algún producto de mínimo propio no pide el valor de MercaMesa
+ * (`exemptFromOrderMinimum`): ese comercio vende por cantidad.
  */
 export async function assertMinimumPurchase(supabase: SupabaseClient<any>, draft: OrderDraft): Promise<void> {
   assertProductMinimums(draft);
+  if (exemptFromOrderMinimum(draft.productMinimums ?? [])) return;
   const minimo = await loadOrderMinPrice(supabase);
   if (minimo === null || draft.productsSubtotal >= minimo) return;
 
