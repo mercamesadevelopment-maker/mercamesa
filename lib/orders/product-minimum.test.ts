@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  exemptFromOrderMinimum,
   initialQty,
   minQtyOf,
+  productMinQty,
   productMinimumMessage,
   productMinimumShortfalls,
   visibleMinQty,
@@ -17,6 +19,29 @@ describe('minQtyOf: la cantidad mínima de un producto', () => {
     expect(minQtyOf('20.000')).toBe(20);
     expect(minQtyOf(2.5)).toBe(3);
     expect(visibleMinQty(20)).toBe(20);
+  });
+});
+
+describe('productMinQty: «Mín. mayorista» también es mínimo', () => {
+  it('Guarapazo puso 20 en «Mín. mayorista» y 1 en el mínimo por pedido: el mínimo es 20', () => {
+    expect(productMinQty('1.000', '20.000')).toBe(20);
+  });
+
+  it('manda el mayor de los dos; sin ninguno no hay mínimo', () => {
+    expect(productMinQty(30, 20)).toBe(30);
+    expect(productMinQty(null, null)).toBe(1);
+    expect(productMinQty(1, undefined)).toBe(1);
+  });
+});
+
+describe('exemptFromOrderMinimum: el valor mínimo de MercaMesa', () => {
+  it('un pedido con un producto de mínimo propio no lo pide', () => {
+    expect(exemptFromOrderMinimum([{ minQty: 20 }, { minQty: 1 }])).toBe(true);
+  });
+
+  it('un pedido sin mínimos propios sí lo pide', () => {
+    expect(exemptFromOrderMinimum([{ minQty: 1 }, { minQty: 1 }])).toBe(false);
+    expect(exemptFromOrderMinimum([])).toBe(false);
   });
 });
 
@@ -62,5 +87,18 @@ describe('assertProductMinimums: el servidor no deja pedir menos del mínimo', (
     expect((error as InstanceType<typeof OrderDraftError>).code).toBe('below_product_minimum');
     expect((error as Error).message).toContain('Papa de Guarapazo se vende desde 20 kg');
     expect(() => assertProductMinimums({ productMinimums: [draft.productMinimums[0]] })).not.toThrow();
+  });
+});
+
+describe('assertMinimumPurchase: 20 kg de ajo a $500 no piden los $12.000', () => {
+  it('con un producto de mínimo propio cumplido, no consulta ni exige el valor de MercaMesa', async () => {
+    const { assertMinimumPurchase } = await import('./build-order-draft');
+    // Si llegara a leer el valor mínimo, esta base falla.
+    const base = { from: () => { throw new Error('no debía leer el valor mínimo'); } } as any;
+    const draft = {
+      productsSubtotal: 5000,
+      productMinimums: [{ name: 'Ajo', storeName: 'Guarapazo', quantity: 20, minQty: 20, unit: 'lb' }],
+    } as any;
+    await expect(assertMinimumPurchase(base, draft)).resolves.toBeUndefined();
   });
 });

@@ -1,6 +1,7 @@
 /**
- * La cantidad mínima de cada producto (`store_products.min_order_qty`), en la
- * unidad del producto: un comercio mayorista vende «desde 20 kg» de cada cosa.
+ * La cantidad mínima de cada producto (`store_products.min_order_qty` o
+ * `wholesale_min_qty`, el mayor), en la unidad del producto: un comercio
+ * mayorista vende «desde 20 kg» de cada cosa.
  *
  * Puras, sin base: las usan la canasta, el servidor al crear el pedido
  * (`assertMinimumPurchase`), las listas de compras y el MCP.
@@ -14,6 +15,27 @@ export function minQtyOf(minOrderQty: number | string | null | undefined): numbe
   const n = Number(minOrderQty);
   if (!Number.isFinite(n) || n <= 1) return 1;
   return Math.ceil(n);
+}
+
+/**
+ * El mínimo de compra de un producto: el mayor entre «Cantidad mínima por pedido»
+ * (`min_order_qty`) y «Mín. mayorista» (`wholesale_min_qty`). Es «Mín. mayorista» la
+ * columna que el comerciante ve en su tabla, y ahí escribió Guarapazo su «desde 20 kg».
+ */
+export function productMinQty(
+  minOrderQty: number | string | null | undefined,
+  wholesaleMinQty: number | string | null | undefined
+): number {
+  return Math.max(minQtyOf(minOrderQty), minQtyOf(wholesaleMinQty));
+}
+
+/**
+ * Un pedido con algún producto de mínimo propio (más de 1) no tiene que llegar al
+ * valor mínimo de MercaMesa: ese comercio vende por cantidad, no por valor. Lo usan
+ * la canasta y el servidor.
+ */
+export function exemptFromOrderMinimum(lines: { minQty: number }[]): boolean {
+  return lines.some((l) => l.minQty > 1);
 }
 
 /** Lo que se muestra: el mínimo si lo hay, `null` si es 1. */

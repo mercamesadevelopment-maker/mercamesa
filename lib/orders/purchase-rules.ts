@@ -50,7 +50,7 @@ export interface PurchaseRules {
 }
 
 export const MINIMUM_RULE =
-  'Cada producto puede tener una cantidad mínima por pedido, en su unidad (`cantidad_minima` en buscar_productos y detalle_producto; `null` es sin mínimo): un comercio mayorista vende, por ejemplo, desde 20 kg de cada producto. Además, el pedido completo tiene que llegar al valor mínimo de MercaMesa (`minimo_de_compra`). Si un producto no llega a su cantidad mínima o el pedido no llega al valor, `crear_orden` responde `DATOS_INVALIDOS` diciendo qué falta.';
+  'Cada producto puede tener una cantidad mínima por pedido, en su unidad (`cantidad_minima` en buscar_productos y detalle_producto; `null` es sin mínimo): un comercio mayorista vende, por ejemplo, desde 20 kg de cada producto. Un pedido sin productos de cantidad mínima tiene que llegar, completo, al valor mínimo de MercaMesa (`minimo_de_compra`); si trae alguno, basta con que cada producto llegue a su cantidad mínima. Si un producto no llega a su cantidad mínima o el pedido no llega al valor, `crear_orden` responde `DATOS_INVALIDOS` diciendo qué falta.';
 
 export function purchaseRules(minimumOrder: number | null, marketplaces: MarketplaceRow[]): PurchaseRules {
   return {

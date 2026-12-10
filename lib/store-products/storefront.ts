@@ -1,4 +1,4 @@
-import { minQtyOf } from '@/lib/orders/product-minimum';
+import { productMinQty } from '@/lib/orders/product-minimum';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseImageUrl, PRESET_PRODUCT_CARD } from '@/lib/supabase/supabase-image';
 import { fetchAllRows } from '@/lib/supabase/fetch-all';
@@ -33,6 +33,8 @@ export interface StorefrontRow {
   unit_abbreviation: string | null;
   /** La cantidad mínima por pedido, en la unidad del producto (`lib/orders/product-minimum.ts`). */
   min_order_qty?: number | null;
+  /** «Mín. mayorista»: también cuenta como mínimo de compra (`productMinQty`). */
+  wholesale_min_qty?: number | null;
 }
 
 /**
@@ -72,7 +74,7 @@ export async function listStorefront(
         `
           id, store_id, price_per_unit, stock, is_featured, featured_at,
           product_name, product_image_url, category_name, parent_category_name, catalog_product_id,
-          store_name, store_slug, marketplace_name, unit_abbreviation, min_order_qty
+          store_name, store_slug, marketplace_name, unit_abbreviation, min_order_qty, wholesale_min_qty
         `,
         paginated ? { count: 'exact' } : undefined
       )
@@ -243,7 +245,8 @@ export function toStorefrontItem(p: StorefrontRow, precio: PrecioResuelto | unde
       ? { id: precio.offerId, finalPrice: precio.finalPrice, label: precio.label, maxQtyPerOrder: precio.maxQtyPerOrder }
       : null,
     stock: p.stock,
-    min_order_qty: minQtyOf(p.min_order_qty),
+    // El mínimo de compra: el mayor entre el mínimo por pedido y «Mín. mayorista».
+    min_order_qty: productMinQty(p.min_order_qty, p.wholesale_min_qty),
     catalog_product_id: p.catalog_product_id,
     is_featured: p.is_featured,
     featured_at: p.featured_at,

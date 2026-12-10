@@ -426,20 +426,23 @@ Domicilios), con `StoreOwnDeliveryFields` de `features/stores`.
 
 ## Pedido mínimo
 
-Hay dos, y se cumplen los dos:
+Hay dos:
 
-- **Por producto:** `store_products.min_order_qty`, en la unidad del producto. Un comercio mayorista vende «desde 20 kg»
-  de cada cosa. 1 o menos es sin mínimo, y un decimal sube al entero siguiente (`minQtyOf`). Lo fija el comerciante
-  («Cantidad mínima por pedido» en Mis productos, o la columna «Pedido mínimo» del Excel) y el admin en el catálogo.
+- **Por producto:** el mayor entre `store_products.min_order_qty` y `wholesale_min_qty` (`productMinQty`), en la unidad
+  del producto. Un comercio mayorista vende «desde 20 kg» de cada cosa. 1 o menos es sin mínimo, y un decimal sube al
+  entero siguiente (`minQtyOf`). El comerciante lo pone en «Mín. mayorista» de su tabla, que es la columna que ve, o en
+  «Cantidad mínima por pedido» (Mis productos, la columna «Pedido mínimo» del Excel). El admin, en el catálogo.
 - **Del pedido completo:** el valor de MercaMesa, `order_min_price` de `pricing_settings_history` (Parametrización →
-  Pedido Mínimo), sobre el subtotal de todos los productos.
+  Pedido Mínimo), sobre el subtotal de todos los productos. **No se pide si el pedido trae algún producto con mínimo
+  propio** (`exemptFromOrderMinimum`): ese comercio vende por cantidad.
 
 Detalles:
 
 - **Reglas:** `lib/orders/product-minimum.ts`, puras y con pruebas.
 - **Quién decide:** `assertMinimumPurchase`, al crear el pedido y también por el MCP. Responde `below_product_minimum`
   o `below_minimum`. La venta de mostrador no tiene mínimos.
-- **La vitrina** expone `min_order_qty` en `vitrina_productos`.
+- **La vitrina** expone `min_order_qty` y `wholesale_min_qty` en `vitrina_productos`; `toStorefrontItem` ya entrega el
+  mínimo combinado en `min_order_qty`.
 - **Al agregar:** la tarjeta y la página del producto lo agregan con su mínimo (`initialQty`) y el contador no baja de
   ahí. Si las existencias no alcanzan el mínimo, no se puede agregar.
 - **La canasta** avisa en la línea y bloquea «Continuar».

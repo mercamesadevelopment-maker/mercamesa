@@ -45,6 +45,26 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.0.1',
+    fecha: '2026-12-10',
+    resumen:
+      'La cantidad mínima de un producto también sale del «mínimo mayorista» que el comercio pone en su tabla, y un pedido con productos de mínimo propio no pide el valor mínimo de MercaMesa.',
+    cambios: [
+      {
+        tipo: 'corregido',
+        donde: 'buscar_productos y detalle_producto',
+        detalle:
+          '`cantidad_minima` es el mayor entre la cantidad mínima por pedido y el mínimo mayorista del producto. Antes ignoraba el mínimo mayorista, que es donde el comercio lo escribe.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'crear_orden y reglas_de_compra',
+        detalle:
+          'Si el pedido tiene algún producto con `cantidad_minima`, no tiene que llegar a `minimo_de_compra`: basta con que cada producto llegue a su cantidad mínima. `regla_del_minimo` lo dice.',
+      },
+    ],
+  },
+  {
     version: '3.0.0',
     fecha: '2026-12-08',
     resumen:
