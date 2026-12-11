@@ -98,7 +98,7 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
   const [addressReady, setAddressReady] = React.useState(false);
 
   const isEmpty = cartByStore.length === 0;
-  const hasPendingPayment = usePayableOrder(isOpen && isEmpty);
+  const hasPendingPayment = usePayableOrder(isOpen);
 
   // Al cerrar el panel se vuelve al inicio, para no reabrirlo a mitad del flujo.
   React.useEffect(() => {
@@ -281,8 +281,7 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                   <ShoppingBag className="w-16 h-16 mb-4" />
                   <p className="font-medium text-lg">Tu canasta está vacía</p>
                 </div>
-                {/* Los productos de un pedido sin pagar no vuelven al carrito
-                    mientras se pueda pagar: se retoma desde «Mis órdenes». */}
+                {/* Un pedido sin pagar se retoma desde «Mis órdenes». */}
                 {hasPendingPayment && (
                   <div className="w-full rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center text-sm text-amber-900">
                     <p className="font-medium">Tienes un pedido pendiente de pago.</p>
@@ -306,6 +305,27 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                     exit={{ opacity: 0, x: -20 }}
                     className="space-y-6"
                   >
+                    {/* La canasta no se vacía al ir a la pasarela. Si el
+                        comprador ya pagó y la aprobación no ha llegado, esto
+                        evita que pague otra vez. */}
+                    {hasPendingPayment && (
+                      <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-2xl p-4">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                        <p className="text-xs text-amber-900 leading-relaxed">
+                          <span className="font-bold">Tienes un pedido pendiente de pago.</span>{" "}
+                          Si ya pagaste, espera la confirmación antes de pagar otra vez. Si
+                          quieres cambiarlo, ajusta tu canasta y confirma de nuevo.{" "}
+                          <Link
+                            href="/orders"
+                            onClick={onClose}
+                            className="font-semibold text-mm-g underline"
+                          >
+                            Ver Mis órdenes
+                          </Link>
+                        </p>
+                      </div>
+                    )}
+
                     {/* Varias tiendas de la misma plaza: un solo pedido. Se
                         dice acá porque es lo primero que se pregunta quien
                         mezcla tiendas: si paga un domicilio o varios. */}

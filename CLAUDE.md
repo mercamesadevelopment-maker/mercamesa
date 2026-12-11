@@ -467,6 +467,12 @@ pedido. Mirar el disponible creaba otro pedido sin saldo y la pasarela cobraba e
 `use_credit` tal como lo marcó el comprador (`creditRequested`), sin mirar el saldo que ve: cuánto se aplica lo decide
 el servidor.
 
+**La canasta no se vacía al ir a ZonaPagos:** si el comprador vuelve porque le faltó algo, la encuentra como la dejó.
+Con la misma canasta, volver a confirmar cae en el mismo pedido (`findReusableOrderId`). Lo comprado sale cuando el
+pago se aprueba, por cualquier vía (página de estado, sonda, pago con token), con el trigger
+`vaciar_canasta_al_aprobar`: borra los renglones activos del comprador con productos de ese pedido. Mientras haya un
+pedido por pagar, la canasta avisa que no pague dos veces.
+
 ## Listas de compras
 
 `shopping_lists` y `shopping_list_items`: listas del comprador. Cada renglón es un producto de una tienda
