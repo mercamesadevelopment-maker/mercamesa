@@ -391,16 +391,10 @@ export function useCheckout() {
         guardarTarjeta: CARD_TOKENIZATION_ENABLED && saveCard,
       });
 
-      try {
-        // Los productos quedan del pedido mientras se pueda pagar: si el
-        // comprador vuelve sin pagar, no reaparecen en el carrito, y lo retoma
-        // desde «Mis órdenes». Vuelven solo si el pedido vence o el pago se
-        // rechaza (ver `recoverAbandonedCartDb`).
-        await checkoutCartDb(buyerId, orderId, storeProductIds);
-      } catch (e) {
-        console.error('Error updating cart status to pending in DB:', e);
-      }
-      cartState.dispatch({ type: 'CLEAR_CART' });
+      // La canasta no se vacía: si el comprador vuelve de la pasarela porque le
+      // faltó algo, la encuentra como la dejó. Al volver a confirmar, la misma
+      // canasta cae en el mismo pedido (`findReusableOrderId`). Lo comprado sale
+      // cuando el pago se aprueba, por el trigger `vaciar_canasta_al_aprobar`.
       window.location.href = paymentUrl;
       return;
     } catch (error) {

@@ -365,6 +365,10 @@ export async function revertCartDb(orderId: string): Promise<void> {
 /**
  * Devuelve al carrito los ítems que quedaron atrapados en `pending`.
  *
+ * Desde diciembre de 2026 la vía de ZonaPagos ya no pasa la canasta a `pending`:
+ * se queda activa y lo comprado lo borra el trigger `vaciar_canasta_al_aprobar`.
+ * Esto queda para los renglones de antes y para el pago con tarjeta guardada.
+ *
  * Al confirmar un pedido, los ítems pasan a `pending` y el carrito se vacía en
  * pantalla. Si el comprador paga o el pago es rechazado, la página de estado de
  * pago los resuelve. Pero si simplemente abandona —cierra la pestaña, vuelve
