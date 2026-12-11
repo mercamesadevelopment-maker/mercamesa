@@ -21,6 +21,7 @@ import { FavoritesTab } from './favorites-tab';
 import { AccountTab } from './account-tab';
 import { CreditTab } from './credit-tab';
 import { ShoppingListsTab } from '@/features/shopping-lists/components/ShoppingListsTab';
+import { LegalLinks } from '@/features/legal/components/LegalLinks';
 
 type TabId = 'dashboard' | 'addresses' | 'payments' | 'credit' | 'favorites' | 'lists' | 'account';
 
@@ -101,6 +102,11 @@ export function ProfileLayout() {
             {activeTab === 'account' && <AccountTab key="account" />}
           </AnimatePresence>
         </div>
+      </div>
+
+      {/* Fuera de las pestañas: se consultan desde cualquiera, sea comprador, comerciante o admin. */}
+      <div className="mt-10">
+        <LegalLinks />
       </div>
     </div>
   );
