@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Product, MasterProduct } from '@/features/products/types/product.types';
 import { useSellerStore } from '@/app/seller/hooks/use-seller-store';
 import { validateProductCode } from '@/lib/products/product-code';
+import { EMPTY_PRODUCT_MINIMUMS, productFormMinimums } from '../utils/product-form';
 import { fuzzyFilter } from '@/lib/search/fuzzy';
 import { categoryFilterOptions, categoryWithDescendants, type PickerCategory } from '@/lib/categories/picker';
 
@@ -48,9 +49,7 @@ export function useProducts() {
     cat: 'Varios',
     image: '',
     masterId: '' as any, // catalog_product_id UUID
-    wholesalePrice: 0,
-    wholesaleMinQty: 10,
-    minOrderQty: 1,
+    ...EMPTY_PRODUCT_MINIMUMS,
   });
 
   // Cargar productos de todas las tiendas asociadas al vendedor
@@ -172,9 +171,7 @@ export function useProducts() {
       cat: 'Varios',
       image: '',
       masterId: '',
-      wholesalePrice: 0,
-      wholesaleMinQty: 10,
-      minOrderQty: 1,
+      ...EMPTY_PRODUCT_MINIMUMS,
     });
     setIsModalOpen(true);
   };
@@ -193,9 +190,7 @@ export function useProducts() {
       cat: p.cat,
       image: p.image || '',
       masterId: p.masterId as string,
-      wholesalePrice: p.wsPrice || 0,
-      wholesaleMinQty: p.wsMin || 10,
-      minOrderQty: p.minStock || 1,
+      ...productFormMinimums(p),
     });
     setIsModalOpen(true);
   };
@@ -283,9 +278,7 @@ export function useProducts() {
         cat: 'Varios',
         image: '',
         masterId: '',
-        wholesalePrice: 0,
-        wholesaleMinQty: 10,
-        minOrderQty: 1,
+        ...EMPTY_PRODUCT_MINIMUMS,
       });
     } catch (err) {
       console.error(err);
