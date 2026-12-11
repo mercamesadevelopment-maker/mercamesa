@@ -13,7 +13,15 @@ export type AvisoTipo =
   | 'codigo_recogida'
   | 'domicilio_recogido'
   /** Al equipo de cada tienda del pedido, cuando se aprueba el pago. Sale del evento `pedido_confirmado`. */
-  | 'pedido_nuevo_tienda';
+  | 'pedido_nuevo_tienda'
+  /** Un paquete cambió de manos: el patinador lo recogió (`recogida`) o logística lo recibió (`recepcion_bahia`). */
+  | 'traspaso_registrado'
+  /** Logística recibió la parte en mal estado. */
+  | 'novedad_traspaso'
+  /** Logística le entregó el pedido al domiciliario. */
+  | 'salida_bahia'
+  /** La parte quedó entregada: para su comercio. */
+  | 'entrega_registrada';
 
 /** A quién va el aviso, en el lenguaje de Meteor. */
 export type RolDestinatario = 'comprador' | 'tendero' | 'logistica' | 'patinador';
@@ -143,4 +151,80 @@ export function skipReason(r: Recipient | null): 'sin_cuenta' | 'sin_telefono_ve
   if (!r.phone || !r.phone_verified_at) return 'sin_telefono_verificado';
   if (!r.whatsapp_notifications) return 'avisos_apagados';
   return null;
+}
+
+/** Los avisos de traspaso: van a personas puntuales del pedido, no solo al comprador. */
+export const HANDOFF_AVISOS = new Set<AvisoTipo>([
+  'traspaso_registrado',
+  'novedad_traspaso',
+  'salida_bahia',
+  'entrega_registrada',
+]);
+
+/** Lo que se sabe de una parte y su pedido para decidir quién recibe un aviso de traspaso. */
+export interface HandoffFacts {
+  buyerId: string;
+  /** El equipo del comercio de la parte. */
+  storeTeam: string[];
+  /** El patinador que recogió la parte en el comercio, si lo hubo. */
+  collectedBy: string | null;
+  /** Quien la recibió en la bahía. */
+  bayReceivedBy: string | null;
+  /** Quien le entregó el pedido al domiciliario desde la bahía. */
+  dispatchedBy: string | null;
+}
+
+export interface HandoffTarget {
+  userId: string;
+  rol: RolDestinatario;
+}
+
+/**
+ * Quién recibe cada aviso de traspaso. Al domiciliario de Pibox no se le escribe:
+ * no tiene cuenta ni teléfono verificado.
+ *
+ * - Recogida: el comercio, que entrega, y el patinador, que recibe.
+ * - Recepción en bahía: quien la llevó (el patinador o, sin él, el comercio) y
+ *   quien la recibió en logística.
+ * - Novedad: el comprador, el comercio, el patinador y logística.
+ * - Salida de bahía: quien despachó.
+ * - Entrega registrada: el comercio.
+ *
+ * Una persona que cumple dos papeles recibe un solo aviso, con el primero.
+ */
+export function handoffTargets(ev: Pick<EventRow, 'event_type' | 'status_to'>, f: HandoffFacts): HandoffTarget[] {
+  const comercio = f.storeTeam.map((userId) => ({ userId, rol: 'tendero' as const }));
+  const patinador = f.collectedBy ? [{ userId: f.collectedBy, rol: 'patinador' as const }] : [];
+  const bahia = f.bayReceivedBy ? [{ userId: f.bayReceivedBy, rol: 'logistica' as const }] : [];
+
+  let targets: HandoffTarget[] = [];
+  switch (ev.event_type) {
+    case 'traspaso_registrado':
+      targets =
+        ev.status_to === 'recogida'
+          ? [...comercio, ...patinador]
+          : [...(patinador.length ? patinador : comercio), ...bahia];
+      break;
+    case 'novedad_traspaso':
+      targets = [{ userId: f.buyerId, rol: 'comprador' }, ...comercio, ...patinador, ...bahia];
+      break;
+    case 'salida_bahia':
+      targets = f.dispatchedBy ? [{ userId: f.dispatchedBy, rol: 'logistica' }] : [];
+      break;
+    case 'entrega_registrada':
+      targets = comercio;
+      break;
+  }
+
+  const vistos = new Set<string>();
+  return targets.filter((t) => !vistos.has(t.userId) && vistos.add(t.userId));
+}
+
+/** Quién entrega y quién recibe en un traspaso, para que la plantilla lo nombre. */
+export function handoffSides(
+  statusTo: string | null,
+  hasRunner: boolean
+): { momento: 'recogida' | 'recepcion_bahia'; entrega: RolDestinatario; recibe: RolDestinatario } {
+  if (statusTo === 'recogida') return { momento: 'recogida', entrega: 'tendero', recibe: 'patinador' };
+  return { momento: 'recepcion_bahia', entrega: hasRunner ? 'patinador' : 'tendero', recibe: 'logistica' };
 }

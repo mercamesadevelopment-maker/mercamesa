@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { toOrderDetail, type DetailRows } from '@/lib/orders/buyer-orders';
-import { toAviso, toPickupCodeAviso, toStoreNewOrderAviso, type BookingCodes } from './build-payload';
+import { toAviso, toHandoffAviso, toPickupCodeAviso, toStoreNewOrderAviso, type BookingCodes, type HandoffContext } from './build-payload';
 import { toStoreQueue } from '@/lib/orders/store-queue';
 import {
   avisoId,
   FEED_MAX_LIMIT,
+  handoffSides,
+  handoffTargets,
   lineaFor,
   pickupHandlerRole,
   feedWindow,
@@ -247,5 +249,88 @@ describe('pedido nuevo para la tienda', () => {
       p('confirmed'),
       p('paid'),
     ]);
+  });
+});
+
+describe('avisos de traspaso', () => {
+  const facts = {
+    buyerId: 'comprador',
+    storeTeam: ['tendero-1', 'tendero-2'],
+    collectedBy: 'patinador',
+    bayReceivedBy: 'logistica',
+    dispatchedBy: 'despacho',
+  };
+  const quien = (tipo: string, status: string | null, f = facts) =>
+    handoffTargets({ event_type: tipo as EventRow['event_type'], status_to: status }, f).map((t) => `${t.rol}:${t.userId}`);
+
+  it('recogida: el comercio entrega y el patinador recibe', () => {
+    expect(quien('traspaso_registrado', 'recogida')).toEqual(['tendero:tendero-1', 'tendero:tendero-2', 'patinador:patinador']);
+  });
+
+  it('recepción en bahía: quien la llevó y logística', () => {
+    expect(quien('traspaso_registrado', 'recepcion_bahia')).toEqual(['patinador:patinador', 'logistica:logistica']);
+    // Sin patinador, la llevó el comercio.
+    expect(quien('traspaso_registrado', 'recepcion_bahia', { ...facts, collectedBy: null })).toEqual([
+      'tendero:tendero-1',
+      'tendero:tendero-2',
+      'logistica:logistica',
+    ]);
+    expect(handoffSides('recepcion_bahia', false)).toEqual({ momento: 'recepcion_bahia', entrega: 'tendero', recibe: 'logistica' });
+  });
+
+  it('novedad: comprador, comercio, patinador y logística; salida: quien despachó; entrega: el comercio', () => {
+    expect(quien('novedad_traspaso', null)).toEqual([
+      'comprador:comprador',
+      'tendero:tendero-1',
+      'tendero:tendero-2',
+      'patinador:patinador',
+      'logistica:logistica',
+    ]);
+    expect(quien('salida_bahia', null)).toEqual(['logistica:despacho']);
+    expect(quien('salida_bahia', null, { ...facts, dispatchedBy: null })).toEqual([]);
+    expect(quien('entrega_registrada', 'delivered')).toEqual(['tendero:tendero-1', 'tendero:tendero-2']);
+  });
+
+  it('una persona con dos papeles recibe un solo aviso', () => {
+    expect(quien('novedad_traspaso', null, { ...facts, collectedBy: 'logistica' })).toEqual([
+      'comprador:comprador',
+      'tendero:tendero-1',
+      'tendero:tendero-2',
+      'patinador:logistica',
+    ]);
+  });
+
+  const ev: EventRow = {
+    seq: 9,
+    id: '11111111-1111-4111-8111-111111111111',
+    event_type: 'novedad_traspaso',
+    order_id: 'o',
+    store_order_id: 'p',
+    status_to: null,
+    created_at: '2026-12-11T15:00:00Z',
+  };
+  const persona = { id: 'u', full_name: 'Ana', phone: '+573001112233', phone_verified_at: 'x', whatsapp_notifications: true, is_active: true };
+  const ctx: HandoffContext = {
+    orderCode: 'MM-2026-000001',
+    part: { codigo: 'MM-2026-000001-1', tienda: 'Tienda A' },
+    traspaso: null,
+    salida: null,
+    observacion: 'Bolsa rota',
+  };
+
+  it('la observación de logística es para el equipo, no para el comprador', () => {
+    expect(toHandoffAviso(ev, persona, 'comprador', ctx).novedad).toEqual({ observacion: null });
+    expect(toHandoffAviso(ev, persona, 'comprador', ctx).linea).toBe('compradores');
+    expect(toHandoffAviso(ev, persona, 'tendero', ctx).novedad).toEqual({ observacion: 'Bolsa rota' });
+    expect(toHandoffAviso(ev, persona, 'tendero', ctx).linea).toBe('tenderos');
+  });
+
+  it('no lleva códigos de Pibox', () => {
+    const texto = JSON.stringify(toHandoffAviso({ ...ev, event_type: 'salida_bahia' }, persona, 'logistica', {
+      ...ctx,
+      salida: { tiendas: ['Tienda A'], conductor: 'Luis', placa: 'ABC123' },
+    }));
+    expect(texto).not.toMatch(/codigo_(recogida|entrega)|validation/);
+    expect(texto).toContain('ABC123');
   });
 });
