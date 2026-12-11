@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import type { Payout, PayoutDetalle, Elegibles } from '../types/payouts';
+import type { Payout, PayoutDetalle, Elegibles, EstadoDePruebas } from '../types/payouts';
 
 async function handle<T>(res: Response): Promise<T> {
   const json = await res.json();
@@ -97,6 +97,26 @@ export function usePayouts(query = '') {
     [fetchPayouts]
   );
 
+  /** El pago de prueba de cada cuenta verificada. */
+  const fetchPruebas = useCallback(async (): Promise<EstadoDePruebas> => {
+    const { data } = await handle<{ data: EstadoDePruebas }>(await fetch('/api/admin/payouts/test'));
+    return data;
+  }, []);
+
+  /** Arma la dispersión de prueba en borrador, con una línea por cuenta sin validar. */
+  const crearPrueba = useCallback(async () => {
+    const { data } = await handle<{ data: { accounts: number; amount: number; totalAmount: number } }>(
+      await fetch('/api/admin/payouts/test', { method: 'POST' })
+    );
+    await fetchPayouts();
+    return data;
+  }, [fetchPayouts]);
+
+  /** El pago de prueba no llegó: se le pide al comercio corregir la cuenta. */
+  const marcarFallida = useCallback(async (itemId: string) => {
+    await handle(await fetch(`/api/admin/payout-items/${itemId}/failed`, { method: 'POST' }));
+  }, []);
+
   /** Marca órdenes de una dispersión aprobada como pagadas: unas o todas las que faltan. */
   const marcarPagadas = useCallback(async (id: string, itemIds: string[] | 'todas') => {
     await handle(
@@ -135,6 +155,9 @@ export function usePayouts(query = '') {
     regenerar,
     cancelar,
     marcarPagadas,
+    fetchPruebas,
+    crearPrueba,
+    marcarFallida,
     descargar,
   };
 }

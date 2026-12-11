@@ -5,6 +5,8 @@ export type EstadoPayout = 'draft' | 'approved' | 'cancelled';
 export interface Payout {
   id: string;
   consecutive: number;
+  /** `test`: dispersión de prueba, una línea pequeña por cuenta sin validar. */
+  kind: 'regular' | 'test';
   fileName: string | null;
   status: EstadoPayout;
   scheduledFor: string;
@@ -33,6 +35,10 @@ export interface PedidoDeTienda {
   orderedAt?: string | null;
   /** Cuándo MercaMesa la marcó como pagada por el banco. */
   paidAt?: string | null;
+  /** Pago de prueba a la cuenta, sin pedido. */
+  isTest?: boolean;
+  /** El pago de prueba no llegó: se le pidió al comercio corregir la cuenta. */
+  failedAt?: string | null;
 }
 
 export interface TiendaEnPayout {
@@ -107,9 +113,25 @@ export interface ParametrosDispersion {
   id: string;
   paymentConcept: string;
   holdDays: number;
+  /** Cuánto se envía en un pago de prueba a una cuenta sin validar. */
+  testAmount: number;
   notes: string | null;
   createdAt: string;
   changedByName: string | null;
+}
+
+/** El pago de prueba de una cuenta verificada (`lib/payouts/payment-test-rules.ts`). */
+export interface CuentaConPrueba {
+  bankAccountId: string;
+  storeId: string;
+  storeName: string;
+  estado: 'validada' | 'pendiente' | 'fallida' | 'sin_prueba';
+}
+
+export interface EstadoDePruebas {
+  accounts: CuentaConPrueba[];
+  /** Cuánto se envía en cada pago de prueba. */
+  amount: number;
 }
 
 export interface Banco {

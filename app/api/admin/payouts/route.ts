@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     let query = service
       .from('payouts')
       .select(
-        `id, consecutive, file_name, status, scheduled_for, total_amount, items_count,
+        `id, consecutive, kind, file_name, status, scheduled_for, total_amount, items_count,
          file_path, generated_at, approved_at, cancelled_at, notes, file_regenerated_at,
          generado:profiles!payouts_generated_by_fkey ( full_name ),
          aprobado:profiles!payouts_approved_by_fkey ( full_name ),
@@ -62,6 +62,7 @@ export async function GET(request: Request) {
         data: (data ?? []).map((p: any) => ({
           id: p.id,
           consecutive: p.consecutive,
+          kind: p.kind,
           fileName: p.file_name,
           status: p.status,
           scheduledFor: p.scheduled_for,

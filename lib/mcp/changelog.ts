@@ -45,6 +45,19 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.2.0',
+    fecha: '2026-12-11',
+    resumen: 'La liquidación del comercio puede retener pedidos porque su cuenta todavía no recibe el pago de prueba.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'liquidacion_del_tendero',
+        detalle:
+          '`retenido` puede traer la razón `sin_prueba_de_pago`: antes del primer pago, MercaMesa le envía a la cuenta un pago pequeño de prueba, y hasta confirmarlo no le paga los pedidos. La `explicacion` lo dice. No hay aviso nuevo: el comercio se entera en la app.',
+      },
+    ],
+  },
+  {
     version: '3.1.0',
     fecha: '2026-12-11',
     resumen:

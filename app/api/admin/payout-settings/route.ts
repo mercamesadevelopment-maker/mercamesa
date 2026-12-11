@@ -93,11 +93,20 @@ export async function POST(request: Request) {
       );
     }
 
+    const testAmount = Number(body.testAmount ?? 1);
+    if (!Number.isInteger(testAmount) || testAmount < 1) {
+      return NextResponse.json(
+        { error: 'El pago de prueba debe ser un número entero de pesos, de 1 en adelante.' },
+        { status: 400 }
+      );
+    }
+
     const { data, error } = await supabase
       .from('payout_settings_history')
       .insert({
         payment_concept: concepto,
         hold_days: holdDays,
+        test_amount: testAmount,
         notes: body.notes ? String(body.notes).trim() : null,
         changed_by: user.id,
       })
@@ -121,6 +130,7 @@ function aCamello(row: any) {
     id: row.id,
     paymentConcept: row.payment_concept,
     holdDays: row.hold_days,
+    testAmount: Number(row.test_amount ?? 1),
     notes: row.notes,
     createdAt: row.created_at,
     changedByName: row.profiles?.full_name ?? null,

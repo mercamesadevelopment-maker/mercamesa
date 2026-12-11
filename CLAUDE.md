@@ -519,6 +519,20 @@ banco le paga una línea. Cada clic avisa al equipo del comercio en la campana y
 - «Pagado» en la liquidación del comercio (`store-statement.ts`, `liquidacion_del_tendero`) es `paid_at`; lo aprobado sin
   marcar es «en proceso». Las dispersiones aprobadas antes de esto quedaron pagadas en su fecha de aprobación.
 
+## Dispersiones: pago de prueba
+
+Antes de pagarle pedidos a una cuenta, se le envía un pago pequeño (`payout_settings_history.test_amount`, $1 por defecto,
+en Parámetros) para comprobar que recibe.
+
+- **Validada** es una cuenta con alguna línea de dispersión pagada (`paid_at`), de prueba o normal
+  (`lib/payouts/payment-test-rules.ts`). Una corregida es una fila nueva: necesita su propia prueba.
+- Mientras no lo esté, sus pedidos quedan retenidos con `sin_prueba_de_pago` (`calcularElegibilidad`).
+- «Dispersión de prueba» arma un borrador `payouts.kind = 'test'` con una línea `is_test` por cuenta pendiente
+  (`build-test-payout.ts`). Se aprueba y se sube como cualquiera, con el concepto «Prueba de cuenta MercaMesa».
+- Cada línea se marca **pagada** (valida la cuenta; campana, sin Meteor) o **«No llegó»** (`marcar_prueba_fallida`, y
+  `requestBankAccountCorrection` le pide al comercio corregirla). Una sola prueba viva por cuenta
+  (`payout_items_prueba_activa`).
+
 ## Dispersiones: revisar una cuenta ya verificada
 
 En Contabilidad → Dispersiones → Cuentas bancarias, una cuenta verificada tiene dos acciones

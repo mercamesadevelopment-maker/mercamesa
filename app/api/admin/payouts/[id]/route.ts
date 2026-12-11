@@ -23,7 +23,7 @@ export async function GET(
     const { data: payout } = await service
       .from('payouts')
       .select(
-        `id, consecutive, file_name, status, scheduled_for, total_amount, items_count,
+        `id, consecutive, kind, file_name, status, scheduled_for, total_amount, items_count,
          file_path, generated_at, approved_at, cancelled_at, notes,
          generado:profiles!payouts_generated_by_fkey ( full_name ),
          aprobado:profiles!payouts_approved_by_fkey ( full_name )`
@@ -39,7 +39,7 @@ export async function GET(
       service
         .from('payout_items')
         .select(
-          `id, store_id, amount, paid_at,
+          `id, store_id, amount, paid_at, is_test, failed_at,
            stores!inner ( name ),
            store_orders ( code, created_at, orders ( buyer_id, client_id ) ),
            store_charges ( store_orders ( code ) ),
@@ -86,19 +86,24 @@ export async function GET(
             buyerName: string | null;
             orderedAt: string | null;
             paidAt: string | null;
+            isTest: boolean;
+            failedAt: string | null;
           }[],
         };
         porTienda.set(item.store_id, tienda);
       }
       tienda.amount += Number(item.amount);
-      // Una línea sin pedido es un descuento por una devolución; se rotula con
-      // el pedido del que salió.
-      const esDescuento = !item.store_orders;
+      // Una línea sin pedido es un descuento por una devolución, que se rotula
+      // con el pedido del que salió, o un pago de prueba a la cuenta.
+      const esPrueba = !!item.is_test;
+      const esDescuento = !item.store_orders && !esPrueba;
       tienda.orders.push({
         id: item.id,
-        code: esDescuento ? item.store_charges?.store_orders?.code ?? null : item.store_orders.code,
+        code: esPrueba ? null : esDescuento ? item.store_charges?.store_orders?.code ?? null : item.store_orders.code,
         amount: Number(item.amount),
         isCharge: esDescuento,
+        isTest: esPrueba,
+        failedAt: item.failed_at ?? null,
         buyerName: (() => {
           const persona = pedidoDe(item)?.client_id ?? pedidoDe(item)?.buyer_id;
           return persona ? nombres.get(persona) ?? null : null;
@@ -113,6 +118,7 @@ export async function GET(
         data: {
           id: payout.id,
           consecutive: payout.consecutive,
+          kind: (payout as any).kind,
           fileName: payout.file_name,
           status: payout.status,
           scheduledFor: payout.scheduled_for,

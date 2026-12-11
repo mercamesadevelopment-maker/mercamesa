@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { EstadoDePrueba } from '@/lib/payouts/payment-test-rules';
 import type { CuentaBancaria, Banco, ParametrosDispersion } from '../types/payouts';
 
 async function handle<T>(res: Response): Promise<T> {
@@ -141,4 +142,28 @@ export function usePayoutSettings() {
   );
 
   return { history, vigente: history[0] ?? null, loading, error, fetchSettings, guardar };
+}
+
+/**
+ * El pago de prueba de cada cuenta verificada, por id de cuenta. Si no se puede
+ * leer, la lista queda vacía: es un dato de más en la pantalla.
+ */
+export function usePaymentTests(refreshKey: unknown) {
+  const [porCuenta, setPorCuenta] = useState<Map<string, EstadoDePrueba>>(new Map());
+
+  useEffect(() => {
+    let vigente = true;
+    fetch('/api/admin/payouts/test')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!vigente || !json?.data) return;
+        setPorCuenta(new Map((json.data.accounts as { bankAccountId: string; estado: EstadoDePrueba }[]).map((c) => [c.bankAccountId, c.estado])));
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [refreshKey]);
+
+  return porCuenta;
 }

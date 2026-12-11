@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { Modal } from '@/components/ui/modal/modal';
 import { fechaCorta } from '@/lib/dates/relative-time';
-import { useBankAccounts } from '../../hooks/use-bank-accounts';
+import { useBankAccounts, usePaymentTests } from '../../hooks/use-bank-accounts';
+import { ESTADO_DE_PRUEBA_LABEL } from '@/lib/payouts/payment-test-rules';
 import type { CuentaBancaria } from '../../types/payouts';
 import { CorrectBankAccountModal } from './correct-bank-account-modal';
 import { RequestCorrectionModal } from './request-correction-modal';
@@ -50,6 +51,7 @@ export function BankAccountsTab() {
   const [fallo, setFallo] = useState<string | null>(null);
 
   useEffect(() => { fetchAccounts(); }, [fetchAccounts]);
+  const pruebas = usePaymentTests(accounts);
 
   const decidir = async (aprobar: boolean) => {
     if (!revisando) return;
@@ -115,6 +117,17 @@ export function BankAccountsTab() {
                     <p className="mt-1 text-xs text-mm-txw">
                       {c.correctedFrom ? 'Corregida' : 'Verificada'} por {c.verifiedByName ?? 'alguien'}
                       {c.verifiedAt && ` el ${fechaCorta(c.verifiedAt)}`}
+                    </p>
+                  )}
+                  {/* Hasta que reciba el pago de prueba, sus pedidos quedan retenidos. */}
+                  {c.status === 'verified' && pruebas.has(c.id) && (
+                    <p
+                      className={cn(
+                        'mt-1 text-xs font-bold',
+                        pruebas.get(c.id) === 'validada' ? 'text-ok' : 'text-amber-700'
+                      )}
+                    >
+                      Pago de prueba: {ESTADO_DE_PRUEBA_LABEL[pruebas.get(c.id)!]}
                     </p>
                   )}
                   {c.correctionNote && (

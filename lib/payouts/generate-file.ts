@@ -7,6 +7,9 @@ import {
 } from './bbva-flat-file';
 import { aParametros, loadPayoutSettings } from './settings';
 
+/** El concepto del pago de prueba, en vez del de ventas. Cabe en los 40 caracteres del campo. */
+export const CONCEPTO_DE_PRUEBA = 'Prueba de cuenta MercaMesa';
+
 /** Bucket privado: son números de cuenta y montos de terceros. */
 export const PAYOUTS_BUCKET = 'payouts';
 
@@ -37,7 +40,7 @@ export async function generarArchivo(
 ): Promise<ArchivoGenerado> {
   const { data: payout, error: payoutError } = await service
     .from('payouts')
-    .select('id, consecutive, status, scheduled_for, settings_id')
+    .select('id, consecutive, kind, status, scheduled_for, settings_id')
     .eq('id', payoutId)
     .maybeSingle();
 
@@ -121,7 +124,8 @@ export async function generarArchivo(
 
   const content = construirArchivo({
     beneficiarios,
-    paymentConcept: settings.paymentConcept,
+    // En el extracto del comercio, la prueba no se confunde con un pago de ventas.
+    paymentConcept: payout.kind === 'test' ? CONCEPTO_DE_PRUEBA : settings.paymentConcept,
   });
 
   const fileName = nombreDeArchivo(payout.consecutive);

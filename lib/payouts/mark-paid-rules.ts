@@ -29,6 +29,11 @@ export function paidNotificationMessage(consecutive: number | null, orders: numb
   return `Te pagamos ${formatCOP(amount)} por ${cuantas}${liquidacion}.`;
 }
 
+/** El aviso de la campana cuando llegó el pago de prueba. */
+export function testPaidNotificationMessage(amount: number): string {
+  return `Recibiste el pago de prueba de ${formatCOP(amount)}: tu cuenta quedó validada para recibir los pagos de tus pedidos.`;
+}
+
 /**
  * Si alguien ya marcó una línea como pagada, el archivo no se regenera: el banco
  * ya pagó y regenerar pagaría dos veces. Las líneas que quedaron pagadas al

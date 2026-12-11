@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blocksRegeneration, paidNotificationMessage, parseMarkPaidInput } from './mark-paid-rules';
+import { blocksRegeneration, paidNotificationMessage, parseMarkPaidInput, testPaidNotificationMessage } from './mark-paid-rules';
 
 const id = '00000000-0000-4000-8000-000000000001';
 
@@ -19,6 +19,10 @@ describe('marcar órdenes de una dispersión como pagadas', () => {
   it('el aviso dice cuánto, por cuántas órdenes y de qué dispersión', () => {
     expect(paidNotificationMessage(14, 1, 2500)).toMatch(/^Te pagamos .*2\.500 por 1 orden de la dispersión #14\.$/);
     expect(paidNotificationMessage(null, 3, 1000)).toMatch(/por 3 órdenes\.$/);
+  });
+
+  it('el pago de prueba avisa que la cuenta quedó validada', () => {
+    expect(testPaidNotificationMessage(1)).toMatch(/^Recibiste el pago de prueba de .*1: tu cuenta quedó validada/);
   });
 
   it('una línea marcada por alguien impide regenerar el archivo; las aprobadas de antes no', () => {
