@@ -374,6 +374,21 @@ Convención para agregar uno nuevo:
 
 ---
 
+## Invitaciones
+
+El correo de una invitación (comercio, dueño de un comercio nuevo, patinador, logística, administrador) lleva un enlace de
+MercaMesa: `invitationUrl(origin, invitations.token)` → `/accept-invite?invitacion=<token>`
+(`lib/auth/invite-link.ts`). Vale lo que `invitations.expires_at` (7 días) y un reenvío conserva el mismo enlace.
+
+- La página muestra `InvitationGate`: a qué la invitaron y «Aceptar invitación». Recién ahí
+  `POST /api/auth/invitations/[token]` (`lib/auth/open-invitation.ts`) genera el enlace de Supabase con
+  `generateInviteLink` y la lleva a él. Vuelve con la sesión al formulario de siempre.
+- **El enlace de Supabase no va en el correo:** vence a la hora y cada llamada anula el anterior. Así era hasta diciembre
+  de 2026, y los comerciantes veían «Enlace inválido o expirado» al abrir un correo de hacía horas o uno anterior a un
+  reenvío.
+- A un correo que ya tiene perfil no se le genera enlace de acceso: se le pide entrar con su contraseña
+  (`invitationLinkState`, `lib/auth/invitation-link-rules.ts`).
+
 ## Identificación de la tienda
 
 `stores.identification_type_id`, `document_number` y `document_dv`: NIT, cédula u otro tipo de

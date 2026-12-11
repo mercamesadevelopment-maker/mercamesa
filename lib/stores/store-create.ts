@@ -2,6 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database_generated';
 import { toE164 } from '@/lib/phone/phone';
 import { getPublicSupabaseAnonKey, getPublicSupabaseUrl } from '@/lib/env';
+import { sendEmail, storeInvitationEmail } from '@/lib/email/resend';
+import { invitationUrl } from '@/lib/auth/invite-link';
+import { INVITATION_DAYS, invitationExpiry } from './members';
 import { parseCategoryIds, setStoreCategories, CategoryLinksError } from './category-links';
 import { validateStoreFields } from './validate-store';
 import { parsePickupAddress } from './pickup-address';
@@ -219,23 +222,40 @@ async function assignContactOwner(
     return;
   }
 
+  // Con la plantilla de MercaMesa y el enlace propio, como las demás
+  // invitaciones. Antes iba con `inviteUserByEmail`: el correo de Supabase, cuyo
+  // enlace vence a la hora aunque la invitación dure 7 días.
   try {
-    const { error: inviteError } = await service.auth.admin.inviteUserByEmail(email, {
-      redirectTo: `${origin}/accept-invite`,
-    });
-    if (inviteError) return;
+    const token = crypto.randomUUID();
+    const { data: invitacion, error: dbError } = await service
+      .from('invitations')
+      .insert({
+        email,
+        store_id: storeId,
+        role: STORE_OWNER_ROLE_ID,
+        invitation_type: 'store_member',
+        invited_by: invitedBy,
+        token,
+        expires_at: invitationExpiry(new Date()).toISOString(),
+      })
+      .select('id')
+      .single();
+    if (dbError || !invitacion) {
+      console.error('store-create: no se pudo registrar la invitación', dbError);
+      return;
+    }
 
-    const expires = new Date();
-    expires.setDate(expires.getDate() + 7);
-    await service.from('invitations').insert({
-      email,
-      store_id: storeId,
-      role: STORE_OWNER_ROLE_ID,
-      invitation_type: 'store_member',
-      invited_by: invitedBy,
-      token: crypto.randomUUID(),
-      expires_at: expires.toISOString(),
-    });
+    try {
+      await sendEmail({
+        to: email,
+        subject: 'Te invitaron a un comercio en MercaMesa',
+        html: storeInvitationEmail(storeName, 'Dueño del comercio', invitationUrl(origin, token), INVITATION_DAYS),
+      });
+    } catch (err) {
+      // Sin correo nadie tiene el enlace: se deshace para poder invitar de nuevo.
+      console.error('store-create: no se pudo enviar la invitación', err);
+      await service.from('invitations').delete().eq('id', invitacion.id);
+    }
   } catch (inviteErr) {
     console.error('Error inviting user:', inviteErr);
   }
