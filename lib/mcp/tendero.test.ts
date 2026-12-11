@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pickStore } from './store-member';
 import { toStoreQueue, type StoreQueueRow } from '@/lib/orders/store-queue';
 import { groupHeld, nextPayoutDate } from '@/lib/payouts/store-statement';
-import { toStoreQueueView } from './views';
+import { toPriceChangeView, toStoreQueueView } from './views';
 
 describe('el tendero y su tienda', () => {
   const tiendas = [
@@ -112,5 +112,33 @@ describe('liquidacion_del_tendero', () => {
       { reason: 'en_espera', explanation: 'Entregado hace muy poco; sigue en el periodo de espera', orders: 2, amount: 3000 },
       { reason: 'sin_factura', explanation: 'La factura electrónica todavía no se ha emitido', orders: 1, amount: 500 },
     ]);
+  });
+});
+
+describe('historial de precios para el tendero', () => {
+  it('nombra el campo, los valores y desde dónde se cambió', () => {
+    expect(
+      toPriceChangeView({
+        productId: 'sp-1',
+        productName: 'Yuca',
+        productCode: 'MM-000123',
+        field: 'wholesale_price',
+        oldValue: null,
+        newValue: 2500,
+        changedByName: 'Alirio',
+        origin: 'whatsapp',
+        createdAt: '2026-12-10T15:00:00Z',
+      })
+    ).toEqual({
+      producto_id: 'sp-1',
+      producto: 'Yuca',
+      codigo: 'MM-000123',
+      campo: 'precio_mayorista',
+      antes: null,
+      despues: 2500,
+      quien: 'Alirio',
+      origen: 'whatsapp',
+      fecha: '2026-12-10T15:00:00Z',
+    });
   });
 });
