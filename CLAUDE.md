@@ -505,7 +505,19 @@ Dispersiones; `lib/payouts/regenerate-file.ts`). Es para cuando el banco rechaz�
 subió, por un dato malo de la cuenta de una tienda: la tienda registra la cuenta corregida, se verifica,
 y el archivo sale con la cuenta verificada vigente de cada tienda (`payout_items.bank_account_id` pasa a
 ella). Mismos pedidos y montos, mismo nombre; queda `file_regenerated_at/by`. Si el banco ya pagó alguna
-línea, no se usa: pagaría dos veces.
+línea, no se usa: pagaría dos veces. Con alguna orden ya marcada como pagada, no deja (`blocksRegeneration`).
+
+## Dispersiones: marcar como pagado
+
+En el detalle de una dispersión aprobada, cada orden se marca como pagada cuando el banco la pagó: unas o «todas»
+(`POST /api/admin/payouts/[id]/paid`, `lib/payouts/mark-paid.ts`). Lo hace la función SQL `marcar_dispersion_pagada`:
+`payout_items.paid_at/by` y `paid_batch` (un clic). Los descuentos del comercio se marcan con su primera orden, porque el
+banco le paga una línea. Cada clic avisa al equipo del comercio en la campana y por Meteor (`pago_al_comercio`).
+
+- Lo ven el admin, el superadmin y el comercio (`PayoutStatusCard` en `OrderDetailModal`, por
+  `GET /api/store-orders/[id]/payout`); el comprador no.
+- «Pagado» en la liquidación del comercio (`store-statement.ts`, `liquidacion_del_tendero`) es `paid_at`; lo aprobado sin
+  marcar es «en proceso». Las dispersiones aprobadas antes de esto quedaron pagadas en su fecha de aprobación.
 
 ## Dispersiones: revisar una cuenta ya verificada
 
@@ -674,7 +686,13 @@ está en `development`; producción, lo que está en `main`.
     equipo de cada tienda del pedido (`toStoreNewOrderAviso`): su parte armada con `loadStoreParts`
     (`lib/orders/store-queue.ts`, la misma de `pedidos_del_tendero`), con el barrio y sin datos del comprador.
     No sale para una venta de mostrador ni para una parte cancelada o devuelta (`partesParaAvisoDeTienda`).
+  - los traspasos (`traspaso_registrado`: recogida y recepción en bahía), la novedad (parte recibida en mal estado), la
+    salida de bahía y la entrega registrada van a personas puntuales del pedido (`handoffTargets`); al domiciliario de
+    Pibox no se le escribe. Los disparan triggers sobre `store_orders` y `orders` (`20261214100000_avisos_de_traspaso`).
+  - `pago_al_comercio` no es de un pedido: `whatsapp_events` lleva `payout_id` y `store_id` en vez de `order_id`.
   - Las herramientas del MCP nunca dan códigos.
+- **Historial de precios:** `historial_de_precios` (`loadStorePriceHistory`) lee `store_product_price_changes` del
+  comercio. Lo que Carolina cambia con `actualizar_precio` queda ahí con origen `whatsapp`.
 
 ## Marca
 

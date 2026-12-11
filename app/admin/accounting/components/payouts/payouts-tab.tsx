@@ -5,7 +5,6 @@ import {
   Loader2, FileText, Download, Ban, Eye, RefreshCw, RotateCcw, AlertTriangle, CheckCircle2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils/cn';
 import { Table } from '@/components/ui/table/components/Table';
 import { ConfirmModal } from '@/components/ui/confirm-modal/ConfirmModal';
@@ -13,6 +12,7 @@ import { Modal } from '@/components/ui/modal/modal';
 import { formatCOP } from '@/lib/utils/format';
 import { fechaCorta, fechaCompleta } from '@/lib/dates/relative-time';
 import { usePayouts } from '../../hooks/use-payouts';
+import { PayoutDetailModal } from './payout-detail-modal';
 import type { Payout, PayoutDetalle, Elegibles } from '../../types/payouts';
 
 const ESTADO: Record<Payout['status'], { label: string; clase: string }> = {
@@ -30,7 +30,7 @@ const ESTADO: Record<Payout['status'], { label: string; clase: string }> = {
  */
 export function PayoutsTab({ query = '' }: { query?: string }) {
   const {
-    payouts, loading, error, fetchPayouts, fetchElegibles, fetchDetalle,
+    payouts, loading, error, fetchPayouts, fetchElegibles, fetchDetalle, marcarPagadas,
     crearBorrador, aprobar, regenerar, cancelar, descargar,
   } = usePayouts(query);
 
@@ -248,7 +248,15 @@ export function PayoutsTab({ query = '' }: { query?: string }) {
       )}
 
       <VistaPrevia elegibles={elegibles} onClose={() => setElegibles(null)} onGenerar={generar} trabajando={trabajando} />
-      <DetalleModal detalle={detalle} onClose={() => setDetalle(null)} />
+      <PayoutDetailModal
+        detalle={detalle}
+        onClose={() => setDetalle(null)}
+        onMarcar={async (itemIds) => {
+          if (!detalle) return;
+          await marcarPagadas(detalle.id, itemIds);
+          setDetalle(await fetchDetalle(detalle.id));
+        }}
+      />
 
       <ConfirmModal
         isOpen={!!confirmando}
@@ -389,76 +397,6 @@ function VistaPrevia({
               No hay pedidos entregados pendientes de pago.
             </p>
           )}
-        </div>
-      )}
-    </Modal>
-  );
-}
-
-/** El detalle de una liquidación, por tienda y con sus pedidos. */
-function DetalleModal({ detalle, onClose }: { detalle: PayoutDetalle | null; onClose: () => void }) {
-  return (
-    <Modal
-      isOpen={!!detalle}
-      onClose={onClose}
-      title={detalle?.fileName ?? `Borrador #${detalle?.consecutive ?? ''}`}
-      maxWidth="max-w-3xl"
-    >
-      {detalle && (
-        <div className="space-y-5 p-6">
-          <div className="flex items-center justify-between rounded-2xl bg-mm-gbg/40 p-4">
-            <span className="text-sm text-mm-txs">
-              {detalle.itemsCount} pedidos · {detalle.stores.length} comercios
-            </span>
-            <span className="text-xl font-bold text-mm-g">{formatCOP(detalle.totalAmount)}</span>
-          </div>
-
-          <div className="space-y-3">
-            {detalle.stores.map((s) => (
-              <div key={s.storeId} className="rounded-2xl border border-mm-crd p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="font-bold text-mm-g">{s.storeName}</p>
-                    <p className="text-xs text-mm-txw">
-                      {s.holderName} ·{' '}
-                      {s.paymentMethod === 'breb'
-                        ? 'Llave Bre-B'
-                        : s.accountKind === 'checking'
-                          ? 'Corriente'
-                          : 'Ahorros'}{' '}
-                      ····{s.accountLast4}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-bold text-mm-g">{formatCOP(s.amount)}</span>
-                </div>
-                {/* Por qué se le paga: cada pedido con su cliente, y los
-                    descuentos por devolución como líneas negativas. */}
-                <div className="mt-3 divide-y divide-mm-crd/40 rounded-xl border border-mm-crd/60">
-                  {s.orders.map((o) => (
-                    <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
-                      <div className="min-w-0">
-                        <p className="font-mono font-bold text-mm-g">
-                          {o.isCharge && (
-                            <Badge variant="error" className="mr-1.5 text-[10px]">Devolución</Badge>
-                          )}
-                          {o.code}
-                        </p>
-                        {!o.isCharge && (
-                          <p className="truncate text-mm-txw">
-                            {o.buyerName ?? 'Cliente'}
-                            {o.orderedAt && ` · ${fechaCorta(o.orderedAt)}`}
-                          </p>
-                        )}
-                      </div>
-                      <span className={cn('shrink-0 font-bold', o.isCharge ? 'text-r' : 'text-mm-g')}>
-                        {formatCOP(o.amount)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       )}
     </Modal>

@@ -16,6 +16,8 @@ import { InvoiceLink } from './InvoiceLink';
 import { PackingNotesCard } from './PackingNotesCard';
 import { BayReceptionCard } from './BayReceptionCard';
 import { StoreEvidenceCard } from './StoreEvidenceCard';
+import { PayoutStatusCard } from './PayoutStatusCard';
+import { useOrderPayoutStatus } from '../hooks/use-order-payout-status';
 import { useBayReception } from '../hooks/use-bay-reception';
 import { ConsolidatedNotice } from './ConsolidatedNotice';
 import { OwnDeliveryCard } from './OwnDeliveryCard';
@@ -68,6 +70,7 @@ export function OrderDetailModal({
   );
   const invoice = useOrderInvoice(order?.storeOrderId ? String(order.storeOrderId) : null, isOpen);
   const evidencia = useBayReception(order?.storeOrderId ? String(order.storeOrderId) : null, isOpen);
+  const pagoAlComercio = useOrderPayoutStatus(order?.storeOrderId ? String(order.storeOrderId) : null, isOpen);
 
   if (!order) return null;
 
@@ -256,6 +259,8 @@ export function OrderDetailModal({
             )}
 
             <StoreEvidenceCard evidence={evidencia.store} />
+
+            <PayoutStatusCard status={pagoAlComercio} />
             <BayReceptionCard reception={evidencia.reception} />
 
             <PackingNotesCard

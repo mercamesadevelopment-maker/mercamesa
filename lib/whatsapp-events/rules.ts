@@ -21,7 +21,9 @@ export type AvisoTipo =
   /** Logística le entregó el pedido al domiciliario. */
   | 'salida_bahia'
   /** La parte quedó entregada: para su comercio. */
-  | 'entrega_registrada';
+  | 'entrega_registrada'
+  /** MercaMesa marcó como pagadas órdenes de una dispersión: para el comercio. No es de un pedido. */
+  | 'pago_al_comercio';
 
 /** A quién va el aviso, en el lenguaje de Meteor. */
 export type RolDestinatario = 'comprador' | 'tendero' | 'logistica' | 'patinador';
@@ -77,8 +79,11 @@ export interface EventRow {
   seq: number;
   id: string;
   event_type: AvisoTipo;
-  order_id: string;
+  /** Vacío solo en `pago_al_comercio`, que es de una dispersión y no de un pedido. */
+  order_id: string | null;
   store_order_id: string | null;
+  payout_id?: string | null;
+  store_id?: string | null;
   status_to: string | null;
   created_at: string;
 }

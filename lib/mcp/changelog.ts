@@ -45,6 +45,56 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.1.0',
+    fecha: '2026-12-11',
+    resumen:
+      'Avisos de traspaso, novedad, salida de bahía, entrega registrada y pago al comercio; historial de precios para el comerciante; «pagado» en la liquidación es lo que MercaMesa confirmó.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`traspaso_registrado` (F13): un paquete cambió de manos. `traspaso.momento` es `recogida` (el patinador lo recogió en el comercio; va al comercio y al patinador) o `recepcion_bahia` (logística lo recibió; va a quien lo llevó, patinador o comercio, y a logística). `traspaso.entrega` y `traspaso.recibe` traen `rol` y `nombre`. Línea de tenderos.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`novedad_traspaso` (F6): logística recibió la parte en mal estado. Va al comprador (línea de compradores) y al comercio, al patinador y a logística (línea de tenderos). `novedad.observacion` trae lo que anotó logística, solo para el equipo: al comprador le llega `null`.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`salida_bahia` (F14): logística le entregó el pedido al domiciliario. Va a quien lo despachó. `salida` trae `tiendas`, `conductor` y `placa`, sin códigos. Al domiciliario no se le envía: no tiene cuenta en MercaMesa.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`entrega_registrada` (F15): la parte quedó entregada. Va al equipo de su comercio, uno por parte, también en un pedido de varios comercios. Al comprador la entrega le sigue llegando como `parte_estado`.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`pago_al_comercio`: MercaMesa marcó como pagadas órdenes de una dispersión. Va al equipo del comercio, un aviso por cada vez que se marca. Trae `liquidacion` (`consecutivo`, `fecha`), `tienda`, `ordenes` y `descuentos` (`codigo`, `valor`) y `total_pagado`. No es de un pedido: no trae `pedido`. Sin datos bancarios.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'historial_de_precios',
+        detalle:
+          'Los cambios de precio y precio mayorista del comercio, del más nuevo al más viejo: `producto`, `codigo`, `campo`, `antes`, `despues`, `quien`, `origen` (panel, tabla, whatsapp, reversion o sistema) y `fecha`. Con `producto` (id o código), solo ese. Por defecto los últimos 30 días.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'liquidacion_del_tendero',
+        detalle:
+          '`pagado` es lo que MercaMesa ya marcó como pagado por el banco, con la fecha en que lo marcó; antes era todo lo de una liquidación aprobada. Campo nuevo `en_proceso` (`pedidos`, `valor`): lo aprobado que el banco todavía no confirma.',
+      },
+    ],
+  },
+  {
     version: '3.0.1',
     fecha: '2026-12-10',
     resumen:

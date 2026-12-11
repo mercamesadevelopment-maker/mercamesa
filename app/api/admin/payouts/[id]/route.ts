@@ -39,7 +39,7 @@ export async function GET(
       service
         .from('payout_items')
         .select(
-          `id, store_id, amount,
+          `id, store_id, amount, paid_at,
            stores!inner ( name ),
            store_orders ( code, created_at, orders ( buyer_id, client_id ) ),
            store_charges ( store_orders ( code ) ),
@@ -85,6 +85,7 @@ export async function GET(
             isCharge: boolean;
             buyerName: string | null;
             orderedAt: string | null;
+            paidAt: string | null;
           }[],
         };
         porTienda.set(item.store_id, tienda);
@@ -103,6 +104,7 @@ export async function GET(
           return persona ? nombres.get(persona) ?? null : null;
         })(),
         orderedAt: item.store_orders?.created_at ?? null,
+        paidAt: item.paid_at ?? null,
       });
     }
 

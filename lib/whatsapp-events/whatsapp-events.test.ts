@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { toOrderDetail, type DetailRows } from '@/lib/orders/buyer-orders';
-import { toAviso, toHandoffAviso, toPickupCodeAviso, toStoreNewOrderAviso, type BookingCodes, type HandoffContext } from './build-payload';
+import {
+  toAviso,
+  toHandoffAviso,
+  toPickupCodeAviso,
+  toStoreNewOrderAviso,
+  toStorePayoutAviso,
+  type BookingCodes,
+  type HandoffContext,
+} from './build-payload';
 import { toStoreQueue } from '@/lib/orders/store-queue';
 import {
   avisoId,
@@ -332,5 +340,41 @@ describe('avisos de traspaso', () => {
     }));
     expect(texto).not.toMatch(/codigo_(recogida|entrega)|validation/);
     expect(texto).toContain('ABC123');
+  });
+});
+
+describe('aviso de pago al comercio', () => {
+  const ev: EventRow = {
+    seq: 20,
+    id: '22222222-2222-4222-8222-222222222222',
+    event_type: 'pago_al_comercio',
+    order_id: null,
+    store_order_id: null,
+    payout_id: 'payout',
+    store_id: 'tienda',
+    status_to: 'lote',
+    created_at: '2026-12-12T15:00:00Z',
+  };
+  const persona = { id: 'u', full_name: 'Alirio', phone: '+573001112233', phone_verified_at: 'x', whatsapp_notifications: true, is_active: true };
+
+  it('dice qué órdenes se pagaron, los descuentos y el total, por la línea de comerciantes', () => {
+    const aviso = toStorePayoutAviso(ev, persona, {
+      consecutive: 14,
+      tienda: 'Guarapazo',
+      ordenes: [
+        { codigo: 'MM-2026-001-1', valor: 3000 },
+        { codigo: 'MM-2026-002-1', valor: 2000 },
+      ],
+      descuentos: [{ codigo: 'MM-2026-000-1', valor: -500 }],
+    });
+    expect(aviso).toMatchObject({
+      tipo: 'pago_al_comercio',
+      linea: 'tenderos',
+      destinatario: { rol: 'tendero', nombre: 'Alirio' },
+      liquidacion: { consecutivo: 14 },
+      tienda: 'Guarapazo',
+      total_pagado: 4500,
+    });
+    expect(JSON.stringify(aviso)).not.toMatch(/cuenta|account|breb/i);
   });
 });

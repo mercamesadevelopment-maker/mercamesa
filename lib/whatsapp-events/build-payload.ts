@@ -181,7 +181,36 @@ export function toHandoffAviso(
   };
 }
 
+export interface StorePayoutContext {
+  consecutive: number | null;
+  tienda: string;
+  ordenes: { codigo: string | null; valor: number }[];
+  descuentos: { codigo: string | null; valor: number }[];
+}
+
+/**
+ * El pago al comercio: lo que MercaMesa marcó como pagado en un clic, para cada
+ * persona del equipo del comercio. Sin datos bancarios.
+ */
+export function toStorePayoutAviso(ev: EventRow, recipient: Recipient & { id: string }, ctx: StorePayoutContext) {
+  const total = [...ctx.ordenes, ...ctx.descuentos].reduce((s, l) => s + l.valor, 0);
+  return {
+    id: avisoId(ev.id, recipient.id),
+    seq: Number(ev.seq),
+    tipo: 'pago_al_comercio' as const,
+    linea: lineaFor('tendero'),
+    ocurrio_en: ev.created_at,
+    destinatario: { telefono: recipient.phone, nombre: recipient.full_name ?? '', rol: 'tendero' as const },
+    liquidacion: { consecutivo: ctx.consecutive, fecha: ev.created_at },
+    tienda: ctx.tienda,
+    ordenes: ctx.ordenes,
+    descuentos: ctx.descuentos,
+    total_pagado: total,
+  };
+}
+
 export type Aviso =
+  | ReturnType<typeof toStorePayoutAviso>
   | ReturnType<typeof toAviso>
   | ReturnType<typeof toPickupCodeAviso>
   | ReturnType<typeof toStoreNewOrderAviso>

@@ -240,6 +240,8 @@ export function toStatementView(s: StoreStatement) {
     hasta: s.to,
     vendido: { pedidos: s.sold.orders, valor: s.sold.amount },
     pagado: { valor: s.paid.amount, pagos: s.paid.payouts.map((p) => ({ fecha: p.date, valor: p.amount })) },
+    // Aprobado y en el archivo del banco, pero todavía sin marcar como pagado.
+    en_proceso: { pedidos: s.inProcess.orders, valor: s.inProcess.amount },
     proximo_pago: {
       fecha_de_liquidacion: s.nextPayout.date,
       valor: s.nextPayout.amount,

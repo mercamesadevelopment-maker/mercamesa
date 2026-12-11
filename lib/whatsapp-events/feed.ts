@@ -2,7 +2,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getBuyerOrder, type BuyerOrderDetail } from '@/lib/orders/buyer-orders';
 import { loadStoreParts } from '@/lib/orders/store-queue';
 import { storeTeamIds } from '@/lib/notifications/recipients';
-import { toAviso, toHandoffAviso, toPickupCodeAviso, toStoreNewOrderAviso, type Aviso, type BookingCodes } from './build-payload';
+import {
+  toAviso,
+  toHandoffAviso,
+  toPickupCodeAviso,
+  toStoreNewOrderAviso,
+  toStorePayoutAviso,
+  type Aviso,
+  type BookingCodes,
+  type StorePayoutContext,
+} from './build-payload';
 import { pickupRecipients, profilesByIds, type PickupRecipient } from './recipients';
 import {
   feedWindow,
@@ -51,6 +60,37 @@ async function readBookings(service: SupabaseClient<any>, events: EventRow[]): P
   return byKey;
 }
 
+/** Lo marcado como pagado en un clic (`paid_batch`) para un comercio, con los códigos de sus pedidos. */
+async function readStorePayout(
+  service: SupabaseClient<any>,
+  payoutId: string,
+  storeId: string,
+  batch: string
+): Promise<StorePayoutContext> {
+  const [{ data: payout }, { data: store }, { data: items, error }] = await Promise.all([
+    service.from('payouts').select('consecutive').eq('id', payoutId).maybeSingle(),
+    service.from('stores').select('name').eq('id', storeId).maybeSingle(),
+    service
+      .from('payout_items')
+      .select('amount, store_order_id, store_orders ( code ), store_charges ( store_orders ( code ) )')
+      .eq('payout_id', payoutId)
+      .eq('store_id', storeId)
+      .eq('paid_batch', batch),
+  ]);
+  if (error) throw new Error(`No se pudo leer el pago al comercio: ${error.message}`);
+  const filas = (items ?? []) as any[];
+  return {
+    consecutive: payout?.consecutive ?? null,
+    tienda: store?.name ?? '',
+    ordenes: filas
+      .filter((i) => i.store_order_id)
+      .map((i) => ({ codigo: i.store_orders?.code ?? null, valor: Number(i.amount) })),
+    descuentos: filas
+      .filter((i) => !i.store_order_id)
+      .map((i) => ({ codigo: i.store_charges?.store_orders?.code ?? null, valor: Number(i.amount) })),
+  };
+}
+
 /**
  * Lo que Meteor consulta cada cierto tiempo: los avisos nuevos desde su cursor.
  *
@@ -73,7 +113,7 @@ export async function readFeed(
 
   let query = service
     .from('whatsapp_events')
-    .select('seq, id, event_type, order_id, store_order_id, status_to, created_at')
+    .select('seq, id, event_type, order_id, store_order_id, payout_id, store_id, status_to, created_at')
     .gt('seq', desde)
     .lte('created_at', hasta)
     .order('seq', { ascending: true })
@@ -85,7 +125,7 @@ export async function readFeed(
   const events = (data ?? []) as EventRow[];
   if (events.length === 0) return { avisos: [], siguiente: desde };
 
-  const orderIds = [...new Set(events.map((e) => e.order_id))];
+  const orderIds = [...new Set(events.map((e) => e.order_id).filter(Boolean))] as string[];
   const partIds = [...new Set(events.map((e) => e.store_order_id).filter(Boolean))] as string[];
 
   const { data: orders, error: ordersError } = await service
@@ -142,7 +182,17 @@ export async function readFeed(
   const avisos: Aviso[] = [];
 
   for (const ev of events) {
-    const order = orderById.get(ev.order_id);
+    if (ev.event_type === 'pago_al_comercio') {
+      if (!ev.payout_id || !ev.store_id || !ev.status_to) continue;
+      const ctx = await readStorePayout(service, ev.payout_id, ev.store_id, ev.status_to);
+      const team = await profilesByIds(service, await teamIdsOf(ev.store_id));
+      for (const r of team.values()) {
+        if (!skipReason(r)) avisos.push(toStorePayoutAviso(ev, r, ctx));
+      }
+      continue;
+    }
+
+    const order = ev.order_id ? orderById.get(ev.order_id) : null;
     if (!order) continue;
 
     if (PICKUP_AVISOS.has(ev.event_type)) {

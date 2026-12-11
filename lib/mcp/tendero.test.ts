@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pickStore } from './store-member';
 import { toStoreQueue, type StoreQueueRow } from '@/lib/orders/store-queue';
-import { groupHeld, nextPayoutDate } from '@/lib/payouts/store-statement';
+import { groupHeld, groupPaid, nextPayoutDate } from '@/lib/payouts/store-statement';
 import { toPriceChangeView, toStoreQueueView } from './views';
 
 describe('el tendero y su tienda', () => {
@@ -140,5 +140,34 @@ describe('historial de precios para el tendero', () => {
       origen: 'whatsapp',
       fecha: '2026-12-10T15:00:00Z',
     });
+  });
+});
+
+describe('lo pagado al comercio', () => {
+  it('cuenta lo marcado como pagado, con la fecha del último pago de cada dispersión', () => {
+    const r = groupPaid(
+      [
+        { amount: '1000', payout_id: 'a', paid_at: '2026-12-10T15:00:00Z' },
+        { amount: 2000, payout_id: 'a', paid_at: '2026-12-11T15:00:00Z' },
+        { amount: 500, payout_id: 'b', paid_at: '2026-12-09T15:00:00Z' },
+      ],
+      []
+    );
+    expect(r.paid).toEqual({
+      amount: 3500,
+      payouts: [
+        { date: '2026-12-09T15:00:00Z', amount: 500 },
+        { date: '2026-12-11T15:00:00Z', amount: 3000 },
+      ],
+    });
+  });
+
+  it('lo aprobado sin marcar va en proceso, no en pagado; los descuentos restan sin contar como pedido', () => {
+    const r = groupPaid([], [
+      { amount: 3000, store_order_id: 'p1' },
+      { amount: -500, store_order_id: null },
+    ]);
+    expect(r.paid.amount).toBe(0);
+    expect(r.inProcess).toEqual({ orders: 1, amount: 2500 });
   });
 });
