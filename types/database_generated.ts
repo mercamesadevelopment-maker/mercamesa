@@ -1783,6 +1783,9 @@ export type Database = {
           bank_account_id: string
           created_at: string
           id: string
+          paid_at: string | null
+          paid_batch: string | null
+          paid_by: string | null
           payout_id: string
           store_charge_id: string | null
           store_id: string
@@ -1793,6 +1796,9 @@ export type Database = {
           bank_account_id: string
           created_at?: string
           id?: string
+          paid_at?: string | null
+          paid_batch?: string | null
+          paid_by?: string | null
           payout_id: string
           store_charge_id?: string | null
           store_id: string
@@ -1803,6 +1809,9 @@ export type Database = {
           bank_account_id?: string
           created_at?: string
           id?: string
+          paid_at?: string | null
+          paid_batch?: string | null
+          paid_by?: string | null
           payout_id?: string
           store_charge_id?: string | null
           store_id?: string
@@ -4565,27 +4574,33 @@ export type Database = {
           created_at: string
           event_type: string
           id: string
-          order_id: string
+          order_id: string | null
+          payout_id: string | null
           seq: number
           status_to: string | null
+          store_id: string | null
           store_order_id: string | null
         }
         Insert: {
           created_at?: string
           event_type: string
           id?: string
-          order_id: string
+          order_id?: string | null
+          payout_id?: string | null
           seq?: number
           status_to?: string | null
+          store_id?: string | null
           store_order_id?: string | null
         }
         Update: {
           created_at?: string
           event_type?: string
           id?: string
-          order_id?: string
+          order_id?: string | null
+          payout_id?: string | null
           seq?: number
           status_to?: string | null
+          store_id?: string | null
           store_order_id?: string | null
         }
         Relationships: [
@@ -4602,6 +4617,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "orders_detail_view"
             referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "whatsapp_events_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_events_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "whatsapp_events_store_order_id_fkey"
@@ -4847,6 +4876,14 @@ export type Database = {
           parts_damaged: number
           parts_received: number
           services: number
+        }[]
+      }
+      marcar_dispersion_pagada: {
+        Args: { p_actor: string; p_items: string[]; p_payout: string }
+        Returns: {
+          amount: number
+          orders: number
+          store_id: string
         }[]
       }
       merge_catalog_product: {

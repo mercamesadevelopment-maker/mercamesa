@@ -33,7 +33,10 @@ export interface StoreStatement {
   from: string;
   to: string;
   sold: { orders: number; amount: number };
+  /** Lo que MercaMesa marcó como pagado en el periodo, por dispersión. */
   paid: { amount: number; payouts: { date: string | null; amount: number }[] };
+  /** En una dispersión aprobada que todavía no se marca como pagada, sin importar el periodo. */
+  inProcess: { orders: number; amount: number };
   nextPayout: {
     date: string;
     amount: number;
@@ -57,6 +60,33 @@ export function groupHeld(descartados: { reason: RazonDescarte; amount: number }
   return [...porRazon.entries()].map(([reason, g]) => ({ reason, explanation: EXPLICACION_DESCARTE[reason], ...g }));
 }
 
+/**
+ * Lo pagado, por dispersión, con la fecha del último pago marcado. Y lo que está
+ * en una dispersión aprobada sin marcar. Sin base.
+ */
+export function groupPaid(
+  pagadas: { amount: number | string; payout_id: string; paid_at: string | null }[],
+  sinMarcar: { amount: number | string; store_order_id: string | null }[]
+): Pick<StoreStatement, 'paid' | 'inProcess'> {
+  const porPago = new Map<string, { date: string | null; amount: number }>();
+  for (const i of pagadas) {
+    const p = porPago.get(i.payout_id) ?? { date: null, amount: 0 };
+    p.amount += Number(i.amount);
+    if (i.paid_at && (!p.date || i.paid_at > p.date)) p.date = i.paid_at;
+    porPago.set(i.payout_id, p);
+  }
+  return {
+    paid: {
+      amount: [...porPago.values()].reduce((s, p) => s + p.amount, 0),
+      payouts: [...porPago.values()].sort((a, b) => String(a.date).localeCompare(String(b.date))),
+    },
+    inProcess: {
+      orders: sinMarcar.filter((i) => i.store_order_id).length,
+      amount: sinMarcar.reduce((s, i) => s + Number(i.amount), 0),
+    },
+  };
+}
+
 export async function loadStoreStatement(
   service: SupabaseClient<any>,
   storeId: string,
@@ -65,7 +95,7 @@ export async function loadStoreStatement(
   const hasta = `${range.to}T23:59:59.999-05:00`;
   const desde = `${range.from}T00:00:00-05:00`;
 
-  const [vendidos, pagos, elegibilidad] = await Promise.all([
+  const [vendidos, pagos, sinMarcar, elegibilidad] = await Promise.all([
     fetchAllRows<any>((from, to) =>
       service
         .from('store_orders')
@@ -81,22 +111,26 @@ export async function loadStoreStatement(
     fetchAllRows<any>((from, to) =>
       service
         .from('payout_items')
-        .select('amount, payout_id, payouts!inner ( status, approved_at )')
+        .select('amount, payout_id, paid_at, payouts!inner ( status )')
         .eq('store_id', storeId)
         .eq('payouts.status', 'approved')
-        .gte('payouts.approved_at', desde)
-        .lte('payouts.approved_at', hasta)
+        .gte('paid_at', desde)
+        .lte('paid_at', hasta)
+        .range(from, to)
+    ),
+    fetchAllRows<any>((from, to) =>
+      service
+        .from('payout_items')
+        .select('amount, store_order_id, payouts!inner ( status )')
+        .eq('store_id', storeId)
+        .eq('payouts.status', 'approved')
+        .is('paid_at', null)
         .range(from, to)
     ),
     calcularElegibilidad(service, storeId),
   ]);
 
-  const porPago = new Map<string, { date: string | null; amount: number }>();
-  for (const i of pagos) {
-    const p = porPago.get(i.payout_id) ?? { date: i.payouts?.approved_at ?? null, amount: 0 };
-    p.amount += Number(i.amount);
-    porPago.set(i.payout_id, p);
-  }
+  const { paid, inProcess } = groupPaid(pagos, sinMarcar);
 
   const descuentos = elegibilidad.cargos.reduce((s, c) => s + c.amount, 0);
 
@@ -104,10 +138,8 @@ export async function loadStoreStatement(
     from: range.from,
     to: range.to,
     sold: { orders: vendidos.length, amount: vendidos.reduce((s, v) => s + Number(v.subtotal ?? 0) + payoutDeliveryAmount(v.orders ?? {}), 0) },
-    paid: {
-      amount: [...porPago.values()].reduce((s, p) => s + p.amount, 0),
-      payouts: [...porPago.values()].sort((a, b) => String(a.date).localeCompare(String(b.date))),
-    },
+    paid,
+    inProcess,
     nextPayout: {
       date: nextPayoutDate(),
       amount: elegibilidad.total,
@@ -119,6 +151,7 @@ export async function loadStoreStatement(
     note:
       'Al comercio se le paga el valor de sus productos; el domicilio y los gastos de MercaMesa los paga el comprador aparte. ' +
       'Si el comercio entrega con su propio domiciliario y el comprador pagó ese domicilio con el pedido, también se le paga completo, sin comisión. ' +
-      'La liquidación se arma los martes y jueves y se paga cuando MercaMesa la aprueba. Este cálculo no incluye retenciones.',
+      'La liquidación se arma los martes y jueves. «Pagado» es lo que MercaMesa ya marcó como pagado por el banco; «en proceso», ' +
+      'lo que está en una liquidación aprobada que el banco todavía no confirma. Este cálculo no incluye retenciones.',
   };
 }

@@ -97,6 +97,17 @@ export function usePayouts(query = '') {
     [fetchPayouts]
   );
 
+  /** Marca órdenes de una dispersión aprobada como pagadas: unas o todas las que faltan. */
+  const marcarPagadas = useCallback(async (id: string, itemIds: string[] | 'todas') => {
+    await handle(
+      await fetch(`/api/admin/payouts/${id}/paid`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(itemIds === 'todas' ? { all: true } : { itemIds }),
+      })
+    );
+  }, []);
+
   const descargar = useCallback(async (id: string, fileName: string) => {
     const res = await fetch(`/api/admin/payouts/${id}/file`);
     if (!res.ok) {
@@ -123,6 +134,7 @@ export function usePayouts(query = '') {
     aprobar,
     regenerar,
     cancelar,
+    marcarPagadas,
     descargar,
   };
 }

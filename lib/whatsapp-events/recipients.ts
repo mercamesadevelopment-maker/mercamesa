@@ -42,3 +42,17 @@ export async function pickupRecipients(
   if (error) throw new Error(`No se pudieron leer los destinatarios: ${error.message}`);
   return (data ?? []).map((p: any) => ({ ...(p as Recipient), id: p.id, rol }));
 }
+
+export type ProfileRecipient = Recipient & { id: string };
+
+/** Los perfiles de estas personas, por id. Sin filtrar: eso lo decide `skipReason`. */
+export async function profilesByIds(
+  service: SupabaseClient<any>,
+  ids: string[]
+): Promise<Map<string, ProfileRecipient>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+  const { data, error } = await service.from('profiles').select(PROFILE_COLUMNS).in('id', unique);
+  if (error) throw new Error(`No se pudieron leer los destinatarios: ${error.message}`);
+  return new Map((data ?? []).map((p: any) => [p.id, { ...(p as Recipient), id: p.id }]));
+}

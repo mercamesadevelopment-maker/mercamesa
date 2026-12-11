@@ -31,6 +31,8 @@ export interface PedidoDeTienda {
   /** De quién es el pedido: el concepto por el que se le paga a la tienda. */
   buyerName?: string | null;
   orderedAt?: string | null;
+  /** Cuándo MercaMesa la marcó como pagada por el banco. */
+  paidAt?: string | null;
 }
 
 export interface TiendaEnPayout {

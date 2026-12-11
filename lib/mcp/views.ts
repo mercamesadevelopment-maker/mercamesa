@@ -1,3 +1,4 @@
+import type { StorePriceChange } from '@/lib/store-products/price-history';
 import { PQRS_OUTCOME_LABELS, PQRS_STATUS_LABELS, type PqrsDetail, type PqrsSummary } from '@/lib/pqrs/types';
 import type { InventoryItem } from '@/lib/store-products/store-inventory';
 import type { toStorefrontItem } from '@/lib/store-products/storefront';
@@ -239,6 +240,8 @@ export function toStatementView(s: StoreStatement) {
     hasta: s.to,
     vendido: { pedidos: s.sold.orders, valor: s.sold.amount },
     pagado: { valor: s.paid.amount, pagos: s.paid.payouts.map((p) => ({ fecha: p.date, valor: p.amount })) },
+    // Aprobado y en el archivo del banco, pero todavía sin marcar como pagado.
+    en_proceso: { pedidos: s.inProcess.orders, valor: s.inProcess.amount },
     proximo_pago: {
       fecha_de_liquidacion: s.nextPayout.date,
       valor: s.nextPayout.amount,
@@ -266,5 +269,20 @@ export function toInventoryView(p: InventoryItem) {
     publicado: p.published,
     // Un producto en $0 no se publica: primero el precio.
     falta_precio: p.needsPrice,
+  };
+}
+
+/** Un cambio de precio, para `historial_de_precios`. `quien` es null si lo hizo el sistema. */
+export function toPriceChangeView(c: StorePriceChange) {
+  return {
+    producto_id: c.productId,
+    producto: c.productName,
+    codigo: c.productCode,
+    campo: c.field === 'price' ? ('precio' as const) : ('precio_mayorista' as const),
+    antes: c.oldValue,
+    despues: c.newValue,
+    quien: c.changedByName,
+    origen: c.origin,
+    fecha: c.createdAt,
   };
 }
