@@ -434,6 +434,11 @@ function EstadoCuenta({ cuenta }: { cuenta: Cuenta }) {
           </p>
         )}
         {cuenta.status === 'verified' && <p>Tus pagos se consignan a {destino}.</p>}
+        {cuenta.status === 'verified' && (
+          <p className="mt-1">
+            Antes de tu primer pago te enviamos un pago de prueba pequeño, para confirmar que la cuenta recibe.
+          </p>
+        )}
         {cuenta.status === 'verified' && cuenta.correctionNote && (
           <p className="mt-1">MercaMesa corrigió un dato de tu cuenta: {cuenta.correctionNote}</p>
         )}

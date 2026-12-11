@@ -13,6 +13,7 @@ import { formatCOP } from '@/lib/utils/format';
 import { fechaCorta, fechaCompleta } from '@/lib/dates/relative-time';
 import { usePayouts } from '../../hooks/use-payouts';
 import { PayoutDetailModal } from './payout-detail-modal';
+import { TestPayoutButton } from './test-payout-button';
 import type { Payout, PayoutDetalle, Elegibles } from '../../types/payouts';
 
 const ESTADO: Record<Payout['status'], { label: string; clase: string }> = {
@@ -31,6 +32,7 @@ const ESTADO: Record<Payout['status'], { label: string; clase: string }> = {
 export function PayoutsTab({ query = '' }: { query?: string }) {
   const {
     payouts, loading, error, fetchPayouts, fetchElegibles, fetchDetalle, marcarPagadas,
+    fetchPruebas, crearPrueba, marcarFallida,
     crearBorrador, aprobar, regenerar, cancelar, descargar,
   } = usePayouts(query);
 
@@ -113,7 +115,14 @@ export function PayoutsTab({ query = '' }: { query?: string }) {
       label: 'Liquidación',
       render: (p: Payout) => (
         <div>
-          <p className="font-bold text-mm-g">{p.fileName ?? `Borrador #${p.consecutive}`}</p>
+          <p className="font-bold text-mm-g">
+            {p.fileName ?? `Borrador #${p.consecutive}`}
+            {p.kind === 'test' && (
+              <span className="ml-2 rounded-full bg-mm-gbg px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-mm-g">
+                Prueba
+              </span>
+            )}
+          </p>
           <p className="text-xs text-mm-txw" title={fechaCompleta(p.scheduledFor)}>
             Proceso: {fechaCorta(p.scheduledFor)}
           </p>
@@ -175,6 +184,13 @@ export function PayoutsTab({ query = '' }: { query?: string }) {
           <FileText className="mr-1.5 h-4 w-4" />
           Generar borrador
         </Button>
+        <TestPayoutButton
+          fetchPruebas={fetchPruebas}
+          crearPrueba={crearPrueba}
+          refreshKey={payouts}
+          onCreated={(message) => setAviso({ title: 'Dispersión de prueba creada', message })}
+          onError={conError}
+        />
         <Button variant="outline" onClick={() => fetchPayouts()}>
           <RefreshCw className="h-4 w-4" />
         </Button>
@@ -254,6 +270,11 @@ export function PayoutsTab({ query = '' }: { query?: string }) {
         onMarcar={async (itemIds) => {
           if (!detalle) return;
           await marcarPagadas(detalle.id, itemIds);
+          setDetalle(await fetchDetalle(detalle.id));
+        }}
+        onMarcarFallida={async (itemId) => {
+          if (!detalle) return;
+          await marcarFallida(itemId);
           setDetalle(await fetchDetalle(detalle.id));
         }}
       />

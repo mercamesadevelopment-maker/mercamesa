@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createNotification } from '@/lib/notifications/create-notification';
 import { storeTeamIds } from '@/lib/notifications/recipients';
-import { paidNotificationMessage, type MarkPaidInput } from './mark-paid-rules';
+import { paidNotificationMessage, testPaidNotificationMessage, type MarkPaidInput } from './mark-paid-rules';
 
 export class MarkPaidError extends Error {
   constructor(message: string, readonly status: number) {
@@ -16,7 +16,8 @@ export interface MarkPaidResult {
 /**
  * Marca como pagadas órdenes de una dispersión aprobada (`marcar_dispersion_pagada`),
  * que además deja el aviso de Meteor por comercio, y avisa en la campana al
- * equipo de cada comercio.
+ * equipo de cada comercio. En una dispersión de prueba, la campana dice que la
+ * cuenta quedó validada, y no hay aviso de Meteor.
  */
 export async function markPayoutPaid(
   service: SupabaseClient<any>,
@@ -45,13 +46,16 @@ export async function markPayoutPaid(
   }));
 
   if (stores.length > 0) {
-    const { data: payout } = await service.from('payouts').select('consecutive').eq('id', payoutId).maybeSingle();
+    const { data: payout } = await service.from('payouts').select('consecutive, kind').eq('id', payoutId).maybeSingle();
+    const esPrueba = payout?.kind === 'test';
     for (const s of stores) {
       try {
         await createNotification({
           type: 'payment',
-          title: 'Te pagamos',
-          message: paidNotificationMessage(payout?.consecutive ?? null, s.orders, s.amount),
+          title: esPrueba ? 'Tu cuenta quedó validada' : 'Te pagamos',
+          message: esPrueba
+            ? testPaidNotificationMessage(s.amount)
+            : paidNotificationMessage(payout?.consecutive ?? null, s.orders, s.amount),
           entityType: 'store_payout',
           entityId: payoutId,
           createdBy: actorId,

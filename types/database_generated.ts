@@ -1782,7 +1782,10 @@ export type Database = {
           amount: number
           bank_account_id: string
           created_at: string
+          failed_at: string | null
+          failed_by: string | null
           id: string
+          is_test: boolean
           paid_at: string | null
           paid_batch: string | null
           paid_by: string | null
@@ -1795,7 +1798,10 @@ export type Database = {
           amount: number
           bank_account_id: string
           created_at?: string
+          failed_at?: string | null
+          failed_by?: string | null
           id?: string
+          is_test?: boolean
           paid_at?: string | null
           paid_batch?: string | null
           paid_by?: string | null
@@ -1808,7 +1814,10 @@ export type Database = {
           amount?: number
           bank_account_id?: string
           created_at?: string
+          failed_at?: string | null
+          failed_by?: string | null
           id?: string
+          is_test?: boolean
           paid_at?: string | null
           paid_batch?: string | null
           paid_by?: string | null
@@ -1870,6 +1879,7 @@ export type Database = {
           id: string
           notes: string | null
           payment_concept: string
+          test_amount: number
         }
         Insert: {
           changed_by?: string | null
@@ -1878,6 +1888,7 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_concept?: string
+          test_amount?: number
         }
         Update: {
           changed_by?: string | null
@@ -1886,6 +1897,7 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_concept?: string
+          test_amount?: number
         }
         Relationships: [
           {
@@ -1913,6 +1925,7 @@ export type Database = {
           generated_by: string | null
           id: string
           items_count: number
+          kind: string
           notes: string | null
           scheduled_for: string
           settings_id: string | null
@@ -1934,6 +1947,7 @@ export type Database = {
           generated_by?: string | null
           id?: string
           items_count?: number
+          kind?: string
           notes?: string | null
           scheduled_for: string
           settings_id?: string | null
@@ -1955,6 +1969,7 @@ export type Database = {
           generated_by?: string | null
           id?: string
           items_count?: number
+          kind?: string
           notes?: string | null
           scheduled_for?: string
           settings_id?: string | null
@@ -4885,6 +4900,10 @@ export type Database = {
           orders: number
           store_id: string
         }[]
+      }
+      marcar_prueba_fallida: {
+        Args: { p_actor: string; p_item: string }
+        Returns: string
       }
       merge_catalog_product: {
         Args: { p_pending: string; p_target: string }
