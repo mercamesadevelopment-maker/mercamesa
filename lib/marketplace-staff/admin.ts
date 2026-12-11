@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { sendEmail, marketplaceStaffInvitationEmail } from '@/lib/email/resend';
-import { generateInviteLink } from '@/lib/auth/invite-link';
+import { invitationUrl } from '@/lib/auth/invite-link';
 import { STAFF_ROLE_LABEL, STAFF_ROLES, StaffError, type StaffRole } from './actor';
 
 /**
@@ -252,19 +252,15 @@ export async function inviteMarketplaceStaff(
     throw new StaffError('Ese correo ya tiene una invitación pendiente. Cancélala antes de volver a invitar.');
   }
 
-  // Sin enviar correo, para mandarlo con la plantilla de la plataforma. Sirve
-  // también si una invitación anterior ya creó la cuenta.
-  const actionLink = await generateInviteLink(service, email, `${params.origin}/accept-invite`);
-  if (!actionLink) {
-    throw new StaffError('No se pudo crear la invitación. Vuelve a intentarlo.', 500);
-  }
+  // El correo lleva el enlace propio, con este token: vale lo que la
+  // invitación. El de Supabase se genera al aceptar (`openInvitation`).
+  const token = crypto.randomUUID();
+  const actionLink = invitationUrl(params.origin, token);
 
   const expires = new Date();
   expires.setDate(expires.getDate() + DIAS_VIGENCIA);
 
-  // La fila va ANTES del correo, como en la invitación de administradores:
-  // el enlace ya creó la cuenta en `auth.users`, y sin invitación que la
-  // respalde quedaría imposible de completar.
+  // La fila va antes del correo: el enlace del correo es su token.
   const { data: invitacion, error: dbError } = await service
     .from('invitations')
     .insert({
@@ -273,7 +269,7 @@ export async function inviteMarketplaceStaff(
       invitation_type: 'marketplace_member',
       marketplace_id: params.marketplaceId,
       invited_by: params.actorId,
-      token: crypto.randomUUID(),
+      token,
       expires_at: expires.toISOString(),
     })
     .select('id')

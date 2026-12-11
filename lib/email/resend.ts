@@ -304,8 +304,8 @@ export function legalDocumentUpdatedEmail(etiqueta: string, version: number, url
  *
  * Va por Resend y no por el correo que manda Supabase con `inviteUserByEmail`
  * porque ese sale con la plantilla por defecto del proveedor, y sería el único
- * correo de MercaMesa que no se parece a los demás. El enlace se obtiene aparte
- * con `generateLink`, que no envía nada por su cuenta.
+ * correo de MercaMesa que no se parece a los demás. El enlace es el propio de la
+ * invitación (`invitationUrl`): el de Supabase vence a la hora.
  */
 export function adminInvitationEmail(
   invitadoPor: string,
@@ -356,7 +356,7 @@ export function marketplaceStaffInvitationEmail(
 
 /**
  * Invitación a ser miembro de una tienda, al invitar y al reenviar. El enlace
- * sale de `generateInviteLink` (`lib/auth/invite-link.ts`).
+ * es el propio de la invitación (`invitationUrl`, `lib/auth/invite-link.ts`).
  */
 export function storeInvitationEmail(
   storeName: string,
@@ -369,7 +369,7 @@ export function storeInvitationEmail(
     heading: `Te invitaron a ${storeName}`,
     body: `
       <p class="text">Te invitaron a unirte a <span class="highlight">${storeName}</span> en MercaMesa con el rol de <span class="highlight">${rolEtiqueta}</span>.</p>
-      <p class="text">Para empezar, abre el enlace y completa tus datos. La invitación vence en ${diasParaVencer} días.</p>
+      <p class="text">Para empezar, abre el enlace y completa tus datos. La invitación vence en ${diasParaVencer} días; si te la reenvían, este mismo enlace sigue sirviendo.</p>
       <p class="text">
         <a href="${url}" style="display:inline-block;background-color:#0E3B2F;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:16px;">Aceptar la invitación</a>
       </p>

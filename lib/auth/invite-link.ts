@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /**
- * El enlace de una invitación, sin enviar ningún correo: se manda después con la
- * plantilla de la plataforma.
+ * El enlace de acceso de Supabase para una invitación. Vence a la hora y cada
+ * llamada anula el anterior, así que **no va en el correo**: lo pide la persona
+ * al tocar «Aceptar invitación» (`openInvitation`). El correo lleva `invitationUrl`.
  *
  * `invite` solo sirve para un correo que todavía no existe en `auth.users`. Una
  * invitación anterior ya crea la cuenta, así que si se canceló o venció sin
@@ -31,4 +32,13 @@ export async function generateInviteLink(
 
   console.error('invite-link: no se pudo generar el enlace', invitacion.error, acceso.error);
   return null;
+}
+
+/**
+ * El enlace que va en el correo de invitación: de MercaMesa, con el token de la
+ * fila de `invitations`. Vale lo que la invitación y sobrevive a los reenvíos; el
+ * de Supabase se genera al tocar «Aceptar invitación» (`lib/auth/open-invitation.ts`).
+ */
+export function invitationUrl(origin: string, token: string): string {
+  return `${origin}/accept-invite?invitacion=${encodeURIComponent(token)}`;
 }

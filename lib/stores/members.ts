@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { sendEmail, storeInvitationEmail } from '@/lib/email/resend';
-import { generateInviteLink } from '@/lib/auth/invite-link';
+import { invitationUrl } from '@/lib/auth/invite-link';
 import { getPublicSupabaseAnonKey, getPublicSupabaseUrl } from '@/lib/env';
 
 /** Días que dura una invitación de miembro de tienda, al crearla y al reenviarla. */
@@ -202,13 +202,10 @@ async function inviteNewUser(
     .maybeSingle();
   if (existingInvite) return falla(400, 'Ya existe una invitación pendiente para este correo en este comercio.');
 
-  // El enlace, sin enviar correo. Antes era `inviteUserByEmail`, que falla si
-  // una invitación anterior (cancelada o vencida) ya creó la cuenta.
-  const actionLink = await generateInviteLink(service, email, `${origin}/accept-invite`);
-  if (!actionLink) return falla(500, 'No se pudo crear la invitación. Vuelve a intentarlo.');
-
-  // La fila va antes del correo: sin ella, la cuenta que crea el enlace quedaría
-  // sin invitación que la respalde.
+  // El correo lleva el enlace propio, con este token: vale los 7 días de la
+  // invitación y sobrevive a los reenvíos. La cuenta nace cuando la persona
+  // acepta (`lib/auth/open-invitation.ts`).
+  const token = crypto.randomUUID();
   const { data: invitacion, error: inviteDbError } = await service
     .from('invitations')
     .insert({
@@ -217,7 +214,7 @@ async function inviteNewUser(
       role: roleId, // El id del rol, como texto.
       invitation_type: 'store_member',
       invited_by: invitedBy,
-      token: crypto.randomUUID(),
+      token,
       expires_at: invitationExpiry(new Date()).toISOString(),
     })
     .select('id')
@@ -231,7 +228,12 @@ async function inviteNewUser(
     await sendEmail({
       to: email,
       subject: 'Te invitaron a un comercio en MercaMesa',
-      html: storeInvitationEmail(storeData?.name || 'un comercio', roleData?.label || 'Miembro', actionLink, INVITATION_DAYS),
+      html: storeInvitationEmail(
+        storeData?.name || 'un comercio',
+        roleData?.label || 'Miembro',
+        invitationUrl(origin, token),
+        INVITATION_DAYS
+      ),
     });
   } catch (err) {
     // Sin correo nadie tiene el enlace: se deshace para poder reintentar.
@@ -266,11 +268,9 @@ export async function removeMemberOrInvitation(
 }
 
 /**
- * Reenvía una invitación de miembro de tienda: renueva la vigencia y manda un
- * enlace nuevo.
- *
- * La primera invitación ya creó la cuenta en `auth.users`: `generateInviteLink`
- * lo resuelve con el enlace de acceso.
+ * Reenvía una invitación de miembro de tienda: renueva la vigencia y manda el
+ * mismo enlace propio. Antes generaba un enlace de Supabase nuevo, que anulaba
+ * el del correo anterior: quien abría el correo viejo veía «enlace inválido».
  */
 export async function resendInvitation(
   service: SupabaseClient<any>,
@@ -280,16 +280,13 @@ export async function resendInvitation(
 ): Promise<MembersResult> {
   const { data: invite } = await service
     .from('invitations')
-    .select('id, email, role, expires_at, stores ( name )')
+    .select('id, email, role, token, expires_at, stores ( name )')
     .eq('id', inviteId)
     .eq('store_id', storeId)
     .eq('invitation_type', 'store_member')
     .is('accepted_at', null)
     .maybeSingle();
   if (!invite) return falla(404, 'La invitación ya no existe.');
-
-  const actionLink = await generateInviteLink(service, invite.email, `${origin}/accept-invite`);
-  if (!actionLink) return falla(500, 'No se pudo generar el enlace de la invitación. Vuelve a intentarlo.');
 
   const { data: rol } = await service.from('roles').select('label').eq('id', invite.role).maybeSingle();
 
@@ -300,7 +297,7 @@ export async function resendInvitation(
       html: storeInvitationEmail(
         (invite as any).stores?.name || 'un comercio',
         rol?.label || 'Miembro',
-        actionLink,
+        invitationUrl(origin, invite.token),
         INVITATION_DAYS
       ),
     });
