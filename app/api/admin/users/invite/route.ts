@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createSupabaseServiceClient } from '@/lib/supabase/service';
 import { requirePermission } from '@/lib/auth/require-permission';
 import { sendEmail, adminInvitationEmail } from '@/lib/email/resend';
-import { generateInviteLink } from '@/lib/auth/invite-link';
+import { invitationUrl } from '@/lib/auth/invite-link';
 
 /**
  * Invitar a alguien a administrar la plataforma.
@@ -102,23 +102,15 @@ export async function POST(request: Request) {
 
     const origin = request.headers.get('origin') || new URL(request.url).origin;
 
-    // Sin enviar correo, para mandarlo con la plantilla de la plataforma. Sirve
-    // también si una invitación anterior ya creó la cuenta.
-    const actionLink = await generateInviteLink(service, email, `${origin}/accept-invite`);
-
-    if (!actionLink) {
-      return NextResponse.json(
-        { error: 'No se pudo crear la invitación. Vuelve a intentarlo.' },
-        { status: 500 }
-      );
-    }
+    // El correo lleva el enlace propio, con este token: vale lo que la
+    // invitación. El de Supabase se genera al aceptar (`openInvitation`).
+    const token = crypto.randomUUID();
+    const actionLink = invitationUrl(origin, token);
 
     const expires = new Date();
     expires.setDate(expires.getDate() + DIAS_VIGENCIA);
 
-    // La fila va ANTES del correo: si se guardara después y el envío fallara,
-    // el enlace ya habría creado la cuenta en `auth.users` y quedaría un
-    // usuario sin invitación que lo respalde, imposible de completar.
+    // La fila va antes del correo: el enlace del correo es su token.
     const { data: invitacion, error: dbError } = await service
       .from('invitations')
       .insert({
@@ -126,7 +118,7 @@ export async function POST(request: Request) {
         role: rol.id,
         invitation_type: 'admin',
         invited_by: actor.id,
-        token: crypto.randomUUID(),
+        token,
         expires_at: expires.toISOString(),
       })
       .select('id')

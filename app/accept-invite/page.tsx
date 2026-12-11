@@ -12,6 +12,7 @@ import { useIdentificationTypes } from '@/features/auth/hooks/use-identification
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { MIN_INVITE_PASSWORD_LENGTH } from '@/lib/auth/password-rules';
 import { acceptInvitation, getInvitation } from './services/accept-invite.service';
+import { InvitationGate } from './components/InvitationGate';
 
 export default function AcceptInvite() {
   const router = useRouter();
@@ -49,6 +50,9 @@ export default function AcceptInvite() {
   // cliente de Supabase (que vive en esa cookie) se pierde con ella; este token
   // sigue sirviendo una hora.
   const tokenDelEnlace = useRef<string | null>(null);
+  // El token de la invitación del enlace del correo (`?invitacion=`). Mientras la
+  // persona no toque «Aceptar invitación» no hay sesión: se muestra la puerta.
+  const [invitacion, setInvitacion] = useState<string | null>(null);
 
   useEffect(() => {
     const checkInvitation = async () => {
@@ -107,6 +111,15 @@ export default function AcceptInvite() {
         setChecking(false);
       }
     };
+
+    // Con el enlace propio del correo y todavía sin volver de Supabase, primero
+    // la puerta: el enlace de acceso se genera al aceptar (`InvitationGate`).
+    const token = new URLSearchParams(window.location.search).get('invitacion');
+    if (token && !window.location.hash.includes('access_token')) {
+      setInvitacion(token);
+      setChecking(false);
+      return;
+    }
 
     checkInvitation();
   }, []);
@@ -207,6 +220,8 @@ export default function AcceptInvite() {
       setLoading(false);
     }
   };
+
+  if (invitacion) return <InvitationGate token={invitacion} />;
 
   if (checking) {
     return (
