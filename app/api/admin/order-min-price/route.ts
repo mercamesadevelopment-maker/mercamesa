@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { loadLatestPricingRow } from '@/lib/pricing/settings';
-import { parseMinimumInput } from '@/lib/orders/minimum-order';
 
 /**
- * Pedido mínimo de MercaMesa, en valor y en peso: el de los comercios que no
- * tienen uno propio (`stores.min_order_price` y `min_order_weight_kg`).
+ * Precio mínimo de compra.
  *
  * Vive en `pricing_settings_history`: cada fila es la configuración completa de
  * un momento. Un ajuste del mínimo es una fila nueva que repite las tarifas
  * vigentes, marcada con `change_type = 'order_min_price'`.
  */
-const AJUSTE_DEL_MINIMO = 'id, min_price:order_min_price, min_weight_kg:order_min_weight_kg, notes, changed_by, created_at, profiles ( full_name )';
+const AJUSTE_DEL_MINIMO = 'id, min_price:order_min_price, notes, changed_by, created_at, profiles ( full_name )';
 
 export async function GET() {
   try {
@@ -54,11 +52,6 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const { min_price, notes } = body;
-    // El peso es opcional: vacío es «sin peso mínimo».
-    const peso = parseMinimumInput(body.min_weight_kg, 'El peso mínimo');
-    if ('error' in peso) {
-      return NextResponse.json({ error: peso.error }, { status: 400 });
-    }
 
     if (min_price === undefined || min_price === null || Number(min_price) < 0) {
       return NextResponse.json({ error: 'El precio mínimo es requerido y debe ser mayor o igual a cero' }, { status: 400 });
@@ -87,7 +80,6 @@ export async function POST(request: Request) {
         siigo_third_party_product_code: vigente.siigo_third_party_product_code,
         siigo_platform_product_code: vigente.siigo_platform_product_code,
         order_min_price: Number(min_price),
-        order_min_weight_kg: peso.value,
         change_type: 'order_min_price',
         notes,
         changed_by: user.id,

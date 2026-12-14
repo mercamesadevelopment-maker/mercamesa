@@ -17,6 +17,8 @@ export interface PayoutSettings {
   id: string;
   paymentConcept: string;
   holdDays: number;
+  /** Cuánto se envía en un pago de prueba a una cuenta sin validar. */
+  testAmount: number;
 }
 
 /**
@@ -30,11 +32,17 @@ export class PayoutConfigError extends Error {
   }
 }
 
-export function aParametros(data: { id: string; payment_concept: string; hold_days: number }): PayoutSettings {
+export function aParametros(data: {
+  id: string;
+  payment_concept: string;
+  hold_days: number;
+  test_amount?: number | string | null;
+}): PayoutSettings {
   return {
     id: data.id,
     paymentConcept: data.payment_concept,
     holdDays: data.hold_days,
+    testAmount: Number(data.test_amount ?? 1),
   };
 }
 
@@ -43,7 +51,7 @@ export async function loadPayoutSettings(
 ): Promise<PayoutSettings> {
   const { data, error } = await supabase
     .from('payout_settings_history')
-    .select('id, payment_concept, hold_days')
+    .select('id, payment_concept, hold_days, test_amount')
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();

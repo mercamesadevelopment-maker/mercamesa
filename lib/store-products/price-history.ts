@@ -148,3 +148,66 @@ export async function revertPriceChange(
   if (fallo.length > 0) return { status: 'invalid', message: fallo.join(' ') };
   return { status: 'ok' };
 }
+
+/** Un cambio de precio de un comercio, con su producto. */
+export interface StorePriceChange {
+  productId: string;
+  productName: string;
+  productCode: string | null;
+  field: PriceHistoryField;
+  oldValue: number | null;
+  newValue: number | null;
+  changedByName: string | null;
+  origin: PriceHistoryOrigin;
+  createdAt: string;
+}
+
+export const STORE_PRICE_HISTORY_MAX = 100;
+
+/**
+ * Los cambios de precio de todo un comercio o de uno de sus productos, del más
+ * nuevo al más viejo. Sin `canManageStore`: quien llama ya comprobó que la persona
+ * es del comercio (el MCP, con `asStoreMember`).
+ *
+ * `producto` es el id del producto o su código, los mismos que recibe
+ * `actualizar_precio`.
+ */
+export async function loadStorePriceHistory(
+  service: SupabaseClient<any>,
+  storeId: string,
+  opts: { producto?: string; since: string; limit?: number }
+): Promise<StorePriceChange[]> {
+  const limit = Math.min(Math.max(opts.limit ?? 50, 1), STORE_PRICE_HISTORY_MAX);
+
+  let query = service
+    .from('store_product_price_changes')
+    .select(
+      'store_product_id, field, old_value, new_value, origin, created_at, profiles:changed_by ( full_name ), ' +
+        'store_products!inner ( id, code, store_id, catalog_products ( name ) )'
+    )
+    .eq('store_products.store_id', storeId)
+    .gte('created_at', opts.since)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (opts.producto) {
+    const p = opts.producto.trim();
+    const esId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p);
+    query = esId ? query.eq('store_product_id', p) : query.ilike('store_products.code', p);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(`No se pudo leer el historial de precios: ${error.message}`);
+
+  return (data ?? []).map((r: any) => ({
+    productId: r.store_product_id,
+    productName: r.store_products?.catalog_products?.name ?? '',
+    productCode: r.store_products?.code ?? null,
+    field: r.field as PriceHistoryField,
+    oldValue: num(r.old_value),
+    newValue: num(r.new_value),
+    changedByName: r.profiles?.full_name ?? null,
+    origin: r.origin as PriceHistoryOrigin,
+    createdAt: r.created_at,
+  }));
+}

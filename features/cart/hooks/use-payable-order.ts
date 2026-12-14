@@ -6,8 +6,8 @@ import { hasPayableOrder } from '../services/cart.service';
 
 /**
  * Si el comprador tiene un pedido pendiente de pago. Se consulta solo cuando
- * `enabled` —el carrito abierto y vacío—, que es cuando hace falta explicar a
- * dónde se fueron los productos.
+ * `enabled` —la canasta abierta—: vacía, explica a dónde se fue lo de un pedido
+ * de antes; llena, avisa que no pague dos veces si ya pagó en la pasarela.
  */
 export function usePayableOrder(enabled: boolean): boolean {
   const session = useSession();

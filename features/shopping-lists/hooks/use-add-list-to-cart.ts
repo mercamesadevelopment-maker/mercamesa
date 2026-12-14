@@ -1,5 +1,6 @@
 'use client';
 
+import { minQtyOf } from '@/lib/orders/product-minimum';
 import { useState } from 'react';
 import { useCart } from '@/features/cart/hooks/use-cart';
 import { useSession } from '@/features/auth/session-context';
@@ -39,6 +40,7 @@ export function useAddListToCart() {
         storeId: view.storeId,
         pickupGroup: view.pickupGroup,
         offerMax: view.product ? displayPrice(view.product, session.role).offerMax : null,
+        minQty: minQtyOf(view.product?.min_order_qty),
       }));
 
       const plan = planCartFromList(plannable, tiendas, punto);

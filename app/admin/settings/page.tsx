@@ -85,9 +85,9 @@ const TABS: { key: TabKey; label: string; icon: React.ElementType; description: 
   },
   {
     key: 'order_min_price',
-    label: 'Pedido Mínimo',
+    label: 'Precio Mínimo de Orden',
     icon: Wallet,
-    description: 'Pedido mínimo de MercaMesa, en valor y en peso, para los comercios que no tienen uno propio.',
+    description: 'Valor mínimo en productos requerido para completar un pedido.',
   },
   {
     key: 'legal',

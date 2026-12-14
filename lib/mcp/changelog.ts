@@ -45,6 +45,116 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.2.0',
+    fecha: '2026-12-11',
+    resumen: 'La liquidación del comercio puede retener pedidos porque su cuenta todavía no recibe el pago de prueba.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'liquidacion_del_tendero',
+        detalle:
+          '`retenido` puede traer la razón `sin_prueba_de_pago`: antes del primer pago, MercaMesa le envía a la cuenta un pago pequeño de prueba, y hasta confirmarlo no le paga los pedidos. La `explicacion` lo dice. No hay aviso nuevo: el comercio se entera en la app.',
+      },
+    ],
+  },
+  {
+    version: '3.1.0',
+    fecha: '2026-12-11',
+    resumen:
+      'Avisos de traspaso, novedad, salida de bahía, entrega registrada y pago al comercio; historial de precios para el comerciante; «pagado» en la liquidación es lo que MercaMesa confirmó.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`traspaso_registrado` (F13): un paquete cambió de manos. `traspaso.momento` es `recogida` (el patinador lo recogió en el comercio; va al comercio y al patinador) o `recepcion_bahia` (logística lo recibió; va a quien lo llevó, patinador o comercio, y a logística). `traspaso.entrega` y `traspaso.recibe` traen `rol` y `nombre`. Línea de tenderos.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`novedad_traspaso` (F6): logística recibió la parte en mal estado. Va al comprador (línea de compradores) y al comercio, al patinador y a logística (línea de tenderos). `novedad.observacion` trae lo que anotó logística, solo para el equipo: al comprador le llega `null`.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`salida_bahia` (F14): logística le entregó el pedido al domiciliario. Va a quien lo despachó. `salida` trae `tiendas`, `conductor` y `placa`, sin códigos. Al domiciliario no se le envía: no tiene cuenta en MercaMesa.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`entrega_registrada` (F15): la parte quedó entregada. Va al equipo de su comercio, uno por parte, también en un pedido de varios comercios. Al comprador la entrega le sigue llegando como `parte_estado`.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`pago_al_comercio`: MercaMesa marcó como pagadas órdenes de una dispersión. Va al equipo del comercio, un aviso por cada vez que se marca. Trae `liquidacion` (`consecutivo`, `fecha`), `tienda`, `ordenes` y `descuentos` (`codigo`, `valor`) y `total_pagado`. No es de un pedido: no trae `pedido`. Sin datos bancarios.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'historial_de_precios',
+        detalle:
+          'Los cambios de precio y precio mayorista del comercio, del más nuevo al más viejo: `producto`, `codigo`, `campo`, `antes`, `despues`, `quien`, `origen` (panel, tabla, whatsapp, reversion o sistema) y `fecha`. Con `producto` (id o código), solo ese. Por defecto los últimos 30 días.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'liquidacion_del_tendero',
+        detalle:
+          '`pagado` es lo que MercaMesa ya marcó como pagado por el banco, con la fecha en que lo marcó; antes era todo lo de una liquidación aprobada. Campo nuevo `en_proceso` (`pedidos`, `valor`): lo aprobado que el banco todavía no confirma.',
+      },
+    ],
+  },
+  {
+    version: '3.0.1',
+    fecha: '2026-12-10',
+    resumen:
+      'La cantidad mínima de un producto también sale del «mínimo mayorista» que el comercio pone en su tabla, y un pedido con productos de mínimo propio no pide el valor mínimo de MercaMesa.',
+    cambios: [
+      {
+        tipo: 'corregido',
+        donde: 'buscar_productos y detalle_producto',
+        detalle:
+          '`cantidad_minima` es el mayor entre la cantidad mínima por pedido y el mínimo mayorista del producto. Antes ignoraba el mínimo mayorista, que es donde el comercio lo escribe.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'crear_orden y reglas_de_compra',
+        detalle:
+          'Si el pedido tiene algún producto con `cantidad_minima`, no tiene que llegar a `minimo_de_compra`: basta con que cada producto llegue a su cantidad mínima. `regla_del_minimo` lo dice.',
+      },
+    ],
+  },
+  {
+    version: '3.0.0',
+    fecha: '2026-12-08',
+    resumen:
+      'El pedido mínimo pasa a ser por producto («se vende desde 20 kg» de cada uno). Se retira el mínimo por comercio de la 2.13.0.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'buscar_productos y detalle_producto',
+        detalle:
+          'Campo `cantidad_minima`: la cantidad mínima por pedido de ese producto, en su `unidad` (por ejemplo 20 con `kg`: se vende desde 20 kg). `null` es sin mínimo. Menos de eso no entra al pedido.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'crear_orden',
+        detalle:
+          'Si un producto no llega a su `cantidad_minima`, responde `DATOS_INVALIDOS` y `message` dice cuál, por ejemplo «Yuca de Guarapazo se vende desde 20 kg (llevas 5 kg).». El valor mínimo de MercaMesa (`minimo_de_compra`) vuelve a medirse sobre todo el pedido, no comercio por comercio.',
+      },
+      {
+        tipo: 'retirado',
+        donde: 'reglas_de_compra',
+        detalle:
+          'Se retiran `peso_minimo_kg`, la entrada `tienda_ids` y `minimos_por_comercio`: los comercios ya no tienen un mínimo propio de valor ni de peso. Si se manda `tienda_ids`, se ignora. `regla_del_minimo` sigue y ahora explica el mínimo por producto.',
+        rompe: true,
+      },
+    ],
+  },
+  {
     version: '2.13.0',
     fecha: '2026-12-08',
     resumen: 'Pedido mínimo por comercio, en valor y en peso.',

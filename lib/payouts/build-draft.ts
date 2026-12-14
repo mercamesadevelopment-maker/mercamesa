@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { loadPayoutSettings, type PayoutSettings } from './settings';
 import { payoutDeliveryAmount } from '@/lib/delivery/own-delivery';
+import { loadPaymentTestStatus } from './payment-test';
 
 /**
  * Qué pedidos se le pueden pagar a las tiendas, y cuáles no y por qué.
@@ -28,6 +29,7 @@ export interface PedidoElegible {
 
 export type RazonDescarte =
   | 'sin_cuenta_verificada'
+  | 'sin_prueba_de_pago'
   | 'en_espera'
   | 'sin_factura'
   | 'pqrs_abierta'
@@ -35,6 +37,7 @@ export type RazonDescarte =
 
 export const EXPLICACION_DESCARTE: Record<RazonDescarte, string> = {
   sin_cuenta_verificada: 'El comercio no tiene una cuenta bancaria verificada',
+  sin_prueba_de_pago: 'La cuenta del comercio todavía no ha recibido el pago de prueba',
   en_espera: 'Entregado hace muy poco; sigue en el periodo de espera',
   sin_factura: 'La factura electrónica todavía no se ha emitido',
   pqrs_abierta: 'Tiene una PQRS sin resolver',
@@ -178,6 +181,12 @@ export async function calcularElegibilidad(
   );
   const cuentaDe = new Map<string, string>(cuentas.map((c) => [c.store_id, c.id]));
 
+  // Una cuenta que nunca recibió un pago confirmado espera su pago de prueba: no
+  // se le mandan los pedidos hasta saber que recibe (`payment-test-rules.ts`).
+  const validadas = new Set(
+    (await loadPaymentTestStatus(service, storeIds)).filter((c) => c.estado === 'validada').map((c) => c.bankAccountId)
+  );
+
   const enReclamo = new Set(
     (
       await fetchAllRows<any>((from, to) =>
@@ -216,6 +225,11 @@ export async function calcularElegibilidad(
     // emitir una factura, no.
     if (!cuentaDe.has(so.store_id)) {
       descartados.push({ ...base, reason: 'sin_cuenta_verificada' });
+      continue;
+    }
+
+    if (!validadas.has(cuentaDe.get(so.store_id)!)) {
+      descartados.push({ ...base, reason: 'sin_prueba_de_pago' });
       continue;
     }
 

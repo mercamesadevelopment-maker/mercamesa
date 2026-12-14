@@ -1782,7 +1782,13 @@ export type Database = {
           amount: number
           bank_account_id: string
           created_at: string
+          failed_at: string | null
+          failed_by: string | null
           id: string
+          is_test: boolean
+          paid_at: string | null
+          paid_batch: string | null
+          paid_by: string | null
           payout_id: string
           store_charge_id: string | null
           store_id: string
@@ -1792,7 +1798,13 @@ export type Database = {
           amount: number
           bank_account_id: string
           created_at?: string
+          failed_at?: string | null
+          failed_by?: string | null
           id?: string
+          is_test?: boolean
+          paid_at?: string | null
+          paid_batch?: string | null
+          paid_by?: string | null
           payout_id: string
           store_charge_id?: string | null
           store_id: string
@@ -1802,7 +1814,13 @@ export type Database = {
           amount?: number
           bank_account_id?: string
           created_at?: string
+          failed_at?: string | null
+          failed_by?: string | null
           id?: string
+          is_test?: boolean
+          paid_at?: string | null
+          paid_batch?: string | null
+          paid_by?: string | null
           payout_id?: string
           store_charge_id?: string | null
           store_id?: string
@@ -1861,6 +1879,7 @@ export type Database = {
           id: string
           notes: string | null
           payment_concept: string
+          test_amount: number
         }
         Insert: {
           changed_by?: string | null
@@ -1869,6 +1888,7 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_concept?: string
+          test_amount?: number
         }
         Update: {
           changed_by?: string | null
@@ -1877,6 +1897,7 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_concept?: string
+          test_amount?: number
         }
         Relationships: [
           {
@@ -1904,6 +1925,7 @@ export type Database = {
           generated_by: string | null
           id: string
           items_count: number
+          kind: string
           notes: string | null
           scheduled_for: string
           settings_id: string | null
@@ -1925,6 +1947,7 @@ export type Database = {
           generated_by?: string | null
           id?: string
           items_count?: number
+          kind?: string
           notes?: string | null
           scheduled_for: string
           settings_id?: string | null
@@ -1946,6 +1969,7 @@ export type Database = {
           generated_by?: string | null
           id?: string
           items_count?: number
+          kind?: string
           notes?: string | null
           scheduled_for?: string
           settings_id?: string | null
@@ -4565,27 +4589,33 @@ export type Database = {
           created_at: string
           event_type: string
           id: string
-          order_id: string
+          order_id: string | null
+          payout_id: string | null
           seq: number
           status_to: string | null
+          store_id: string | null
           store_order_id: string | null
         }
         Insert: {
           created_at?: string
           event_type: string
           id?: string
-          order_id: string
+          order_id?: string | null
+          payout_id?: string | null
           seq?: number
           status_to?: string | null
+          store_id?: string | null
           store_order_id?: string | null
         }
         Update: {
           created_at?: string
           event_type?: string
           id?: string
-          order_id?: string
+          order_id?: string | null
+          payout_id?: string | null
           seq?: number
           status_to?: string | null
+          store_id?: string | null
           store_order_id?: string | null
         }
         Relationships: [
@@ -4602,6 +4632,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "orders_detail_view"
             referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "whatsapp_events_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_events_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "whatsapp_events_store_order_id_fkey"
@@ -4716,6 +4760,7 @@ export type Database = {
           is_featured: boolean | null
           marketplace_id: string | null
           marketplace_name: string | null
+          min_order_qty: number | null
           parent_category_name: string | null
           price_per_unit: number | null
           product_image_url: string | null
@@ -4727,6 +4772,7 @@ export type Database = {
           store_name: string | null
           store_slug: string | null
           unit_abbreviation: string | null
+          wholesale_min_qty: number | null
         }
         Relationships: [
           {
@@ -4846,6 +4892,18 @@ export type Database = {
           parts_received: number
           services: number
         }[]
+      }
+      marcar_dispersion_pagada: {
+        Args: { p_actor: string; p_items: string[]; p_payout: string }
+        Returns: {
+          amount: number
+          orders: number
+          store_id: string
+        }[]
+      }
+      marcar_prueba_fallida: {
+        Args: { p_actor: string; p_item: string }
+        Returns: string
       }
       merge_catalog_product: {
         Args: { p_pending: string; p_target: string }

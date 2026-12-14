@@ -1,4 +1,6 @@
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { productMinQty } from '@/lib/orders/product-minimum';
+import { loadOrderMinPrice } from '@/lib/pricing/settings';
 import { CartItem } from '@/features/cart/types/cart.types';
 import { getSupabaseImageUrl, PRESET_THUMBNAIL } from '@/lib/supabase/supabase-image';
 
@@ -22,6 +24,8 @@ export async function fetchCart(buyerId: string): Promise<CartItem[]> {
         price_per_unit,
         wholesale_price,
         stock,
+        min_order_qty,
+        wholesale_min_qty,
         store_id,
         unit_id,
         catalog_products ( name, image_url, categories ( name ) ),
@@ -128,6 +132,7 @@ export async function fetchCart(buyerId: string): Promise<CartItem[]> {
       qty: item.quantity,
       wsMin: Number(sp?.wholesale_min_qty || 0),
       minStock: Number(sp?.min_order_qty || 0),
+      minQty: productMinQty(sp?.min_order_qty, sp?.wholesale_min_qty),
       desc: sp?.description || '',
       status: sp?.is_active ? 'active' : 'inactive',
       offerId: validOfferId,
@@ -360,6 +365,10 @@ export async function revertCartDb(orderId: string): Promise<void> {
 /**
  * Devuelve al carrito los ítems que quedaron atrapados en `pending`.
  *
+ * Desde diciembre de 2026 la vía de ZonaPagos ya no pasa la canasta a `pending`:
+ * se queda activa y lo comprado lo borra el trigger `vaciar_canasta_al_aprobar`.
+ * Esto queda para los renglones de antes y para el pago con tarjeta guardada.
+ *
  * Al confirmar un pedido, los ítems pasan a `pending` y el carrito se vacía en
  * pantalla. Si el comprador paga o el pago es rechazado, la página de estado de
  * pago los resuelve. Pero si simplemente abandona —cierra la pestaña, vuelve
@@ -484,4 +493,22 @@ export async function deleteCartForOrderDb(orderId: string): Promise<void> {
     .eq('order_id', orderId);
 
   if (error) throw error;
+}
+
+/**
+ * El valor mínimo de compra vigente, o `null` si nunca se ha fijado uno.
+ *
+ * Se lee desde el navegador a propósito: el mínimo depende solo del valor de los
+ * productos, no del domicilio, así que el carrito puede avisar en el primer paso
+ * en vez de dejar al comprador llegar hasta "Confirmar y pagar" para enterarse.
+ * La política de SELECT de `pricing_settings_history` ya está abierta a
+ * `authenticated`, así que no hace falta una ruta nueva; `GET
+ * /api/admin/order-min-price` no sirve acá porque devuelve el historial completo
+ * con el nombre de quién hizo cada ajuste.
+ *
+ * Esto es un aviso, no la regla: `POST /api/orders` vuelve a comprobarlo contra
+ * la base y es el que decide.
+ */
+export async function fetchOrderMinPrice(): Promise<number | null> {
+  return loadOrderMinPrice(createSupabaseBrowserClient());
 }

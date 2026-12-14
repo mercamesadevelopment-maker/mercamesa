@@ -3,9 +3,10 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { loadStoreQueue, STORE_QUEUE_MAX } from '@/lib/orders/store-queue';
 import { loadStoreStatement } from '@/lib/payouts/store-statement';
 import { INVENTORY_PAGE_SIZE, searchStoreInventory } from '@/lib/store-products/store-inventory';
+import { loadStorePriceHistory, STORE_PRICE_HISTORY_MAX } from '@/lib/store-products/price-history';
 import { asStoreMember } from '../store-member';
 import { fail, ok } from '../result';
-import { toInventoryView, toStatementView, toStoreQueueView } from '../views';
+import { toInventoryView, toPriceChangeView, toStatementView, toStoreQueueView } from '../views';
 import { pagina, telefono } from './schemas';
 
 export const tienda = z
@@ -104,6 +105,32 @@ export function registerTendero(server: McpServer) {
           // No hubo coincidencias exactas: son los que más se parecen a lo buscado.
           parecidos: r.similar,
         });
+      })
+  );
+
+  server.registerTool(
+    'historial_de_precios',
+    {
+      title: 'Historial de precios del comercio',
+      description:
+        'Los cambios de precio y de precio mayorista del comercio de la persona del teléfono, del más nuevo al más viejo: producto, ' +
+        'campo, valor de antes y de después, quién lo hizo y desde dónde (`origen`: panel, tabla, whatsapp, reversion o sistema). ' +
+        'Por defecto los últimos 30 días; con `producto` (el `id` o el `codigo` de inventario_del_tendero), solo ese producto. ' +
+        'Solo lectura: para cambiar un precio está actualizar_precio.',
+      inputSchema: z.object({
+        telefono,
+        tienda,
+        producto: z.string().max(80).optional().describe('El `id` o el `codigo` del producto.'),
+        desde: fecha.optional().describe('AAAA-MM-DD. Por defecto, hace 30 días.'),
+        limite: z.number().int().min(1).max(STORE_PRICE_HISTORY_MAX).optional().describe('Por defecto 50, máximo 100.'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ telefono: phone, tienda: nombre, producto, desde, limite }) =>
+      asStoreMember(phone, nombre, async ({ service, store }) => {
+        const since = desde ?? haceDias(30);
+        const cambios = await loadStorePriceHistory(service, store.id, { producto, since, limit: limite });
+        return ok({ tienda: store.name, desde: since, cambios: cambios.map(toPriceChangeView) });
       })
   );
 }

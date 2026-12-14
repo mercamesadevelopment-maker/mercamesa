@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pickStore } from './store-member';
 import { toStoreQueue, type StoreQueueRow } from '@/lib/orders/store-queue';
-import { groupHeld, nextPayoutDate } from '@/lib/payouts/store-statement';
-import { toStoreQueueView } from './views';
+import { groupHeld, groupPaid, nextPayoutDate } from '@/lib/payouts/store-statement';
+import { toPriceChangeView, toStoreQueueView } from './views';
 
 describe('el tendero y su tienda', () => {
   const tiendas = [
@@ -112,5 +112,62 @@ describe('liquidacion_del_tendero', () => {
       { reason: 'en_espera', explanation: 'Entregado hace muy poco; sigue en el periodo de espera', orders: 2, amount: 3000 },
       { reason: 'sin_factura', explanation: 'La factura electrónica todavía no se ha emitido', orders: 1, amount: 500 },
     ]);
+  });
+});
+
+describe('historial de precios para el tendero', () => {
+  it('nombra el campo, los valores y desde dónde se cambió', () => {
+    expect(
+      toPriceChangeView({
+        productId: 'sp-1',
+        productName: 'Yuca',
+        productCode: 'MM-000123',
+        field: 'wholesale_price',
+        oldValue: null,
+        newValue: 2500,
+        changedByName: 'Alirio',
+        origin: 'whatsapp',
+        createdAt: '2026-12-10T15:00:00Z',
+      })
+    ).toEqual({
+      producto_id: 'sp-1',
+      producto: 'Yuca',
+      codigo: 'MM-000123',
+      campo: 'precio_mayorista',
+      antes: null,
+      despues: 2500,
+      quien: 'Alirio',
+      origen: 'whatsapp',
+      fecha: '2026-12-10T15:00:00Z',
+    });
+  });
+});
+
+describe('lo pagado al comercio', () => {
+  it('cuenta lo marcado como pagado, con la fecha del último pago de cada dispersión', () => {
+    const r = groupPaid(
+      [
+        { amount: '1000', payout_id: 'a', paid_at: '2026-12-10T15:00:00Z' },
+        { amount: 2000, payout_id: 'a', paid_at: '2026-12-11T15:00:00Z' },
+        { amount: 500, payout_id: 'b', paid_at: '2026-12-09T15:00:00Z' },
+      ],
+      []
+    );
+    expect(r.paid).toEqual({
+      amount: 3500,
+      payouts: [
+        { date: '2026-12-09T15:00:00Z', amount: 500 },
+        { date: '2026-12-11T15:00:00Z', amount: 3000 },
+      ],
+    });
+  });
+
+  it('lo aprobado sin marcar va en proceso, no en pagado; los descuentos restan sin contar como pedido', () => {
+    const r = groupPaid([], [
+      { amount: 3000, store_order_id: 'p1' },
+      { amount: -500, store_order_id: null },
+    ]);
+    expect(r.paid.amount).toBe(0);
+    expect(r.inProcess).toEqual({ orders: 1, amount: 2500 });
   });
 });

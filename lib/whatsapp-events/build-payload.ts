@@ -2,7 +2,7 @@ import type { BuyerOrderDetail } from '@/lib/orders/buyer-orders';
 import type { StoreQueuePart } from '@/lib/orders/store-queue';
 import { ORDER_STATUS_LABELS } from '@/lib/orders/status-labels';
 import { toOrderDetailView } from '@/lib/mcp/views';
-import { avisoId, lineaFor, type EventRow, type Recipient } from './rules';
+import { avisoId, lineaFor, type EventRow, type Recipient, type RolDestinatario } from './rules';
 import type { PickupRecipient } from './recipients';
 
 /** Lo que se lee de la reserva de Pibox para los avisos con código. */
@@ -136,7 +136,82 @@ export function toStoreNewOrderAviso(
   };
 }
 
+export interface HandoffContext {
+  orderCode: string;
+  /** La parte del aviso; `null` en la salida de bahía, que es del pedido completo. */
+  part: { codigo: string; tienda: string } | null;
+  /** En un traspaso: quién entregó y quién recibió. */
+  traspaso: {
+    momento: 'recogida' | 'recepcion_bahia';
+    entrega: { rol: RolDestinatario; nombre: string };
+    recibe: { rol: RolDestinatario; nombre: string };
+  } | null;
+  /** En la salida de bahía: las tiendas del paquete y el conductor. */
+  salida: { tiendas: string[]; conductor: string | null; placa: string | null } | null;
+  /** Lo que anotó logística al recibir. Solo para el equipo, no para el comprador. */
+  observacion: string | null;
+}
+
+/**
+ * Un aviso de traspaso, salida de bahía, entrega registrada o novedad, para una
+ * persona. Sin códigos de Pibox. Al comprador solo le llega el pedido y la parte:
+ * la observación de logística es para el equipo.
+ */
+export function toHandoffAviso(
+  ev: EventRow,
+  recipient: Recipient & { id: string },
+  rol: RolDestinatario,
+  ctx: HandoffContext
+) {
+  return {
+    id: avisoId(ev.id, recipient.id),
+    seq: Number(ev.seq),
+    tipo: ev.event_type,
+    linea: lineaFor(rol),
+    ocurrio_en: ev.created_at,
+    destinatario: { telefono: recipient.phone, nombre: recipient.full_name ?? '', rol },
+    pedido: { codigo: ctx.orderCode },
+    parte: ctx.part,
+    traspaso: ev.event_type === 'traspaso_registrado' ? ctx.traspaso : null,
+    salida: ev.event_type === 'salida_bahia' ? ctx.salida : null,
+    novedad:
+      ev.event_type === 'novedad_traspaso'
+        ? { observacion: rol === 'comprador' ? null : ctx.observacion?.trim() || null }
+        : null,
+  };
+}
+
+export interface StorePayoutContext {
+  consecutive: number | null;
+  tienda: string;
+  ordenes: { codigo: string | null; valor: number }[];
+  descuentos: { codigo: string | null; valor: number }[];
+}
+
+/**
+ * El pago al comercio: lo que MercaMesa marcó como pagado en un clic, para cada
+ * persona del equipo del comercio. Sin datos bancarios.
+ */
+export function toStorePayoutAviso(ev: EventRow, recipient: Recipient & { id: string }, ctx: StorePayoutContext) {
+  const total = [...ctx.ordenes, ...ctx.descuentos].reduce((s, l) => s + l.valor, 0);
+  return {
+    id: avisoId(ev.id, recipient.id),
+    seq: Number(ev.seq),
+    tipo: 'pago_al_comercio' as const,
+    linea: lineaFor('tendero'),
+    ocurrio_en: ev.created_at,
+    destinatario: { telefono: recipient.phone, nombre: recipient.full_name ?? '', rol: 'tendero' as const },
+    liquidacion: { consecutivo: ctx.consecutive, fecha: ev.created_at },
+    tienda: ctx.tienda,
+    ordenes: ctx.ordenes,
+    descuentos: ctx.descuentos,
+    total_pagado: total,
+  };
+}
+
 export type Aviso =
+  | ReturnType<typeof toStorePayoutAviso>
   | ReturnType<typeof toAviso>
   | ReturnType<typeof toPickupCodeAviso>
-  | ReturnType<typeof toStoreNewOrderAviso>;
+  | ReturnType<typeof toStoreNewOrderAviso>
+  | ReturnType<typeof toHandoffAviso>;

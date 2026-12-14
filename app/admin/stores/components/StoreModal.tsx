@@ -23,14 +23,6 @@ import {
 } from '@/features/stores/components/StoreOwnDeliveryFields';
 import { deliveryCityOf } from '@/lib/delivery/own-delivery';
 import {
-  EMPTY_STORE_MINIMUM,
-  StoreMinimumOrderFields,
-  storeMinimumFrom,
-  storeMinimumPayload,
-  type StoreMinimumValues,
-} from '@/features/stores/components/StoreMinimumOrderFields';
-import { useMercaMesaMinimum } from '@/features/stores/hooks/use-mercamesa-minimum';
-import {
   EMPTY_STORE_IDENTIFICATION,
   StoreIdentificationFields,
   storeIdentificationError,
@@ -79,9 +71,6 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
   const [holidayHours, setHolidayHours] = useState<HolidayHours>(null);
   // Domiciliario propio: valor del domicilio y quién lo cobra.
   const [ownDelivery, setOwnDelivery] = useState<StoreOwnDeliveryValues>(EMPTY_OWN_DELIVERY);
-  // Pedido mínimo propio; vacío usa el de MercaMesa.
-  const [minimum, setMinimum] = useState<StoreMinimumValues>(EMPTY_STORE_MINIMUM);
-  const mercaMesaMinimum = useMercaMesaMinimum();
   // NIT o cédula de la tienda; el tendero también la edita desde su perfil.
   const [identification, setIdentification] = useState<StoreIdentificationValues>(EMPTY_STORE_IDENTIFICATION);
   const [identificationError, setIdentificationError] = useState<string | null>(null);
@@ -137,7 +126,6 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
       );
       setHolidayHours(((initialData as any).holiday_hours as HolidayHours) ?? null);
       setOwnDelivery(ownDeliveryFrom(initialData as unknown as Record<string, unknown>));
-      setMinimum(storeMinimumFrom(initialData as unknown as Record<string, unknown>));
       setPickup({
         address: (initialData as any).address || '',
         city: (initialData as any).city || '',
@@ -160,7 +148,6 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
       setBusinessHours(createDefaultBusinessHours());
       setHolidayHours(null);
       setOwnDelivery(EMPTY_OWN_DELIVERY);
-      setMinimum(EMPTY_STORE_MINIMUM);
       setPickup({ address: '', city: '', department: '', latitude: '', longitude: '' });
       setIdentification(EMPTY_STORE_IDENTIFICATION);
       setLogoPreview(null);
@@ -257,7 +244,6 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
         ...pickup,
         ...identification,
         ...ownDeliveryPayload(ownDelivery),
-        ...storeMinimumPayload(minimum),
       };
 
       // Una tienda nueva todavía no tiene id: se inventa uno para la carpeta de
@@ -435,9 +421,6 @@ export function StoreModal({ isOpen, onClose, onSave, initialData }: StoreModalP
           onChange={setOwnDelivery}
           deliveryCity={deliveryCityOf({ address: pickup.address, city: pickup.city, marketplaces: plazaElegida })}
         />
-
-        {/* Pedido mínimo del comercio, en valor y en peso. */}
-        <StoreMinimumOrderFields values={minimum} onChange={setMinimum} fallback={mercaMesaMinimum} />
 
         {/* Contacto, teléfono y WhatsApp: el mismo bloque que edita el tendero
             desde su panel, compartido para que no se separen con el tiempo. */}

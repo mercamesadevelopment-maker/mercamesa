@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-fields';
 import { Modal } from '@/components/ui/modal/modal';
 import { fechaCompleta } from '@/lib/dates/relative-time';
+import { formatCOP } from '@/lib/utils/format';
 import { usePayoutSettings } from '../../hooks/use-bank-accounts';
 
 /** El ancho del campo Concepto 1 en el archivo del banco. */
@@ -29,7 +30,7 @@ export function PayoutSettingsTab() {
   const [trabajando, setTrabajando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
 
-  const vacio = { paymentConcept: 'Pago de ventas MercaMesa', holdDays: 3, notes: '' };
+  const vacio = { paymentConcept: 'Pago de ventas MercaMesa', holdDays: 3, testAmount: 1, notes: '' };
   const [form, setForm] = useState(vacio);
 
   useEffect(() => { fetchSettings(); }, [fetchSettings]);
@@ -37,7 +38,7 @@ export function PayoutSettingsTab() {
   const abrir = () => {
     setForm(
       vigente
-        ? { paymentConcept: vigente.paymentConcept, holdDays: vigente.holdDays, notes: '' }
+        ? { paymentConcept: vigente.paymentConcept, holdDays: vigente.holdDays, testAmount: vigente.testAmount, notes: '' }
         : vacio
     );
     setFallo(null);
@@ -74,8 +75,8 @@ export function PayoutSettingsTab() {
         <p className="text-xs leading-relaxed text-mm-txs">
           El archivo es de una línea por pago. Los datos de cada línea —titular, documento,
           dirección, y la cuenta o la llave Bre-B— salen de la cuenta verificada de cada comercio
-          en «Cuentas bancarias». Aquí solo va el concepto que el comercio verá en su extracto y la
-          espera tras la entrega.
+          en «Cuentas bancarias». Aquí solo va el concepto que el comercio verá en su extracto, la
+          espera tras la entrega y cuánto se envía en el pago de prueba a una cuenta nueva.
         </p>
       </div>
 
@@ -85,6 +86,7 @@ export function PayoutSettingsTab() {
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Dato etiqueta="Concepto de pago" valor={vigente.paymentConcept} />
             <Dato etiqueta="Espera tras la entrega" valor={`${vigente.holdDays} días`} />
+            <Dato etiqueta="Pago de prueba" valor={formatCOP(vigente.testAmount)} />
           </dl>
         </div>
       )}
@@ -135,6 +137,12 @@ export function PayoutSettingsTab() {
               value={String(form.holdDays)}
               onChange={(v) => setForm({ ...form, holdDays: Number(v.replace(/\D/g, '') || 0) })}
               hint="Colchón por si aparece una devolución"
+            />
+            <Campo
+              label="Pago de prueba (pesos)"
+              value={String(form.testAmount)}
+              onChange={(v) => setForm({ ...form, testAmount: Number(v.replace(/\D/g, '') || 0) })}
+              hint="Lo que se envía a una cuenta nueva para comprobar que recibe, antes de pagarle sus pedidos"
             />
             <Campo
               label="Observación del cambio"

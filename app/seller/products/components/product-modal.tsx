@@ -213,7 +213,8 @@ export function ProductModal({
             placeholder="Ej: 10"
           />
           <Input 
-            label="Pedido Mínimo (Minorista)"
+            label="Cantidad mínima por pedido"
+            hint="El comprador no puede llevar menos, en la unidad del producto. 1 = sin mínimo."
             type="number"
             value={newProduct.minOrderQty || ''} 
             onChange={e => setNewOfferProduct(prev => ({ ...prev, minOrderQty: Number(e.target.value) }))}

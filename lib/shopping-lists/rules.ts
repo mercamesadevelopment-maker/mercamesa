@@ -70,13 +70,16 @@ export interface PlannableItem {
   pickupGroup: string | null;
   /** El máximo por pedido de la oferta que se le aplica a este comprador. */
   offerMax: number | null;
+  /** La cantidad mínima por pedido del producto (`minQtyOf`). Ausente o 1: sin mínimo. */
+  minQty?: number;
 }
 
-export type SkipReason = 'no_disponible' | 'sin_stock' | 'otro_punto' | 'tope_tiendas';
+export type SkipReason = 'no_disponible' | 'sin_stock' | 'bajo_minimo' | 'otro_punto' | 'tope_tiendas';
 
 export const SKIP_REASON_LABELS: Record<SkipReason, string> = {
   no_disponible: 'ya no está disponible',
   sin_stock: 'sin existencias',
+  bajo_minimo: 'no hay existencias para su cantidad mínima',
   otro_punto: 'es de otra plaza',
   tope_tiendas: `pasa de ${MAX_STORES_PER_ORDER} comercios`,
 };
@@ -119,6 +122,11 @@ export function planCartFromList<T extends PlannableItem>(
       plan.skip.push({ item, reason: 'sin_stock' });
       continue;
     }
+    const minimo = Math.max(1, item.minQty ?? 1);
+    if (tope < minimo) {
+      plan.skip.push({ item, reason: 'bajo_minimo' });
+      continue;
+    }
 
     // Ante la duda no se mezcla: un punto desconocido no coincide con nada,
     // como en `sharePickupPoint`.
@@ -137,7 +145,8 @@ export function planCartFromList<T extends PlannableItem>(
     }
     tiendas.add(storeId);
 
-    plan.add.push({ item, qty: Math.min(item.quantity, tope) });
+    // Nunca por debajo de su cantidad mínima («se vende desde 20 kg»).
+    plan.add.push({ item, qty: Math.max(minimo, Math.min(item.quantity, tope)) });
   }
 
   return plan;
@@ -162,6 +171,10 @@ export function cartPlanSummary(plan: CartPlan): string {
         .map(({ item }) => item.name)
         .join(', ')}.`
     );
+  }
+  const subidos = plan.add.filter(({ item, qty }) => qty > item.quantity);
+  if (subidos.length > 0) {
+    partes.push(`Subieron a su cantidad mínima: ${subidos.map(({ item }) => item.name).join(', ')}.`);
   }
   return partes.join(' ');
 }

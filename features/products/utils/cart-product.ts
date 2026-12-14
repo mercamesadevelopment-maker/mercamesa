@@ -1,4 +1,5 @@
 import { displayPrice } from '@/lib/offers/display-price';
+import { minQtyOf } from '@/lib/orders/product-minimum';
 import type { Product } from '@/features/products/types/product.types';
 import type { StoreProduct } from '@/app/products/hooks/usePublicProducts';
 
@@ -6,7 +7,7 @@ import type { StoreProduct } from '@/app/products/hooks/usePublicProducts';
 export type CartableProduct = Pick<
   StoreProduct,
   'id' | 'store_id' | 'stock' | 'price_per_unit' | 'offer' | 'catalog_products' | 'stores' | 'measurement_units' | 'imageSignedUrl'
->;
+> & { min_order_qty?: number | null };
 
 /**
  * El producto de la vitrina como lo guarda la canasta, con el precio que paga
@@ -26,6 +27,7 @@ export function toCartProduct(product: CartableProduct, role: string | null | un
     offerId: precio.offerId,
     offerMaxQty: precio.offerMax,
     stock: product.stock ?? 0,
+    minQty: minQtyOf(product.min_order_qty),
     unit: product.measurement_units?.abbreviation || 'und',
     emoji: '📦',
     image: product.imageSignedUrl || null,

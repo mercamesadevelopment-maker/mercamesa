@@ -34,7 +34,15 @@ function PaymentStatusContent() {
 
       if (result.paymentStatus === 'approved') {
         try {
+          // Los renglones de antes, que quedaban en `pending` con el pedido. Los
+          // activos los borra el trigger `vaciar_canasta_al_aprobar`; se vuelve a
+          // leer la canasta para que tampoco se vean en pantalla.
           await deleteCartForOrderDb(orderId);
+          const buyerId = session.profile?.id;
+          if (buyerId) {
+            const items = await fetchCart(buyerId);
+            cartState.dispatch({ type: 'HYDRATE_CART', cart: items });
+          }
         } catch (e) {
           console.error('Error deleting pending cart items:', e);
         }

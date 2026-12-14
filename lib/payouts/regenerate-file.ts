@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { blocksRegeneration } from './mark-paid-rules';
 import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { generarArchivo, type ArchivoGenerado } from './generate-file';
 import { planearCuentas, type CambioDeCuenta } from './regenerate-rules';
@@ -36,11 +37,14 @@ export async function regenerarArchivo(
   const items = await fetchAllRows<any>((from, to) =>
     service
       .from('payout_items')
-      .select('store_id, bank_account_id, stores!inner ( name )')
+      .select('store_id, bank_account_id, paid_batch, stores!inner ( name )')
       .eq('payout_id', payoutId)
       .range(from, to)
   );
   if (items.length === 0) throw new RegenerarError('La liquidación no tiene pedidos.');
+  if (blocksRegeneration(items)) {
+    throw new RegenerarError('Ya hay órdenes marcadas como pagadas: regenerar el archivo las pagaría dos veces.');
+  }
 
   const storeIds = [...new Set(items.map((i) => i.store_id as string))];
   const { data: vigentes, error: vigentesError } = await service

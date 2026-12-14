@@ -25,10 +25,13 @@ import { ProductSuggestions } from './ProductSuggestions';
 export function ProductDetailView({ product }: { product: ProductDetail }) {
   const router = useRouter();
   const cartPanel = useCartPanel();
-  const { price, listPrice, hasDiscount, pct, offerMax, tope, stock, qty, unit, add, setQty } = useProductCart(product);
+  const { price, listPrice, hasDiscount, pct, offerMax, tope, stock, qty, unit, add, setQty, minQty, canAdd } =
+    useProductCart(product);
   const [agregando, setAgregando] = useState(false);
   const name = product.catalog_products.name || 'Producto';
   const agotado = stock <= 0;
+  /** Hay existencias pero no alcanzan su mínimo: no se puede agregar. */
+  const sinMinimo = !agotado && qty === 0 && !canAdd;
 
   /** Lo deja en la canasta (si no estaba) y la abre, que es donde se paga. */
   const comprarAhora = async () => {
@@ -81,12 +84,18 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
             )}
           </div>
           <p className="mt-2 font-mono text-xs text-mm-txw">{agotado ? 'Agotado' : `${stock} ${unit} disponibles`}</p>
+          {minQty > 1 && (
+            <p className="font-mono text-xs font-bold text-tinta">
+              Se vende desde {minQty} {unit}
+              {sinMinimo && ' · hoy no hay suficientes'}
+            </p>
+          )}
           {offerMax != null && !agotado && (
             <p className="font-mono text-xs font-bold text-arcilla-oscura">{offerLimitLabel(offerMax, unit)}</p>
           )}
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Button size="lg" className="flex-1 whitespace-nowrap px-6" onClick={comprarAhora} disabled={agotado} loading={agregando}>
+            <Button size="lg" className="flex-1 whitespace-nowrap px-6" onClick={comprarAhora} disabled={agotado || sinMinimo} loading={agregando}>
               Comprar ahora
             </Button>
             {qty > 0 ? (
@@ -95,13 +104,13 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                   qty={qty}
                   max={tope}
                   onChange={setQty}
-                  min={1}
+                  min={minQty}
                   onBelowMin={() => setQty(0)}
                   className="w-full max-w-48 justify-between bg-transparent"
                 />
               </div>
             ) : (
-              <Button size="lg" variant="outline" className="flex-1 whitespace-nowrap border-2 px-6" onClick={() => add()} disabled={agotado}>
+              <Button size="lg" variant="outline" className="flex-1 whitespace-nowrap border-2 px-6" onClick={() => add()} disabled={agotado || sinMinimo}>
                 <ShoppingBag className="h-5 w-5" /> Agregar a la canasta
               </Button>
             )}

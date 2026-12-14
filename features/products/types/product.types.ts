@@ -38,6 +38,11 @@ export interface Product {
   ivaRate?: number;
   stock: number;
   minStock: number;
+  /**
+   * La cantidad mínima por pedido en la vitrina y la canasta (`min_order_qty`, ya
+   * pasado por `minQtyOf`): 1 es sin mínimo. Ausente en el panel del comerciante.
+   */
+  minQty?: number;
   masterId?: number | string;
   desc: string;
   status: 'active' | 'inactive';

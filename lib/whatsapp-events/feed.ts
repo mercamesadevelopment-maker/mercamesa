@@ -1,10 +1,23 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getBuyerOrder, type BuyerOrderDetail } from '@/lib/orders/buyer-orders';
 import { loadStoreParts } from '@/lib/orders/store-queue';
-import { toAviso, toPickupCodeAviso, toStoreNewOrderAviso, type Aviso, type BookingCodes } from './build-payload';
-import { pickupRecipients, type PickupRecipient } from './recipients';
+import { storeTeamIds } from '@/lib/notifications/recipients';
+import {
+  toAviso,
+  toHandoffAviso,
+  toPickupCodeAviso,
+  toStoreNewOrderAviso,
+  toStorePayoutAviso,
+  type Aviso,
+  type BookingCodes,
+  type StorePayoutContext,
+} from './build-payload';
+import { pickupRecipients, profilesByIds, type PickupRecipient } from './recipients';
 import {
   feedWindow,
+  handoffSides,
+  handoffTargets,
+  HANDOFF_AVISOS,
   isNotifiable,
   nextCursor,
   partesParaAvisoDeTienda,
@@ -16,7 +29,8 @@ import {
   type Recipient,
 } from './rules';
 
-const CON_RESERVA = new Set(['codigo_recogida', 'domicilio_recogido']);
+// La salida de bahía lleva el conductor y la placa, no los códigos.
+const CON_RESERVA = new Set(['codigo_recogida', 'domicilio_recogido', 'salida_bahia']);
 const PARTE_FUERA = ['cancelled', 'returned'];
 
 /** La reserva de cada evento con código: la de su parte o, si es consolidada, la del pedido. */
@@ -46,6 +60,37 @@ async function readBookings(service: SupabaseClient<any>, events: EventRow[]): P
   return byKey;
 }
 
+/** Lo marcado como pagado en un clic (`paid_batch`) para un comercio, con los códigos de sus pedidos. */
+async function readStorePayout(
+  service: SupabaseClient<any>,
+  payoutId: string,
+  storeId: string,
+  batch: string
+): Promise<StorePayoutContext> {
+  const [{ data: payout }, { data: store }, { data: items, error }] = await Promise.all([
+    service.from('payouts').select('consecutive').eq('id', payoutId).maybeSingle(),
+    service.from('stores').select('name').eq('id', storeId).maybeSingle(),
+    service
+      .from('payout_items')
+      .select('amount, store_order_id, store_orders ( code ), store_charges ( store_orders ( code ) )')
+      .eq('payout_id', payoutId)
+      .eq('store_id', storeId)
+      .eq('paid_batch', batch),
+  ]);
+  if (error) throw new Error(`No se pudo leer el pago al comercio: ${error.message}`);
+  const filas = (items ?? []) as any[];
+  return {
+    consecutive: payout?.consecutive ?? null,
+    tienda: store?.name ?? '',
+    ordenes: filas
+      .filter((i) => i.store_order_id)
+      .map((i) => ({ codigo: i.store_orders?.code ?? null, valor: Number(i.amount) })),
+    descuentos: filas
+      .filter((i) => !i.store_order_id)
+      .map((i) => ({ codigo: i.store_charges?.store_orders?.code ?? null, valor: Number(i.amount) })),
+  };
+}
+
 /**
  * Lo que Meteor consulta cada cierto tiempo: los avisos nuevos desde su cursor.
  *
@@ -56,7 +101,8 @@ async function readBookings(service: SupabaseClient<any>, events: EventRow[]): P
  * El código de recogida sale como un aviso por cada persona que entrega el
  * paquete (`pickupHandlerRole`). El pago aprobado (`pedido_confirmado`) sale al
  * comprador y, además, a cada persona del equipo de cada tienda del pedido
- * (`pedido_nuevo_tienda`). El resto, uno al comprador.
+ * (`pedido_nuevo_tienda`). Los de traspaso, a las personas que decide
+ * `handoffTargets`. El resto, uno al comprador.
  */
 export async function readFeed(
   service: SupabaseClient<any>,
@@ -67,7 +113,7 @@ export async function readFeed(
 
   let query = service
     .from('whatsapp_events')
-    .select('seq, id, event_type, order_id, store_order_id, status_to, created_at')
+    .select('seq, id, event_type, order_id, store_order_id, payout_id, store_id, status_to, created_at')
     .gt('seq', desde)
     .lte('created_at', hasta)
     .order('seq', { ascending: true })
@@ -79,12 +125,12 @@ export async function readFeed(
   const events = (data ?? []) as EventRow[];
   if (events.length === 0) return { avisos: [], siguiente: desde };
 
-  const orderIds = [...new Set(events.map((e) => e.order_id))];
+  const orderIds = [...new Set(events.map((e) => e.order_id).filter(Boolean))] as string[];
   const partIds = [...new Set(events.map((e) => e.store_order_id).filter(Boolean))] as string[];
 
   const { data: orders, error: ordersError } = await service
     .from('orders')
-    .select('id, code, buyer_id, fulfillment, runner_required, logistics_required')
+    .select('id, code, buyer_id, fulfillment, runner_required, logistics_required, logistics_dispatched_by')
     .in('id', orderIds);
   if (ordersError) throw new Error(`No se pudieron leer los pedidos: ${ordersError.message}`);
   const orderById = new Map((orders ?? []).map((o: any) => [o.id, o]));
@@ -97,14 +143,18 @@ export async function readFeed(
   if (buyersError) throw new Error(`No se pudieron leer los compradores: ${buyersError.message}`);
   const buyerById = new Map((buyers ?? []).map((b: any) => [b.id, b as Recipient]));
 
-  // Las partes de los avisos y, para el código de recogida, todas las del pedido.
-  const pickupOrderIds = [...new Set(events.filter((e) => PICKUP_AVISOS.has(e.event_type)).map((e) => e.order_id))];
+  // Las partes de los avisos y, para el código de recogida y la salida de bahía, todas las del pedido.
+  const pickupOrderIds = [
+    ...new Set(
+      events.filter((e) => PICKUP_AVISOS.has(e.event_type) || e.event_type === 'salida_bahia').map((e) => e.order_id)
+    ),
+  ];
   const partsFilter = [
     partIds.length ? `id.in.(${partIds.join(',')})` : null,
     pickupOrderIds.length ? `order_id.in.(${pickupOrderIds.join(',')})` : null,
   ].filter(Boolean);
   const { data: parts, error: partsError } = partsFilter.length
-    ? await service.from('store_orders').select('id, order_id, code, store_id, status, stores ( name )').or(partsFilter.join(','))
+    ? await service.from('store_orders').select('id, order_id, code, store_id, status, collected_by, bay_received_by, bay_observation, stores ( name )').or(partsFilter.join(','))
     : { data: [], error: null };
   if (partsError) throw new Error(`No se pudieron leer las partes: ${partsError.message}`);
   const partById = new Map((parts ?? []).map((p: any) => [p.id, p]));
@@ -121,12 +171,28 @@ export async function readFeed(
     return teams.get(storeId)!;
   };
 
+  const teamIds = new Map<string, Promise<string[]>>();
+  const teamIdsOf = (storeId: string) => {
+    if (!teamIds.has(storeId)) teamIds.set(storeId, storeTeamIds(service, storeId));
+    return teamIds.get(storeId)!;
+  };
+
   // Un pedido con varios avisos en la misma página se lee una sola vez.
   const details = new Map<string, Promise<BuyerOrderDetail | null>>();
   const avisos: Aviso[] = [];
 
   for (const ev of events) {
-    const order = orderById.get(ev.order_id);
+    if (ev.event_type === 'pago_al_comercio') {
+      if (!ev.payout_id || !ev.store_id || !ev.status_to) continue;
+      const ctx = await readStorePayout(service, ev.payout_id, ev.store_id, ev.status_to);
+      const team = await profilesByIds(service, await teamIdsOf(ev.store_id));
+      for (const r of team.values()) {
+        if (!skipReason(r)) avisos.push(toStorePayoutAviso(ev, r, ctx));
+      }
+      continue;
+    }
+
+    const order = ev.order_id ? orderById.get(ev.order_id) : null;
     if (!order) continue;
 
     if (PICKUP_AVISOS.has(ev.event_type)) {
@@ -155,6 +221,52 @@ export async function readFeed(
       };
       for (const r of recipients) {
         if (!skipReason(r)) avisos.push(toPickupCodeAviso(ev, r, ctx));
+      }
+      continue;
+    }
+
+    if (HANDOFF_AVISOS.has(ev.event_type)) {
+      const part = ev.store_order_id ? partById.get(ev.store_order_id) : null;
+      const facts = {
+        buyerId: order.buyer_id,
+        storeTeam: part ? await teamIdsOf(part.store_id) : [],
+        collectedBy: part?.collected_by ?? null,
+        bayReceivedBy: part?.bay_received_by ?? null,
+        dispatchedBy: order.logistics_dispatched_by ?? null,
+      };
+      const targets = handoffTargets(ev, facts);
+      const profiles = await profilesByIds(service, [
+        ...targets.map((t) => t.userId),
+        facts.collectedBy ?? '',
+        facts.bayReceivedBy ?? '',
+      ]);
+      const tienda = part?.stores?.name ?? '';
+      const nombreDe = (id: string | null) => (id ? profiles.get(id)?.full_name ?? '' : '');
+      const lados = handoffSides(ev.status_to, !!facts.collectedBy);
+      const nombrePorRol = (rol: string) =>
+        rol === 'tendero' ? tienda : rol === 'patinador' ? nombreDe(facts.collectedBy) : nombreDe(facts.bayReceivedBy);
+      const booking = bookings.get(bookingKey(ev.order_id, null)) ?? null;
+      const ctx = {
+        orderCode: order.code,
+        part: part ? { codigo: part.code, tienda } : null,
+        traspaso: {
+          momento: lados.momento,
+          entrega: { rol: lados.entrega, nombre: nombrePorRol(lados.entrega) },
+          recibe: { rol: lados.recibe, nombre: nombrePorRol(lados.recibe) },
+        },
+        salida: {
+          tiendas: (parts ?? [])
+            .filter((p: any) => p.order_id === order.id && !PARTE_FUERA.includes(p.status))
+            .map((p: any) => p.stores?.name ?? '')
+            .filter(Boolean),
+          conductor: booking?.driver_name ?? null,
+          placa: booking?.vehicle_plates ?? null,
+        },
+        observacion: part?.bay_observation ?? null,
+      };
+      for (const t of targets) {
+        const r = profiles.get(t.userId) ?? null;
+        if (!skipReason(r)) avisos.push(toHandoffAviso(ev, r!, t.rol, ctx));
       }
       continue;
     }

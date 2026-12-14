@@ -3,17 +3,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FileText, ExternalLink, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { LEGAL_LABELS } from '@/lib/legal/current-documents';
 
 type PendingDocument = {
   id: string;
   kind: 'terms' | 'privacy';
   version: number;
   url: string;
-};
-
-const ETIQUETAS: Record<string, string> = {
-  terms: 'Términos y condiciones',
-  privacy: 'Política de tratamiento de datos',
 };
 
 /**
@@ -106,7 +102,7 @@ export function LegalGate({ enabled }: { enabled: boolean }) {
                   className="flex items-center justify-between gap-3 rounded-2xl border border-mm-crd bg-mm-gbg/30 px-4 py-3 transition-colors hover:bg-mm-gbg/60"
                 >
                   <span className="text-sm font-bold text-mm-g">
-                    {ETIQUETAS[doc.kind] ?? doc.kind}
+                    {LEGAL_LABELS[doc.kind] ?? doc.kind}
                     <span className="ml-2 font-normal text-mm-txw">Versión {doc.version}</span>
                   </span>
                   <ExternalLink className="h-4 w-4 shrink-0 text-mm-txw" />

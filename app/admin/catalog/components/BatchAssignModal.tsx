@@ -152,7 +152,7 @@ export function BatchAssignModal({ isOpen, onClose, selectedProductIds, onSave }
         </div>
 
         <div className="grid sm:grid-cols-3 gap-4">
-          <Input label="Pedido Mínimo (Detal)" name="min_order_qty" type="number" value={formData.min_order_qty} onChange={handleChange} required placeholder="Ej: 1" />
+          <Input label="Cantidad mínima por pedido" hint="El comprador no puede llevar menos, en la unidad del producto. 1 = sin mínimo." name="min_order_qty" type="number" value={formData.min_order_qty} onChange={handleChange} required placeholder="Ej: 1" />
           <Input label="Precio Mayorista" name="wholesale_price" type="number" value={formData.wholesale_price} onChange={handleChange} placeholder="Opcional" />
           <Input label="Cant. Mínima Mayorista" name="wholesale_min_qty" type="number" value={formData.wholesale_min_qty} onChange={handleChange} placeholder="Opcional" />
         </div>
