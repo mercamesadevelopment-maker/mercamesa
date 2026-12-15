@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { parseBankAccountInput } from '@/lib/payouts/bank-account-rules';
 import { PAYOUT_AUTHORIZATION_VERSION } from '@/lib/payouts/authorization';
+import { estadoInscripcion } from '@/lib/payouts/breb-key';
 
 /**
  * A dónde se le paga a una tienda: una cuenta bancaria o una llave Bre-B. La
@@ -15,7 +16,7 @@ import { PAYOUT_AUTHORIZATION_VERSION } from '@/lib/payouts/authorization';
  */
 
 /** Las columnas que devuelve la API; la misma lista en el GET y en el POST. */
-const COLUMNAS = `id, payment_method, breb_key,
+const COLUMNAS = `id, payment_method, breb_key, breb_key_type, bank_beneficiary_status, is_current,
          bank_code, account_kind, account_number, bbva_office_code,
          holder_document_type, holder_document_number, holder_document_dv,
          holder_name, holder_address, holder_email,
@@ -128,6 +129,14 @@ function aCamello(row: any) {
     id: row.id,
     paymentMethod: row.payment_method,
     brebKey: row.breb_key,
+    brebKeyType: row.breb_key_type,
+    /** En qué va la inscripción de la llave como beneficiario en BBVA. */
+    bankBeneficiaryStatus: estadoInscripcion({
+      paymentMethod: row.payment_method,
+      status: row.status,
+      isCurrent: row.is_current,
+      bankBeneficiaryStatus: row.bank_beneficiary_status,
+    }),
     bankCode: row.bank_code,
     bankName: row.banks?.name ?? null,
     accountKind: row.account_kind,

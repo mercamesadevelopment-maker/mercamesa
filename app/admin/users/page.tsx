@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Users, Search, Loader2, KeyRound, LogOut, Store as StoreIcon, UserX, Ban, UserCheck, UserPlus, X,
-  FileCheck2, FileClock,
+  FileCheck2, FileClock, Download, Phone,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,11 @@ import { InviteAdminModal, type RolInvitable } from './components/InviteAdminMod
 import { LegalAcceptanceModal } from './components/LegalAcceptanceModal';
 import { timeAgo, fechaCorta, fechaCompleta } from '@/lib/dates/relative-time';
 import type { PeriodoInactivacion } from '@/lib/auth/deactivation';
+import { formatPhone } from '@/lib/phone/phone';
+import { exportUsersWorkbook } from './services/users-export.service';
+
+/** Solo los dígitos: «300 123» encuentra `+573001234567`. */
+const soloDigitos = (s: string) => s.replace(/\D/g, '');
 
 /** Inactivar no entra acá: pide motivo y periodo, y va en su propio modal. */
 type ActionKind = 'reset' | 'revoke' | 'anonymize' | 'reactivate';
@@ -64,6 +69,7 @@ export default function AdminUsersPage() {
   const [invitando, setInvitando] = useState(false);
   const [soloPendientes, setSoloPendientes] = useState(false);
   const [viendoConstancia, setViendoConstancia] = useState<AdminUser | null>(null);
+  const [exportando, setExportando] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -81,16 +87,33 @@ export default function AdminUsersPage() {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
+    const digitos = soloDigitos(term);
     return users.filter((u) => {
       if (roleFilter && u.role?.id !== roleFilter) return false;
       if (soloPendientes && u.legal.pendingCount === 0) return false;
       if (!term) return true;
       return (
         (u.fullName || '').toLowerCase().includes(term) ||
-        (u.email || '').toLowerCase().includes(term)
+        (u.email || '').toLowerCase().includes(term) ||
+        // Desde 3 dígitos: con menos, casi cualquier número coincide.
+        (digitos.length >= 3 && soloDigitos(u.phone || '').includes(digitos))
       );
     });
   }, [users, search, roleFilter, soloPendientes]);
+
+  const exportar = async () => {
+    setExportando(true);
+    try {
+      await exportUsersWorkbook(filtered);
+    } catch (e: unknown) {
+      setNotice({
+        title: 'No se pudo exportar',
+        message: e instanceof Error ? e.message : 'No se pudo generar el Excel.',
+      });
+    } finally {
+      setExportando(false);
+    }
+  };
 
   const handleConfirm = async () => {
     if (!pending) return;
@@ -250,6 +273,30 @@ export default function AdminUsersPage() {
         ),
     },
     {
+      key: 'phone',
+      label: 'Teléfono',
+      render: (u: AdminUser) => {
+        if (u.anonymizedAt) return <span className="text-xs text-mm-txw">—</span>;
+        const telefono = formatPhone(u.phone);
+        if (!telefono) return <span className="text-xs italic text-mm-txw">Sin teléfono</span>;
+        return (
+          <div className="space-y-0.5 text-xs">
+            <p className="flex items-center gap-1.5 whitespace-nowrap font-mono text-mm-txs">
+              <Phone className="h-3.5 w-3.5 text-mm-txw" />
+              {telefono}
+            </p>
+            {u.phoneVerifiedAt ? (
+              <p className="text-[11px] font-bold text-mm-g" title={fechaCompleta(u.phoneVerifiedAt)}>
+                Verificado
+              </p>
+            ) : (
+              <p className="text-[11px] font-bold text-amber-700">Sin verificar</p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       key: 'role',
       label: 'Rol',
       render: (u: AdminUser) => (
@@ -382,10 +429,22 @@ export default function AdminUsersPage() {
           </div>
         </div>
 
-        <Button onClick={() => setInvitando(true)}>
-          <UserPlus className="mr-1.5 h-4 w-4" />
-          Invitar administrador
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {/* Exporta lo que se ve: respeta el buscador y los filtros. */}
+          <Button
+            variant="outline"
+            onClick={exportar}
+            loading={exportando}
+            disabled={loading || filtered.length === 0}
+          >
+            <Download className="mr-1.5 h-4 w-4" />
+            Exportar Excel
+          </Button>
+          <Button onClick={() => setInvitando(true)}>
+            <UserPlus className="mr-1.5 h-4 w-4" />
+            Invitar administrador
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -399,7 +458,7 @@ export default function AdminUsersPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre o correo..."
+            placeholder="Buscar por nombre, correo o teléfono..."
             className="w-full rounded-2xl border border-mm-crd bg-white py-3 pl-12 pr-4 text-sm outline-none transition-all focus:border-mm-g"
           />
         </div>

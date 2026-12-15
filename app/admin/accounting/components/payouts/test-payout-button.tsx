@@ -38,7 +38,9 @@ export function TestPayoutButton({
 
   useEffect(() => { cargar(); }, [cargar, refreshKey]);
 
-  const pendientes = (estado?.accounts ?? []).filter((c) => NECESITA.has(c.estado));
+  // Una llave Bre-B sin inscribir espera a que el banco la inscriba: no recibe prueba.
+  const pendientes = (estado?.accounts ?? []).filter((c) => NECESITA.has(c.estado) && c.llaveInscrita);
+  const esperanLlave = (estado?.accounts ?? []).filter((c) => NECESITA.has(c.estado) && !c.llaveInscrita).length;
 
   const crear = async () => {
     setTrabajando(true);
@@ -74,7 +76,10 @@ export function TestPayoutButton({
         message={
           `Se arma un borrador con un pago de ${formatCOP(estado?.amount ?? 1)} para ` +
           `${pendientes.length === 1 ? 'la cuenta' : `las ${pendientes.length} cuentas`} que todavía no reciben un pago: ` +
-          `${pendientes.map((c) => c.storeName).join(', ')}. Sus pedidos siguen retenidos hasta que marques la prueba como pagada.`
+          `${pendientes.map((c) => c.storeName).join(', ')}. Sus pedidos siguen retenidos hasta que marques la prueba como pagada.` +
+          (esperanLlave > 0
+            ? ` ${esperanLlave === 1 ? 'Una llave Bre-B espera' : `${esperanLlave} llaves Bre-B esperan`} a que el banco las inscriba (Beneficiarios Bre-B) antes de su prueba.`
+            : '')
         }
       />
     </>

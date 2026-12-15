@@ -40,7 +40,12 @@ describe('parseBankAccountInput', () => {
     expect(error({ bankCode: '' })).toMatch(/banco/);
     expect(error({ accountKind: 'x' })).toMatch(/corriente o de ahorros/);
     expect(error({ bankCode: '0013', bbvaOfficeCode: '' })).toMatch(/oficina/);
-    expect(error({ paymentMethod: 'breb', brebKey: 'un-correo-muy-largo@x.co' })).toMatch(/17 caracteres/);
+    // BBVA solo inscribe llaves de celular o de cédula, en números: un correo no se puede pagar.
+    expect(error({ paymentMethod: 'breb', brebKey: 'un-correo@x.co' })).toMatch(/celular o tu cédula/);
+    expect(error({ paymentMethod: 'breb', brebKey: 'un-correo@x.co', brebKeyType: 'identificacion' })).toMatch(/solo puede tener números/);
+    expect(error({ paymentMethod: 'breb', brebKey: '3001234567', brebKeyType: 'celular' })).toBeNull();
+    // Sin tipo (la corrección del admin) se deduce: un celular es celular.
+    expect(error({ paymentMethod: 'breb', brebKey: '3001234567' })).toBeNull();
     expect(error({ holderDocumentType: '09' })).toMatch(/tipo de documento/);
     expect(error({ holderAddress: ' ' })).toMatch(/dirección/);
     expect(error({ holderDocumentType: '03', holderDocumentNumber: '900123456', holderDocumentDv: '0' })).not.toBeNull();

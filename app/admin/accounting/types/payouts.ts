@@ -1,5 +1,7 @@
 /** Los tipos de la pantalla de dispersiones. */
 
+import type { LlaveEnInscripcion } from '@/lib/payouts/beneficiaries';
+
 export type EstadoPayout = 'draft' | 'approved' | 'cancelled';
 
 export interface Payout {
@@ -84,6 +86,8 @@ export interface CuentaBancaria {
   /** Cuenta bancaria o llave Bre-B: la tienda elige una. */
   paymentMethod: 'account' | 'breb';
   brebKey: string | null;
+  /** La inscripción de la llave en BBVA (Beneficiarios Bre-B); null en una cuenta bancaria. */
+  bankBeneficiaryStatus: LlaveEnInscripcion['status'] | null;
   bankCode: string | null;
   bankName: string | null;
   accountKind: 'checking' | 'savings' | null;
@@ -126,6 +130,8 @@ export interface CuentaConPrueba {
   storeId: string;
   storeName: string;
   estado: 'validada' | 'pendiente' | 'fallida' | 'sin_prueba';
+  /** Una cuenta bancaria siempre; una llave Bre-B, solo si BBVA ya la inscribió. */
+  llaveInscrita: boolean;
 }
 
 export interface EstadoDePruebas {
@@ -139,3 +145,10 @@ export interface Banco {
   name: string;
   isActive: boolean;
 }
+
+/** La inscripción de llaves Bre-B en BBVA: los tipos salen de donde se arman. */
+export type {
+  LlaveEnInscripcion,
+  ArchivoBeneficiarios,
+  ResumenBeneficiarios,
+} from '@/lib/payouts/beneficiaries';

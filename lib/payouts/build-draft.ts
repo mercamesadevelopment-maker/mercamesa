@@ -3,6 +3,7 @@ import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { loadPayoutSettings, type PayoutSettings } from './settings';
 import { payoutDeliveryAmount } from '@/lib/delivery/own-delivery';
 import { loadPaymentTestStatus } from './payment-test';
+import { llaveListaParaPagar } from './breb-key';
 
 /**
  * Qué pedidos se le pueden pagar a las tiendas, y cuáles no y por qué.
@@ -29,6 +30,7 @@ export interface PedidoElegible {
 
 export type RazonDescarte =
   | 'sin_cuenta_verificada'
+  | 'llave_sin_inscribir'
   | 'sin_prueba_de_pago'
   | 'en_espera'
   | 'sin_factura'
@@ -37,6 +39,7 @@ export type RazonDescarte =
 
 export const EXPLICACION_DESCARTE: Record<RazonDescarte, string> = {
   sin_cuenta_verificada: 'El comercio no tiene una cuenta bancaria verificada',
+  llave_sin_inscribir: 'La llave Bre-B todavía no está inscrita en el banco',
   sin_prueba_de_pago: 'La cuenta del comercio todavía no ha recibido el pago de prueba',
   en_espera: 'Entregado hace muy poco; sigue en el periodo de espera',
   sin_factura: 'La factura electrónica todavía no se ha emitido',
@@ -173,13 +176,28 @@ export async function calcularElegibilidad(
   const cuentas = await fetchAllRows<any>((from, to) =>
     service
       .from('store_bank_accounts')
-      .select('id, store_id')
+      .select('id, store_id, payment_method, status, is_current, bank_beneficiary_status')
       .eq('status', 'verified')
       .eq('is_current', true)
       .in('store_id', storeIds)
       .range(from, to)
   );
   const cuentaDe = new Map<string, string>(cuentas.map((c) => [c.store_id, c.id]));
+  // BBVA solo paga a una llave Bre-B ya inscrita como beneficiario
+  // (`lib/payouts/beneficiaries.ts`).
+  const llaveSinInscribir = new Set<string>(
+    cuentas
+      .filter(
+        (c) =>
+          !llaveListaParaPagar({
+            paymentMethod: c.payment_method,
+            status: c.status,
+            isCurrent: c.is_current,
+            bankBeneficiaryStatus: c.bank_beneficiary_status,
+          })
+      )
+      .map((c) => c.store_id)
+  );
 
   // Una cuenta que nunca recibió un pago confirmado espera su pago de prueba: no
   // se le mandan los pedidos hasta saber que recibe (`payment-test-rules.ts`).
@@ -225,6 +243,11 @@ export async function calcularElegibilidad(
     // emitir una factura, no.
     if (!cuentaDe.has(so.store_id)) {
       descartados.push({ ...base, reason: 'sin_cuenta_verificada' });
+      continue;
+    }
+
+    if (llaveSinInscribir.has(so.store_id)) {
+      descartados.push({ ...base, reason: 'llave_sin_inscribir' });
       continue;
     }
 

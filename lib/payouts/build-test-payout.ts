@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadPayoutSettings } from './settings';
 import { loadPaymentTestStatus } from './payment-test';
-import { necesitaPrueba } from './payment-test-rules';
+import { listaParaPrueba } from './payment-test-rules';
 import { SinPedidosError } from './build-draft';
 
 export interface PruebaCreada {
@@ -24,8 +24,13 @@ export async function construirPruebas(
   generatedBy: string | null
 ): Promise<PruebaCreada> {
   const settings = await loadPayoutSettings(service);
-  const cuentas = (await loadPaymentTestStatus(service)).filter((c) => necesitaPrueba(c.estado));
-  if (cuentas.length === 0) throw new SinPedidosError('No hay cuentas por probar: todas están validadas o ya tienen una prueba en curso.');
+  // Una llave Bre-B sin inscribir espera: el banco rechazaría su prueba.
+  const cuentas = (await loadPaymentTestStatus(service)).filter(listaParaPrueba);
+  if (cuentas.length === 0) {
+    throw new SinPedidosError(
+      'No hay cuentas por probar: todas están validadas, tienen una prueba en curso o son llaves Bre-B que falta inscribir en el banco.'
+    );
+  }
 
   const total = settings.testAmount * cuentas.length;
   const { data: payout, error } = await service

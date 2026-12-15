@@ -1,12 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { estadoDePrueba, type EstadoDePrueba, type LineaDeCuenta } from './payment-test-rules';
+import { llaveListaParaPagar } from './breb-key';
 
 export interface CuentaConPrueba {
   bankAccountId: string;
   storeId: string;
   storeName: string;
   estado: EstadoDePrueba;
+  /** Una cuenta bancaria siempre; una llave Bre-B, solo si BBVA ya la inscribió. */
+  llaveInscrita: boolean;
 }
 
 /**
@@ -20,7 +23,7 @@ export async function loadPaymentTestStatus(
   const cuentas = await fetchAllRows<any>((from, to) => {
     const q = service
       .from('store_bank_accounts')
-      .select('id, store_id, stores ( name )')
+      .select('id, store_id, payment_method, status, is_current, bank_beneficiary_status, stores ( name )')
       .eq('status', 'verified')
       .eq('is_current', true);
     return (storeIds ? q.in('store_id', storeIds) : q).range(from, to);
@@ -48,6 +51,12 @@ export async function loadPaymentTestStatus(
       storeId: c.store_id,
       storeName: c.stores?.name ?? 'Comercio',
       estado: estadoDePrueba(porCuenta.get(c.id) ?? []),
+      llaveInscrita: llaveListaParaPagar({
+        paymentMethod: c.payment_method,
+        status: c.status,
+        isCurrent: c.is_current,
+        bankBeneficiaryStatus: c.bank_beneficiary_status,
+      }),
     }))
     .sort((a, b) => a.storeName.localeCompare(b.storeName, 'es'));
 }

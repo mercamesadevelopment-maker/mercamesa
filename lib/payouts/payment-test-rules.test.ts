@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDePrueba, necesitaPrueba, type LineaDeCuenta } from './payment-test-rules';
+import { estadoDePrueba, listaParaPrueba, necesitaPrueba, type LineaDeCuenta } from './payment-test-rules';
 
 const linea = (l: Partial<LineaDeCuenta>): LineaDeCuenta => ({
   isTest: false,
@@ -33,5 +33,12 @@ describe('el pago de prueba de una cuenta', () => {
 
   it('una línea normal sin pagar no valida ni cuenta como prueba', () => {
     expect(estadoDePrueba([linea({ payoutStatus: 'approved' })])).toBe('sin_prueba');
+  });
+
+  it('una llave Bre-B sin inscribir en el banco no recibe prueba hasta inscribirse', () => {
+    expect(listaParaPrueba({ estado: 'sin_prueba', llaveInscrita: false })).toBe(false);
+    expect(listaParaPrueba({ estado: 'sin_prueba', llaveInscrita: true })).toBe(true);
+    expect(listaParaPrueba({ estado: 'fallida', llaveInscrita: true })).toBe(true);
+    expect(listaParaPrueba({ estado: 'validada', llaveInscrita: true })).toBe(false);
   });
 });

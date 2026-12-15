@@ -92,7 +92,14 @@ function Accounting() {
         />
       )}
 
-      {f.tab === 'payments' && <PaymentsTab {...tabProps} />}
+      {f.tab === 'payments' && (
+        <PaymentsTab
+          {...tabProps}
+          filterQuery={f.filterQuery}
+          statusFilters={{ paymentStatus: f.values.paymentStatus, payoutState: f.values.payoutState }}
+          onStatusFiltersChange={f.setFilters}
+        />
+      )}
       {f.tab === 'credit-notes' && <CreditNotesTab {...tabProps} />}
       {f.tab === 'refunds' && <RefundsTab {...tabProps} />}
       {f.tab === 'logistics' && <LogisticsTab query={f.filterQuery} />}

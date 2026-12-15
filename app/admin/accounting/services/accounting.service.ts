@@ -3,6 +3,7 @@ import type {
   CreditNoteRow,
   CreditNoteTotals,
   Page,
+  PaymentDetail,
   PaymentRow,
   PaymentTotals,
   RefundRow,
@@ -10,6 +11,7 @@ import type {
 } from '@/lib/accounting/types';
 import type { BalanceReport } from '@/lib/accounting/test-balance';
 import type { LogisticsReport } from '@/lib/accounting/logistics-report';
+import { downloadBlob } from '@/lib/utils/download';
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
@@ -22,6 +24,21 @@ export const fetchAccountingOptions = () => getJson<AccountingOptions>('/api/adm
 
 export const fetchPayments = (query: string) =>
   getJson<Page<PaymentRow, PaymentTotals>>(`/api/admin/accounting/payments${query}`);
+
+/** Descarga el Excel de Pagos con los mismos filtros de la tabla, sin paginar. */
+export async function exportPayments(filterQuery: string): Promise<void> {
+  const response = await fetch(`/api/admin/accounting/payments/export${filterQuery}`);
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result?.error || 'No se pudo generar el Excel.');
+  }
+  const nombre = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'pagos.xlsx';
+  downloadBlob(await response.blob(), nombre);
+}
+
+/** Todo lo que pasó con la plata de un pedido (`lib/accounting/payment-detail.ts`). */
+export const fetchPaymentDetail = (orderId: string) =>
+  getJson<PaymentDetail>(`/api/admin/accounting/payments/${encodeURIComponent(orderId)}`);
 
 export const fetchCreditNotes = (query: string) =>
   getJson<Page<CreditNoteRow, CreditNoteTotals>>(`/api/admin/accounting/credit-notes${query}`);

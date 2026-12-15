@@ -45,6 +45,19 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.3.0',
+    fecha: '2026-12-15',
+    resumen: 'Una razón nueva de lo retenido al comercio: la llave Bre-B sin inscribir en el banco.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'liquidacion_del_tendero',
+        detalle:
+          '`retenido[].razon` puede ser `llave_sin_inscribir`: el comercio cobra por llave Bre-B y BBVA todavía no la inscribió como beneficiario. Sus pedidos, y su pago de prueba, esperan hasta que MercaMesa la inscriba; la `explicacion` lo dice. Una llave nueva solo puede ser de celular o de cédula, en números.',
+      },
+    ],
+  },
+  {
     version: '3.2.0',
     fecha: '2026-12-11',
     resumen: 'La liquidación del comercio puede retener pedidos porque su cuenta todavía no recibe el pago de prueba.',

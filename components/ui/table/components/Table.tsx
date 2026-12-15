@@ -19,6 +19,7 @@ export function Table<T>({
   emptyMessage = 'No hay datos disponibles',
   actions,
   expandableContent,
+  onRowClick,
   selectedKeys,
   onSelectionChange,
   getRowKey
@@ -123,11 +124,11 @@ export function Table<T>({
                     <tr 
                       className={cn(
                         "transition-colors",
-                        expandableContent ? "cursor-pointer hover:bg-mm-gbg/20" : "hover:bg-mm-gbg/20",
+                        expandableContent || onRowClick ? "cursor-pointer hover:bg-mm-gbg/20" : "hover:bg-mm-gbg/20",
                         isExpanded && "bg-mm-gbg/[0.15]",
                         isSelected && "bg-mm-gbg/[0.08] hover:bg-mm-gbg/[0.15]"
                       )}
-                      onClick={() => expandableContent && toggleRow(index)}
+                      onClick={() => (expandableContent ? toggleRow(index) : onRowClick?.(item))}
                     >
                       {onSelectionChange && (
                         <td className="px-3 sm:px-6 py-4 w-12 text-center" onClick={(e) => e.stopPropagation()}>
@@ -146,7 +147,8 @@ export function Table<T>({
                         </td>
                       ))}
                       {actions && (
-                        <td className="px-3 sm:px-6 py-4">
+                        // Un botón de la fila no abre el detalle de la fila.
+                        <td className="px-3 sm:px-6 py-4" onClick={(e) => onRowClick && e.stopPropagation()}>
                           {actions(item)}
                         </td>
                       )}
