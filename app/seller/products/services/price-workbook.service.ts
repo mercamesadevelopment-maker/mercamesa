@@ -1,6 +1,7 @@
 import type { ImportPlan, ImportTarget } from '@/lib/store-products/price-import';
 import type { PriceSheetProduct } from '@/lib/store-products/price-workbook';
 import type { UnitOption } from '@/lib/store-products/price-grid';
+import { downloadBlob, XLSX_MIME } from '@/lib/utils/download';
 
 /**
  * Exportar e importar el Excel de «Mis productos». Todo pasa en el navegador:
@@ -9,8 +10,6 @@ import type { UnitOption } from '@/lib/store-products/price-grid';
  *
  * `exceljs` pesa: se carga solo cuando alguien exporta o importa.
  */
-
-const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 export async function exportPriceWorkbook(input: {
   fileName: string;
@@ -21,17 +20,7 @@ export async function exportPriceWorkbook(input: {
 }): Promise<void> {
   const { buildPriceWorkbook } = await import('@/lib/store-products/price-workbook');
   const buffer = await buildPriceWorkbook(input);
-  const url = URL.createObjectURL(new Blob([buffer], { type: XLSX_MIME }));
-  try {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = input.fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  downloadBlob(new Blob([buffer], { type: XLSX_MIME }), input.fileName);
 }
 
 export async function importPriceWorkbook(file: File, targets: ImportTarget[], units: UnitOption[]): Promise<ImportPlan> {

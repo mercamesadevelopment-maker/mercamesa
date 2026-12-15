@@ -31,6 +31,8 @@ export interface AdminUser {
   fullName: string | null;
   email: string | null;
   phone: string | null;
+  /** Cuándo verificó el teléfono por WhatsApp. Nulo si no lo ha hecho. */
+  phoneVerifiedAt: string | null;
   createdAt: string | null;
   /** Se actualiza sola: hay un disparador BEFORE UPDATE sobre `profiles`. */
   updatedAt: string | null;
