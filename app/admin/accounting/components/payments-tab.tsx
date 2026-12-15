@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Table } from '@/components/ui/table/components/Table';
 import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
@@ -10,6 +11,7 @@ import { fetchPayments } from '../services/accounting.service';
 import { TotalsCards } from './totals-cards';
 import { ListState } from './list-state';
 import { totalPages, type AccountingTabProps } from '../types/tab-props';
+import { PaymentDetailModal } from './payments/payment-detail-modal';
 
 const ESTADO: Record<string, { label: string; clase: string }> = {
   approved: { label: 'Aprobado', clase: 'bg-okl text-ok' },
@@ -22,9 +24,14 @@ const ESTADO: Record<string, { label: string; clase: string }> = {
 
 const PROVEEDOR: Record<string, string> = { zonapagos: 'ZonaPagos', saldo: 'Saldo a favor' };
 
-/** Los pagos de los compradores: cada intento contra la pasarela y los pagos con saldo a favor. */
+/**
+ * Los pagos de los compradores: cada intento contra la pasarela y los pagos con
+ * saldo a favor. Un clic en la fila abre el detalle del pedido: el cobro, cada
+ * comercio y a dónde fue la plata.
+ */
 export function PaymentsTab({ query, pagination }: AccountingTabProps) {
   const { data, loading, error } = useAccountingList(fetchPayments, query);
+  const [orderId, setOrderId] = useState<string | null>(null);
 
   const columns = [
     {
@@ -104,12 +111,14 @@ export function PaymentsTab({ query, pagination }: AccountingTabProps) {
             data={data?.rows ?? []}
             columns={columns}
             getRowKey={(p) => p.id}
+            onRowClick={(p) => setOrderId(p.orderId)}
             emptyMessage="Ningún pago cumple los filtros."
             {...pagination}
             totalPages={totalPages(data)}
           />
         </div>
       </ListState>
+      <PaymentDetailModal orderId={orderId} onClose={() => setOrderId(null)} />
     </div>
   );
 }

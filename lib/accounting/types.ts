@@ -80,3 +80,42 @@ export interface AccountingOptions {
   stores: { id: string; name: string; marketplaceId: string | null }[];
   marketplaces: { id: string; name: string }[];
 }
+
+/** El detalle de un pago en Contabilidad → Pagos (`lib/accounting/payment-detail.ts`). */
+export interface PaymentDetail {
+  order: {
+    id: string;
+    code: string | null;
+    createdAt: string;
+    status: string;
+    paymentStatus: string;
+    buyerName: string | null;
+    inStore: boolean;
+  };
+  money: import('./payment-detail-rules').DetailMoney;
+  charges: { label: string; amount: number }[];
+  attempts: { createdAt: string; provider: string; status: string; amount: number; method: string | null }[];
+  parts: {
+    id: string;
+    code: string | null;
+    storeName: string;
+    status: string;
+    subtotal: number;
+    entitlement: number;
+    payoutState: import('./payment-detail-rules').PayoutState;
+    payouts: import('./payment-detail-rules').PayoutLink[];
+    dispatched: boolean;
+    items: { name: string; quantity: number; unit: string; unitPrice: number; total: number }[];
+    history: { status: string; at: string; reversal: boolean; notes: string | null }[];
+  }[];
+  refunds: (import('./payment-detail-rules').DetailRefund & {
+    id: string;
+    createdAt: string;
+    storeName: string | null;
+    scope: string;
+    status: string;
+    origin: string | null;
+  })[];
+  credit: { createdAt: string; kind: string; amount: number; orderCode: string | null }[];
+  flow: import('./payment-detail-rules').MoneyFlow;
+}
