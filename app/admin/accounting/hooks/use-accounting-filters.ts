@@ -13,6 +13,9 @@ export interface AccountingFilterValues {
   marketplaceId: string;
   year: string;
   month: string;
+  /** Solo de la pestaña Pagos: estado del pago y de la dispersión. */
+  paymentStatus: string;
+  payoutState: string;
 }
 
 const FILTER_PARAMS: Record<keyof AccountingFilterValues, string> = {
@@ -21,7 +24,12 @@ const FILTER_PARAMS: Record<keyof AccountingFilterValues, string> = {
   marketplaceId: 'marketplace_id',
   year: 'year',
   month: 'month',
+  paymentStatus: 'payment_status',
+  payoutState: 'payout_state',
 };
+
+/** Los filtros que solo entiende una pestaña: al cambiar de pestaña se quitan. */
+const TAB_ONLY_PARAMS = ['payment_status', 'payout_state'];
 
 /**
  * La pestaña y los filtros viven en la URL: un enlace se puede compartir y la
@@ -42,6 +50,8 @@ export function useAccountingFilters() {
       marketplaceId: params.get('marketplace_id') ?? '',
       year: params.get('year') ?? '',
       month: params.get('month') ?? '',
+      paymentStatus: params.get('payment_status') ?? '',
+      payoutState: params.get('payout_state') ?? '',
     }),
     [params]
   );
@@ -94,7 +104,9 @@ export function useAccountingFilters() {
 
   return {
     tab,
-    setTab: (t: AccountingTab) => replace({ tab: t, page: '' }),
+    // Los filtros propios de una pestaña no deben filtrar en silencio otra.
+    setTab: (t: AccountingTab) =>
+      replace({ tab: t, page: '', ...Object.fromEntries(TAB_ONLY_PARAMS.map((k) => [k, ''])) }),
     values,
     setFilters,
     clearFilters,

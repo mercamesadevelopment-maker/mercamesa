@@ -1,6 +1,8 @@
 /** Lo que recibe cada pestaña de listado: los filtros para la API y la paginación de la tabla. */
 export interface AccountingTabProps {
   query: string;
+  /** Solo los filtros, sin la página: para exportar todo lo filtrado. */
+  filterQuery?: string;
   pagination: {
     page: number;
     onPageChange: (page: number) => void;

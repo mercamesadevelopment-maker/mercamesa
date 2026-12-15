@@ -86,6 +86,39 @@ export const PAYOUT_STATE_LABEL: Record<PayoutState, string> = {
 
 const PARTE_SIN_PAGO = new Set(['cancelled', 'returned']);
 
+/** Cómo va el pago a los comercios de un pedido entero, para la lista de Pagos. */
+export type OrderPayoutState = 'pagado' | 'parcial' | 'en_proceso' | 'pendiente' | 'no_aplica';
+
+export const ORDER_PAYOUT_STATES: OrderPayoutState[] = ['pagado', 'parcial', 'en_proceso', 'pendiente', 'no_aplica'];
+
+export const ORDER_PAYOUT_LABEL: Record<OrderPayoutState, string> = {
+  pagado: 'Pagado al comercio',
+  parcial: 'Pagado en parte',
+  en_proceso: 'En dispersión',
+  pendiente: 'Por dispersar',
+  no_aplica: 'No aplica',
+};
+
+/**
+ * Junta el estado de cada parte del pedido. Las partes canceladas o devueltas no
+ * se le pagan a nadie y no cuentan. Un intento de pago no aprobado no movió
+ * plata: `no_aplica`, igual que un pedido con todas sus partes cerradas.
+ */
+export function orderPayoutState(
+  parts: Pick<DetailPart, 'status' | 'payouts'>[],
+  { paymentApproved }: { paymentApproved: boolean }
+): OrderPayoutState {
+  if (!paymentApproved) return 'no_aplica';
+  const vivas = parts.filter((p) => !PARTE_SIN_PAGO.has(p.status));
+  if (vivas.length === 0) return 'no_aplica';
+  const estados = vivas.map((p) => payoutState(p.payouts));
+  const pagadas = estados.filter((e) => e === 'pagada').length;
+  if (pagadas === estados.length) return 'pagado';
+  if (pagadas > 0) return 'parcial';
+  if (estados.some((e) => e === 'en_proceso' || e === 'en_borrador')) return 'en_proceso';
+  return 'pendiente';
+}
+
 /**
  * Lo que le toca a un comercio por su parte: sus productos y, si entregó con su
  * domiciliario y el comprador lo pagó con el pedido, ese domicilio completo. Una

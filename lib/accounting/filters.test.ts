@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAccountingFilters, periodDates, periodRange, sanitizeSearch } from './filters';
+import { parseAccountingFilters, parsePaymentFilters, periodDates, periodRange, sanitizeSearch } from './filters';
 
 const TIENDA = '308c1270-b687-448c-ae21-1b21fa2368bf';
 
@@ -62,5 +62,19 @@ describe('periodDates', () => {
 describe('sanitizeSearch', () => {
   it('quita lo que rompería un .or() de PostgREST', () => {
     expect(sanitizeSearch('ana,email.eq.x)*%')).toBe('ana email.eq.x');
+  });
+});
+
+describe('parsePaymentFilters', () => {
+  it('lee el estado del pago y el de la dispersión', () => {
+    expect(
+      parsePaymentFilters(new URLSearchParams({ payment_status: 'approved', payout_state: 'pendiente' }))
+    ).toEqual({ paymentStatus: 'approved', payoutState: 'pendiente' });
+  });
+
+  it('ignora valores desconocidos', () => {
+    expect(
+      parsePaymentFilters(new URLSearchParams({ payment_status: "approved' or 1=1", payout_state: 'pagada' }))
+    ).toEqual({ paymentStatus: null, payoutState: null });
   });
 });

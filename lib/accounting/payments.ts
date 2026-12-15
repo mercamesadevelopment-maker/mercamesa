@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { fetchAllIn } from '@/lib/supabase/in-chunks';
-import { periodRange, type AccountingFilters } from './filters';
+import { periodRange, type AccountingFilters, type PaymentFilters } from './filters';
+import { orderPayoutState, type PayoutLink } from './payment-detail-rules';
 import { orderIdsInScope, type AccountingScope } from './scope';
 import { loadPeopleNames, type StoresContext } from './context';
 import { byDateDesc, paginate } from './paginate';
@@ -16,10 +17,26 @@ const PAYMENT_COLUMNS = 'id, order_id, provider, status, amount, payment_method_
 export async function listPayments(
   service: SupabaseClient<any>,
   filters: AccountingFilters,
+  paymentFilters: PaymentFilters,
   scope: AccountingScope,
   stores: StoresContext,
   pageOpts: { page: number; pageSize: number }
 ): Promise<Page<PaymentRow, PaymentTotals>> {
+  const rows = await loadPaymentRows(service, filters, paymentFilters, scope, stores);
+  return paginate(rows, paymentTotals(rows), pageOpts);
+}
+
+/**
+ * Todas las filas que cumplen los filtros, ordenadas de la más reciente a la más
+ * vieja. La lista las pagina; la exportación a Excel las usa todas.
+ */
+export async function loadPaymentRows(
+  service: SupabaseClient<any>,
+  filters: AccountingFilters,
+  paymentFilters: PaymentFilters,
+  scope: AccountingScope,
+  stores: StoresContext
+): Promise<PaymentRow[]> {
   // `payments.created_at` es `timestamp` sin zona guardado en UTC.
   const periodo = periodRange(filters, { withZone: false });
   const orderIds = await orderIdsInScope(service, scope);
@@ -43,10 +60,37 @@ export async function listPayments(
       ids,
       (chunk, from, to) => service.from('orders').select('id, code, buyer_id, client_id').in('id', chunk).range(from, to)
     ),
-    fetchAllIn<{ order_id: string; store_id: string }>(ids, (chunk, from, to) =>
-      service.from('store_orders').select('order_id, store_id').in('order_id', chunk).range(from, to)
+    fetchAllIn<{ id: string; order_id: string; store_id: string; status: string }>(ids, (chunk, from, to) =>
+      service.from('store_orders').select('id, order_id, store_id, status').in('order_id', chunk).range(from, to)
     ),
   ]);
+  // Las líneas de dispersión de cada parte, para saber si ya se le pagó al comercio.
+  const lineas = await fetchAllIn<{
+    store_order_id: string;
+    paid_at: string | null;
+    payouts: { consecutive: number | null; status: string } | null;
+  }>(
+    partes.map((p) => p.id),
+    (chunk, from, to) =>
+      service
+        .from('payout_items')
+        .select('store_order_id, paid_at, payouts ( consecutive, status )')
+        .in('store_order_id', chunk)
+        .range(from, to)
+  );
+  const dispersionesPor = new Map<string, PayoutLink[]>();
+  for (const l of lineas) {
+    if (!l.payouts) continue;
+    const link = { consecutive: l.payouts.consecutive, status: l.payouts.status, paidAt: l.paid_at };
+    dispersionesPor.set(l.store_order_id, [...(dispersionesPor.get(l.store_order_id) ?? []), link]);
+  }
+  const partesPor = new Map<string, { status: string; payouts: PayoutLink[] }[]>();
+  for (const p of partes) {
+    partesPor.set(p.order_id, [
+      ...(partesPor.get(p.order_id) ?? []),
+      { status: p.status, payouts: dispersionesPor.get(p.id) ?? [] },
+    ]);
+  }
   const pedidoPor = new Map(pedidos.map((o) => [o.id, o]));
   const tiendasPor = new Map<string, string[]>();
   for (const p of partes) tiendasPor.set(p.order_id, [...(tiendasPor.get(p.order_id) ?? []), p.store_id]);
@@ -74,11 +118,19 @@ export async function listPayments(
         method: p.payment_method_label,
         status: p.status,
         amount: Number(p.amount),
+        payoutState: orderPayoutState(partesPor.get(p.order_id) ?? [], {
+          paymentApproved: p.status === 'approved',
+        }),
       };
     })
+    .filter(
+      (r) =>
+        (!paymentFilters.paymentStatus || r.status === paymentFilters.paymentStatus) &&
+        (!paymentFilters.payoutState || r.payoutState === paymentFilters.payoutState)
+    )
     .sort(byDateDesc);
 
-  return paginate(rows, paymentTotals(rows), pageOpts);
+  return rows;
 }
 
 export function paymentTotals(rows: Pick<PaymentRow, 'status' | 'amount'>[]): PaymentTotals {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   chargeLines,
   moneyFlow,
+  orderPayoutState,
   payoutState,
   storeEntitlement,
   type DetailMoney,
@@ -143,5 +144,47 @@ describe('el detalle de un pago', () => {
     expect(payoutState([{ consecutive: 1, status: 'approved', paidAt: null }])).toBe('en_proceso');
     expect(payoutState([{ consecutive: 1, status: 'approved', paidAt: '2026-12-12' }])).toBe('pagada');
     expect(payoutState([{ consecutive: 1, status: 'cancelled', paidAt: null }])).toBe('sin_liquidar');
+  });
+});
+
+describe('orderPayoutState', () => {
+  const pagada = { consecutive: 7, status: 'approved', paidAt: '2026-12-01T00:00:00Z' };
+  const aprobada = { consecutive: 8, status: 'approved', paidAt: null };
+  const borrador = { consecutive: null, status: 'draft', paidAt: null };
+  const cancelada = { consecutive: 6, status: 'cancelled', paidAt: null };
+  const ok = { paymentApproved: true };
+
+  it('todas las partes vivas pagadas', () => {
+    expect(orderPayoutState([{ status: 'delivered', payouts: [pagada] }], ok)).toBe('pagado');
+  });
+
+  it('una pagada y otra no es parcial', () => {
+    expect(
+      orderPayoutState([{ status: 'delivered', payouts: [pagada] }, { status: 'delivered', payouts: [] }], ok)
+    ).toBe('parcial');
+  });
+
+  it('la parte cancelada no cuenta (MM-2026-001100: Decorarte cancelada, Alikamp sin liquidar)', () => {
+    expect(
+      orderPayoutState([{ status: 'cancelled', payouts: [] }, { status: 'packing', payouts: [] }], ok)
+    ).toBe('pendiente');
+    expect(
+      orderPayoutState([{ status: 'cancelled', payouts: [] }, { status: 'delivered', payouts: [pagada] }], ok)
+    ).toBe('pagado');
+  });
+
+  it('en una dispersión aprobada sin marcar, o en borrador, está en proceso', () => {
+    expect(orderPayoutState([{ status: 'delivered', payouts: [aprobada] }], ok)).toBe('en_proceso');
+    expect(orderPayoutState([{ status: 'delivered', payouts: [borrador] }], ok)).toBe('en_proceso');
+  });
+
+  it('una dispersión cancelada no cuenta: vuelve a estar por dispersar', () => {
+    expect(orderPayoutState([{ status: 'delivered', payouts: [cancelada] }], ok)).toBe('pendiente');
+  });
+
+  it('sin pago aprobado o con todo cerrado no aplica', () => {
+    expect(orderPayoutState([{ status: 'delivered', payouts: [] }], { paymentApproved: false })).toBe('no_aplica');
+    expect(orderPayoutState([{ status: 'returned', payouts: [] }], ok)).toBe('no_aplica');
+    expect(orderPayoutState([], ok)).toBe('no_aplica');
   });
 });
