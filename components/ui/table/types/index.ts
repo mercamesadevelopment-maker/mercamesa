@@ -20,6 +20,8 @@ export interface TableProps<T> {
   emptyMessage?: string;
   actions?: (item: T) => React.ReactNode;
   expandableContent?: (item: T) => React.ReactNode;
+  /** Clic en la fila, para abrir su detalle. Si hay `expandableContent`, manda el despliegue. */
+  onRowClick?: (item: T) => void;
 
   // Selection props
   selectedKeys?: Set<string | number>;

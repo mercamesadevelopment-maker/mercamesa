@@ -534,6 +534,15 @@ banco le paga una línea. Cada clic avisa al equipo del comercio en la campana y
 - «Pagado» en la liquidación del comercio (`store-statement.ts`, `liquidacion_del_tendero`) es `paid_at`; lo aprobado sin
   marcar es «en proceso». Las dispersiones aprobadas antes de esto quedaron pagadas en su fecha de aprobación.
 
+## Contabilidad → Pagos: detalle de un pago
+
+Un clic en una fila abre `PaymentDetailModal` (`GET /api/admin/accounting/payments/[orderId]`,
+`lib/accounting/payment-detail.ts`): el desglose del cobro, cada comercio con su historial, devoluciones y dispersión, el
+saldo a favor ligado al pedido, y «a dónde fue la plata» (`moneyFlow`, `payment-detail-rules.ts`, con los pedidos reales
+de producción en sus pruebas). Separa lo **cobrado sin destino** (partes canceladas sin devolución: hay que devolverlo) de
+lo que **asume MercaMesa** (devoluciones de algo que igual se le paga al comercio o a Pibox). Un pedido sin pago aprobado
+no reparte nada.
+
 ## Dispersiones: pago de prueba
 
 Antes de pagarle pedidos a una cuenta, se le envía un pago pequeño (`payout_settings_history.test_amount`, $1 por defecto,
