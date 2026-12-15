@@ -17,8 +17,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
-    await markTestFailed(supabase, createSupabaseServiceClient(), id, user.id);
-    return NextResponse.json({ data: { ok: true } }, { status: 200 });
+    const r = await markTestFailed(supabase, createSupabaseServiceClient(), id, user.id);
+    return NextResponse.json({ data: r }, { status: 200 });
   } catch (error: unknown) {
     if (error instanceof MarkPaidError || error instanceof BankAccountReviewError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

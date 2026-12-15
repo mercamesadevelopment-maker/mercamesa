@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requestBankAccountCorrection } from './bank-account-review';
 import { MarkPaidError } from './mark-paid';
+import { llaveListaParaPagar } from './breb-key';
 
 export const MOTIVO_PRUEBA_FALLIDA =
   'El pago de prueba que te enviamos no llegó a esta cuenta. Revisa el número, el tipo de cuenta y el titular.';
@@ -17,7 +18,7 @@ export async function markTestFailed(
   service: SupabaseClient<any>,
   itemId: string,
   actorId: string
-): Promise<void> {
+): Promise<{ correctionRequested: boolean }> {
   const { data: cuenta, error } = await service.rpc('marcar_prueba_fallida', { p_item: itemId, p_actor: actorId });
   if (error) {
     if (error.message.includes('prueba_no_marcable')) {
@@ -25,5 +26,24 @@ export async function markTestFailed(
     }
     throw new Error(`No se pudo marcar la prueba: ${error.message}`);
   }
+
+  // Una llave Bre-B que no estaba inscrita no llega aunque esté bien: no se le pide
+  // al comercio que la corrija. Queda sin prueba y la recibe cuando se inscriba.
+  const { data: c } = await service
+    .from('store_bank_accounts')
+    .select('payment_method, status, is_current, bank_beneficiary_status')
+    .eq('id', cuenta as string)
+    .maybeSingle();
+  const llaveSinInscribir =
+    !!c &&
+    !llaveListaParaPagar({
+      paymentMethod: c.payment_method,
+      status: c.status,
+      isCurrent: c.is_current,
+      bankBeneficiaryStatus: c.bank_beneficiary_status,
+    });
+  if (llaveSinInscribir) return { correctionRequested: false };
+
   await requestBankAccountCorrection(supabase, cuenta as string, MOTIVO_PRUEBA_FALLIDA);
+  return { correctionRequested: true };
 }

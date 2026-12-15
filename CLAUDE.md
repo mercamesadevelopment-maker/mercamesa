@@ -624,6 +624,28 @@ en hora de Colombia y por navegador:
 - la regla está en `lib/sellers/stock-reminder.ts`;
 - lo muestra `useStockReminder`, en `app/seller/dashboard`.
 
+## Dispersiones: beneficiarios con llave Bre-B
+
+BBVA solo paga a una llave Bre-B inscrita como beneficiario. La inscripción va con otro archivo,
+«Crear o eliminar beneficiario con llave» (`lib/payouts/bbva-beneficiary-file.ts`: 92 caracteres con `;`, sin
+ejemplo del banco: las suposiciones están en el archivo), desde Contabilidad → Dispersiones → «Beneficiarios
+Bre-B» (`lib/payouts/beneficiaries.ts`).
+
+- `store_bank_accounts.bank_beneficiary_status`: `por_inscribir` (al verificar la llave) → `enviada` (al generar
+  el archivo) → `inscrita` (el admin confirma lo que respondió el banco; si lo rechazó, vuelve a `por_inscribir`).
+  Si la tienda deja de usar una llave enviada o inscrita, queda `por_retirar` y el siguiente archivo la da de baja.
+  Una llave verificada de antes, sin estado, cuenta como por inscribir (`estadoInscripcion`, `lib/payouts/breb-key.ts`).
+- Ese estado solo lo cambia el servidor (llave de servicio) y el disparador `guard_store_bank_account`: si el
+  tendero pudiera, se marcaría inscrito y se saltaría el banco.
+- La dispersión deja fuera a la tienda con llave sin inscribir (`llave_sin_inscribir` en `build-draft.ts`).
+- Una llave nueva es de celular o de cédula, solo números (`validarLlave`, en `parseBankAccountInput`); se guarda
+  `breb_key_type`. En las de antes, y en la corrección del admin, el tipo se deduce (`tipoDeLlave`) y la que no encaja
+  no se puede inscribir: el comercio registra otra.
+- **Con el pago de prueba:** primero la llave se inscribe y después recibe su prueba (`listaParaPrueba`). Si su prueba
+  falla porque no estaba inscrita, no se le pide al comercio corregir la cuenta (`markTestFailed`).
+- **Corrección de MercaMesa** (`corregir_cuenta_bancaria`): con la misma llave, la nueva hereda la inscripción y la
+  anterior no se da de baja; con otra llave, la nueva queda por inscribir y la anterior por retirar.
+
 ## Productos exclusivos de un grupo de tiendas
 
 Un producto del catálogo con `owner_group_id` es de ese grupo. Solo las tiendas del grupo lo pueden
