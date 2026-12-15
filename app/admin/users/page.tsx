@@ -8,6 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table } from '@/components/ui/table/components/Table';
+import { useTable } from '@/components/ui/table/hooks/useTable';
 import { ConfirmModal } from '@/components/ui/confirm-modal/ConfirmModal';
 import { useAdminUsers, type AdminUser } from './hooks/use-admin-users';
 import { useAdminInvitations } from './hooks/use-admin-invitations';
@@ -17,6 +18,7 @@ import { LegalAcceptanceModal } from './components/LegalAcceptanceModal';
 import { timeAgo, fechaCorta, fechaCompleta } from '@/lib/dates/relative-time';
 import type { PeriodoInactivacion } from '@/lib/auth/deactivation';
 import { formatPhone } from '@/lib/phone/phone';
+import { matchesPhoneFilter, PHONE_FILTERS, PHONE_FILTER_LABEL, type PhoneFilter } from '@/lib/users/user-filters';
 import { exportUsersWorkbook } from './services/users-export.service';
 
 /** Solo los dígitos: «300 123» encuentra `+573001234567`. */
@@ -62,6 +64,7 @@ export default function AdminUsersPage() {
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [phoneFilter, setPhoneFilter] = useState<PhoneFilter>('');
   const [pending, setPending] = useState<PendingAction>(null);
   const [working, setWorking] = useState(false);
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
@@ -91,6 +94,7 @@ export default function AdminUsersPage() {
     return users.filter((u) => {
       if (roleFilter && u.role?.id !== roleFilter) return false;
       if (soloPendientes && u.legal.pendingCount === 0) return false;
+      if (!matchesPhoneFilter(u, phoneFilter)) return false;
       if (!term) return true;
       return (
         (u.fullName || '').toLowerCase().includes(term) ||
@@ -99,7 +103,19 @@ export default function AdminUsersPage() {
         (digitos.length >= 3 && soloDigitos(u.phone || '').includes(digitos))
       );
     });
-  }, [users, search, roleFilter, soloPendientes]);
+  }, [users, search, roleFilter, soloPendientes, phoneFilter]);
+
+  // Se pagina en memoria lo ya filtrado; el Excel exporta todo `filtered`.
+  const { page, setPage, rowsPerPage, setRowsPerPage, paginatedData, totalPages } = useTable({
+    initialData: filtered,
+    initialRowsPerPage: 25,
+  });
+
+  // Con otro filtro la lista cambia: quedarse en la página 4 de una lista de una
+  // sola mostraría la tabla vacía.
+  useEffect(() => {
+    setPage(1);
+  }, [search, roleFilter, soloPendientes, phoneFilter, setPage]);
 
   const exportar = async () => {
     setExportando(true);
@@ -474,6 +490,18 @@ export default function AdminUsersPage() {
           ))}
         </select>
 
+        <select
+          aria-label="Teléfono"
+          value={phoneFilter}
+          onChange={(e) => setPhoneFilter(e.target.value as PhoneFilter)}
+          className="cursor-pointer rounded-2xl border border-mm-crd bg-white px-4 py-3 text-sm text-mm-g outline-none transition-all focus:border-mm-g"
+        >
+          <option value="">Todos los teléfonos</option>
+          {PHONE_FILTERS.map((f) => (
+            <option key={f} value={f}>{PHONE_FILTER_LABEL[f]}</option>
+          ))}
+        </select>
+
         {/* Sin documentos publicados nadie puede estar pendiente, así que el
             filtro no tendría a quién dejar. */}
         <label
@@ -499,15 +527,31 @@ export default function AdminUsersPage() {
         </label>
       </div>
 
+      {!loading && (
+        <p className="-mt-4 text-xs text-mm-txw">
+          {filtered.length} {filtered.length === 1 ? 'usuario' : 'usuarios'}
+          {filtered.length !== users.length && ` de ${users.length}`}
+        </p>
+      )}
+
       {loading ? (
         <div className="flex items-center justify-center py-24">
           <Loader2 className="h-8 w-8 animate-spin text-mm-txw" />
         </div>
       ) : (
         <Table<AdminUser>
-          data={filtered}
+          data={paginatedData}
           columns={columns}
           getRowKey={(u) => u.id}
+          page={page}
+          totalPages={Math.max(1, totalPages)}
+          onPageChange={setPage}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(n) => {
+            setRowsPerPage(n);
+            setPage(1);
+          }}
+          rowsPerPageOptions={[25, 50, 100]}
           emptyMessage="No se encontraron usuarios."
           actions={(u: AdminUser) =>
             // Sobre una fila ya anonimizada no hay nada que hacer: no tiene
