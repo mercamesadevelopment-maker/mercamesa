@@ -25,7 +25,7 @@ export class BankAccountReviewError extends Error {
 
 
 const COLUMNAS_DATOS =
-  'id, store_id, is_current, status, payment_method, breb_key, bank_code, account_kind, account_number, bbva_office_code, holder_document_type, holder_document_number, holder_document_dv, holder_name, holder_address, holder_email';
+  'id, store_id, is_current, status, payment_method, breb_key, breb_key_type, bank_code, account_kind, account_number, bbva_office_code, holder_document_type, holder_document_number, holder_document_dv, holder_name, holder_address, holder_email';
 
 async function cuentaVigente(supabase: SupabaseClient<any>, id: string) {
   const { data } = await supabase.from('store_bank_accounts').select(COLUMNAS_DATOS).eq('id', id).maybeSingle();

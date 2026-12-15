@@ -7,6 +7,8 @@
  * verificada (`POST /api/admin/bank-accounts/[id]/correct`): las dos tienen que
  * aceptar exactamente lo mismo, porque las dos terminan en el archivo del banco.
  */
+
+import { tipoDeLlave, validarLlave, type TipoLlave } from './breb-key';
 import { validateNitCheckDigit } from '@/lib/identification/nit';
 
 /**
@@ -22,6 +24,8 @@ export const BREB_KEY_MAX_LENGTH = 17;
 export interface BankAccountData {
   payment_method: 'account' | 'breb';
   breb_key: string | null;
+  /** Celular o identificación: el «Tipo llave» del archivo de beneficiarios de BBVA. */
+  breb_key_type: TipoLlave | null;
   bank_code: string | null;
   account_kind: string | null;
   account_number: string | null;
@@ -52,16 +56,18 @@ export function parseBankAccountInput(body: Record<string, unknown>): { data: Ba
   const holderAddress = String(body.holderAddress ?? '').trim();
   const holderEmail = String(body.holderEmail ?? '').trim();
 
+  // El tipo de la llave lo elige el comercio; si no llega (la corrección del admin),
+  // se deduce de la llave, como en las cuentas de antes de pedirlo.
+  const brebKeyType =
+    body.brebKeyType === 'celular' || body.brebKeyType === 'identificacion'
+      ? body.brebKeyType
+      : tipoDeLlave({ brebKey, holderDocumentNumber: documentNumber });
+
   if (paymentMethod === 'breb') {
-    // La llave va tal cual en un campo de 17 caracteres del archivo. Una más
-    // larga —un correo, casi siempre— no tendría cómo pagarse, y una con tildes
-    // o espacios no se puede escribir.
-    if (!brebKey) return { error: 'Escribe la llave Bre-B.' };
-    if (brebKey.length > BREB_KEY_MAX_LENGTH || !/^[!-~]+$/.test(brebKey)) {
-      return {
-        error: `La llave Bre-B debe tener máximo ${BREB_KEY_MAX_LENGTH} caracteres, sin espacios ni tildes. Si la llave es un correo largo, usa el celular o la cédula, o registra una cuenta bancaria.`,
-      };
-    }
+    // BBVA solo inscribe llaves de celular o de identificación, en números
+    // (`lib/payouts/bbva-beneficiary-file.ts`): un correo o un alias no se puede pagar.
+    const llaveError = validarLlave(brebKeyType, brebKey);
+    if (llaveError) return { error: llaveError };
   } else {
     if (!/^\d{4}$/.test(bankCode)) return { error: 'Selecciona el banco.' };
     if (!['checking', 'savings'].includes(accountKind)) {
@@ -102,6 +108,7 @@ export function parseBankAccountInput(body: Record<string, unknown>): { data: Ba
       // Lo que no corresponde al método elegido se guarda vacío, para que la
       // fila no diga dos cosas distintas sobre a dónde va la plata.
       breb_key: paymentMethod === 'breb' ? brebKey : null,
+      breb_key_type: paymentMethod === 'breb' ? brebKeyType : null,
       bank_code: paymentMethod === 'account' ? bankCode : null,
       account_kind: paymentMethod === 'account' ? accountKind : null,
       account_number: paymentMethod === 'account' ? accountNumber : null,
@@ -121,6 +128,7 @@ export function changedBankFields(antes: Partial<BankAccountData>, despues: Bank
   const nombres: [keyof BankAccountData, string][] = [
     ['payment_method', 'forma de pago'],
     ['breb_key', 'llave Bre-B'],
+    ['breb_key_type', 'tipo de llave'],
     ['bank_code', 'banco'],
     ['account_kind', 'tipo de cuenta'],
     ['account_number', 'número de la cuenta'],

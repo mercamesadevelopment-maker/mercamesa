@@ -30,6 +30,15 @@ export function necesitaPrueba(estado: EstadoDePrueba): boolean {
   return estado === 'sin_prueba' || estado === 'fallida';
 }
 
+/**
+ * Si se le puede mandar la prueba ya. Una llave Bre-B sin inscribir en BBVA no:
+ * el banco rechazaría el pago. Primero se inscribe (Dispersiones → Beneficiarios
+ * Bre-B) y después recibe su prueba.
+ */
+export function listaParaPrueba(cuenta: { estado: EstadoDePrueba; llaveInscrita: boolean }): boolean {
+  return necesitaPrueba(cuenta.estado) && cuenta.llaveInscrita;
+}
+
 export const ESTADO_DE_PRUEBA_LABEL: Record<EstadoDePrueba, string> = {
   validada: 'Validada',
   pendiente: 'Prueba en curso',

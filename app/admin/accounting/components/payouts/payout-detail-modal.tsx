@@ -234,7 +234,7 @@ export function PayoutDetailModal({
         variant="danger"
         title="El pago de prueba no llegó"
         confirmText="Sí, no llegó"
-        message={`La cuenta de ${fallida?.tienda ?? 'este comercio'} queda «por corregir» y el comercio recibe un aviso para revisarla. Sus pedidos siguen retenidos hasta que registre la cuenta corregida y reciba una nueva prueba.`}
+        message={`La cuenta de ${fallida?.tienda ?? 'este comercio'} queda «por corregir» y el comercio recibe un aviso para revisarla. Sus pedidos siguen retenidos hasta que registre la cuenta corregida y reciba una nueva prueba. Si es una llave Bre-B que no estaba inscrita en el banco, no se le pide corregir nada: recibe otra prueba cuando se inscriba.`}
       />
     </Modal>
   );
