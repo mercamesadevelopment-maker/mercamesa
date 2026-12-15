@@ -81,3 +81,17 @@ export function splitE164(
 export function toNationalDigits(input: string | null | undefined): string | null {
   return splitE164(input)?.nationalNumber ?? null;
 }
+
+/**
+ * El teléfono para leerlo en pantalla: `+57 300 123 4567`.
+ *
+ * Lo que no es un teléfono válido se devuelve tal cual (recortado): en la base
+ * hay perfiles viejos con texto en este campo, y esconderlo ocultaría el problema.
+ */
+export function formatPhone(input: string | null | undefined): string | null {
+  if (!input) return null;
+  const trimmed = String(input).trim();
+  if (!trimmed) return null;
+  const parsed = parsePhoneNumberFromString(trimmed, DEFAULT_COUNTRY);
+  return parsed && parsed.isValid() ? parsed.formatInternational() : trimmed;
+}
