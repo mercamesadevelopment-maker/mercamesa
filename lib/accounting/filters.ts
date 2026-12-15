@@ -16,6 +16,25 @@ export interface AccountingFilters {
   month: number | null;
 }
 
+import { PAYMENT_STATUSES, type PaymentStatus } from './payment-labels';
+import { ORDER_PAYOUT_STATES, type OrderPayoutState } from './payment-detail-rules';
+
+/** Los dos filtros propios de la pestaña Pagos. */
+export interface PaymentFilters {
+  paymentStatus: PaymentStatus | null;
+  payoutState: OrderPayoutState | null;
+}
+
+/** Solo valores conocidos: cualquier otro se ignora y no filtra. */
+export function parsePaymentFilters(params: URLSearchParams): PaymentFilters {
+  const status = params.get('payment_status');
+  const payout = params.get('payout_state');
+  return {
+    paymentStatus: (PAYMENT_STATUSES as readonly string[]).includes(status ?? '') ? (status as PaymentStatus) : null,
+    payoutState: (ORDER_PAYOUT_STATES as string[]).includes(payout ?? '') ? (payout as OrderPayoutState) : null,
+  };
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BOGOTA_OFFSET_HOURS = 5;
 

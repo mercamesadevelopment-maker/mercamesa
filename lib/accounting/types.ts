@@ -1,3 +1,4 @@
+import type { OrderPayoutState } from './payment-detail-rules';
 /** Lo que devuelven los listados de Contabilidad. Los comparten el servidor y la pantalla. */
 
 import type { OrderInvoiceLink } from '@/lib/siigo/invoice-link';
@@ -22,6 +23,8 @@ export interface PaymentRow {
   method: string | null;
   status: string;
   amount: number;
+  /** Cómo va el pago a los comercios del pedido (`orderPayoutState`). */
+  payoutState: OrderPayoutState;
 }
 
 export interface PaymentTotals {
