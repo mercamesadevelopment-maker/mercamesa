@@ -7,6 +7,7 @@ import { CheckCircle2, Mail, Lock, User, Phone, Eye, EyeOff } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/form-fields';
 import { PhoneInput } from '@/components/ui/phone-input/PhoneInput';
+import { WhatsappVerificationCard } from '@/features/phone-verification/components/WhatsappVerificationCard';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { useIdentificationTypes } from '@/features/auth/hooks/use-identification-types';
 import { BrandLogo } from '@/components/ui/brand-logo';
@@ -279,7 +280,7 @@ export default function AcceptInvite() {
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h2 className="text-2xl font-display text-mm-g mb-3">¡Registro Completado! 🎉</h2>
-              <p className="text-sm text-mm-txw leading-relaxed mb-8">
+              <p className="text-sm text-mm-txw leading-relaxed mb-6">
                 {plaza ? (
                   <>
                     Tu cuenta quedó lista: ya eres parte del equipo de{' '}
@@ -297,6 +298,7 @@ export default function AcceptInvite() {
                   </>
                 )}
               </p>
+              <WhatsappVerificationCard phone={phone.trim()} className="mb-6" />
               <Button
                 onClick={() => router.push(redirectUrl ?? (esAdmin ? '/admin' : '/seller/onboarding'))}
                 size="lg"
