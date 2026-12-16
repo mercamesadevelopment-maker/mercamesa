@@ -297,6 +297,10 @@ Inventario actual:
 - `form-fields.tsx` — `Input`, `Select` y `Textarea` con la misma etiqueta y el mismo
   borde, para que un formulario que los mezcla no se vea a dos aguas.
 - `step-bar.tsx` — `StepBar`, los pasos numerados de un formulario largo.
+- `skeleton.tsx` — `Skeleton` (bloque gris con la forma de lo que va a llegar; pulsa solo sin «reducir movimiento») y
+  `SkeletonRegion` (anuncia la carga a lectores de pantalla). Cada tarjeta tiene su esqueleto al lado, con sus mismas
+  medidas (`StoreCardSkeleton`, `ProductCardSkeleton`, `OfferCardSkeleton`), y la tabla, `table/components/TableSkeleton.tsx`.
+  Se usan en vez de un texto «Cargando…».
 - `modal/` — `Modal` genérico (portal + animación + bloqueo de scroll).
 - `confirm-modal/` — `ConfirmModal`, diálogo de confirmación sobre `Modal`.
 - `table/` — tabla reutilizable, ya dividida en `components/Table.tsx`, `hooks/useTable.ts`

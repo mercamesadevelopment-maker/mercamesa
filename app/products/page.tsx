@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { normalizeText } from '@/lib/utils/text';
 import { ProductCard } from '@/features/products/components/ProductCard';
 import { SimilarResultsNotice } from '@/features/products/components/SimilarResultsNotice';
+import { ProductsPageSkeleton } from './components/ProductsPageSkeleton';
 
 /** Lo que muestra el selector, y cómo se traduce a lo que entiende el servidor. */
 type OrdenUI = '' | 'asc' | 'desc' | 'price_asc' | 'price_desc';
@@ -79,9 +80,7 @@ export default function ProductsPage() {
 
   const totalPages = Math.ceil(total / ITEMS_PER_PAGE);
 
-  if (loading && !yaCargoUnaVez.current) {
-    return <div className="p-8 text-center text-mm-txs">Cargando productos...</div>;
-  }
+  const primeraCarga = loading && !yaCargoUnaVez.current;
 
   if (error) {
     return <div className="p-8 text-center text-r">{error}</div>;
@@ -93,6 +92,11 @@ export default function ProductsPage() {
         <h1 className="text-4xl font-display text-mm-g mb-2">Todos los Productos</h1>
         <p className="text-mm-txs">Conectamos el sistema alimentario.</p>
       </div>
+
+      {primeraCarga ? (
+        <ProductsPageSkeleton />
+      ) : (
+        <>
 
       <div className="space-y-6">
         <div className="flex flex-col lg:flex-row gap-6">
@@ -187,6 +191,8 @@ export default function ProductsPage() {
             <ChevronRight className="w-5 h-5" />
           </Button>
         </div>
+      )}
+        </>
       )}
     </div>
   );
