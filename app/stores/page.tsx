@@ -8,6 +8,7 @@ import { usePublicMarketplaces } from '@/app/marketplaces/hooks/usePublicMarketp
 import { useSession } from '@/features/auth/session-context';
 import { useFavorites } from '@/features/favorites/hooks/use-favorites';
 import { StoreCard } from './components/StoreCard';
+import { StoresPageSkeleton } from './components/StoresPageSkeleton';
 import { SalesTypeFilter } from '@/features/stores/components/SalesTypeFilter';
 import { matchesSalesType, type SalesTypeFilter as SalesTypeFilterValue } from '@/lib/stores/sales-type';
 
@@ -54,7 +55,6 @@ export default function StoresSectionPage() {
     return fuzzyFilter(filtradas, search, (s) => [s.name, s.description, ...(s.categories ?? []).map((c) => c.name)]);
   }, [stores, search, plazaId, activeCat, salesType]);
 
-  if (loading) return <div className="p-12 text-center text-mm-txs">Cargando comercios...</div>;
   if (error) return <div className="p-12 text-center text-r">Error: {error}</div>;
 
   return (
@@ -63,6 +63,11 @@ export default function StoresSectionPage() {
         <h1 className="text-3xl sm:text-4xl font-display text-mm-g mb-1 sm:mb-2">Todos los Comercios</h1>
         <p className="text-sm sm:text-base text-mm-txs">Nuestros expertos comerciantes listos para servirte.</p>
       </div>
+
+      {loading ? (
+        <StoresPageSkeleton />
+      ) : (
+        <>
 
       <div className="space-y-3 sm:space-y-4">
         <div className="flex flex-col lg:flex-row gap-3 sm:gap-4">
@@ -108,6 +113,8 @@ export default function StoresSectionPage() {
         <div className="py-12 sm:py-20 text-center text-mm-txw">
           No encontramos comercios con esos filtros.
         </div>
+      )}
+        </>
       )}
     </div>
   );
