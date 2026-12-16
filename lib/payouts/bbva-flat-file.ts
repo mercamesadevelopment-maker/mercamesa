@@ -94,6 +94,31 @@ export function padA(valor: string | null | undefined, largo: number): string {
 }
 
 /**
+ * El nombre del beneficiario, listo para su campo de `largo` posiciones.
+ *
+ * El portal rechaza el archivo entero («Error en el (los) nombre(s) de
+ * beneficiarios cargados») si un nombre trae signos o queda cortado a mitad de
+ * palabra. Pasó en diciembre de 2026 con «INVERSIONES TORO ARISTIZABAL S.A.S» y
+ * con «Magdalena Del Socorro Valencia Castaño», recortado a «…Valencia Casta».
+ * Por eso:
+ * - solo quedan letras sin tilde, números y espacios. El punto y el apóstrofo
+ *   se quitan («S.A.S» → «SAS»); los demás signos pasan a espacio;
+ * - si no cabe, se corta en la última palabra completa. Una sola palabra más
+ *   larga que el campo se corta al largo, porque no hay otra.
+ */
+export function nombreBeneficiario(valor: string | null | undefined, largo: number): string {
+  const limpio = aAscii(String(valor ?? ''))
+    .replace(/[.']/g, '')
+    .replace(/[^A-Za-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (limpio.length <= largo) return limpio.padEnd(largo, ' ');
+  const corte = limpio.lastIndexOf(' ', largo);
+  const recortado = corte > 0 ? limpio.slice(0, corte) : limpio.slice(0, largo);
+  return recortado.padEnd(largo, ' ');
+}
+
+/**
  * Campo numérico: a la derecha, ceros a la izquierda.
  *
  * Si el valor no cabe se lanza en vez de truncar. Truncar un número es cambiarlo
@@ -276,7 +301,7 @@ export function lineaDePago(b: Beneficiario, concepto: string): string {
     // Fecha límite (año, mes, día) y oficina pagadora: solo aplican a pago en
     // efectivo. Con abono en cuenta van en ceros.
     ceros(4) + ceros(2) + ceros(2) + ceros(4) +
-    padA(b.name, 36) +
+    nombreBeneficiario(b.name, 36) +
     padA(b.address, 36) +
     blancos(36) + // dirección 2, opcional
     padA(b.email, 48) +
