@@ -48,7 +48,7 @@ describe('cerrar sesión: solo este dispositivo, salvo que se pida todo', () => 
 
   it('solo «todos los dispositivos» usa global', () => {
     expect(llamadas.filter((c) => c.args.includes("'global'")).map((c) => c.donde)).toEqual([
-      'app/profile/components/account-tab.tsx:122',
+      'app/profile/components/account-tab.tsx:123',
     ]);
   });
 });
