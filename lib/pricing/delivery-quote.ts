@@ -2,11 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   buildBookingPayload,
   estimateBooking,
-  fromSubUnits,
   isPiboxEnabled,
   loadQuoteContext,
   PiboxDataError,
 } from '@/lib/pibox';
+import { readEtaResponse } from '@/lib/pibox/eta';
 import {
   deliveryCityOf,
   outOfCoverageMessage,
@@ -54,9 +54,12 @@ export class DeliveryOutOfCoverageError extends Error {
   }
 }
 
-/** Cómo se entrega el pedido y cuánto vale el domicilio. */
+/**
+ * Cómo se entrega el pedido y cuánto vale el domicilio. Con Pibox, también el
+ * recorrido estimado en minutos (aproximado; `null` si Pibox no lo dio).
+ */
 export type OrderDeliveryQuote =
-  | { mode: 'pibox'; deliveryFee: number; storeDelivery: null }
+  | { mode: 'pibox'; deliveryFee: number; storeDelivery: null; etaMinutes: number | null }
   | { mode: 'store'; deliveryFee: 0; storeDelivery: StoreDelivery };
 
 /**
@@ -78,7 +81,8 @@ export async function quoteOrderDelivery(
 
   const storeDelivery = storeDeliveryOf(store as any);
   if (!storeDelivery) {
-    return { mode: 'pibox', deliveryFee: await quoteDeliveryFee(supabase, input), storeDelivery: null };
+    const pibox = await quotePiboxDelivery(supabase, input);
+    return { mode: 'pibox', deliveryFee: pibox.fee, storeDelivery: null, etaMinutes: pibox.etaMinutes };
   }
 
   const { data: address } = await supabase
@@ -113,6 +117,14 @@ export async function quoteDeliveryFee(
   supabase: SupabaseClient<any>,
   input: DeliveryQuoteInput
 ): Promise<number> {
+  return (await quotePiboxDelivery(supabase, input)).fee;
+}
+
+/** La cotización de Pibox: la tarifa y el recorrido estimado. Falla igual que `quoteDeliveryFee`. */
+export async function quotePiboxDelivery(
+  supabase: SupabaseClient<any>,
+  input: DeliveryQuoteInput
+): Promise<{ fee: number; etaMinutes: number | null }> {
   if (!isPiboxEnabled()) {
     throw new DeliveryQuoteUnavailableError('PIBOX_ENABLED está apagado');
   }
@@ -124,15 +136,15 @@ export async function quoteDeliveryFee(
     const payload = buildBookingPayload(context, { requireCustomerPhone: false });
 
     const eta = await estimateBooking(payload);
-    const fare = fromSubUnits(eta.fare?.subunits);
+    const { fare, etaMinutes } = readEtaResponse(eta);
 
-    if (!Number.isFinite(fare) || fare <= 0) {
+    if (fare === null) {
       throw new DeliveryQuoteUnavailableError(
         `Pibox devolvió una tarifa inválida: ${JSON.stringify(eta.fare)}`
       );
     }
 
-    return fare;
+    return { fee: fare, etaMinutes };
   } catch (error: unknown) {
     if (error instanceof DeliveryQuoteUnavailableError) throw error;
 

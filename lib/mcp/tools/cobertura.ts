@@ -32,7 +32,9 @@ export function registerCobertura(server: McpServer) {
       description:
         'Qué le puede llegar al comprador a una de sus direcciones (`direccion_id` de listar_direcciones): por cada plaza o comercio con ' +
         'dirección propia, sus comercios con si están abiertos ahora y su horario, y el costo del domicilio hasta esa dirección. ' +
-        'Un punto con `domicilio: null` no se pudo cotizar en este momento. El costo depende del valor del pedido (`valor`); ' +
+        'Un punto con `domicilio: null` no se pudo cotizar en este momento. `minutos_estimados` es el recorrido aproximado del ' +
+        'domicilio desde que el pedido sale del comercio (no cuenta la preparación ni buscar conductor): dilo como aproximado, ' +
+        'nunca como promesa; `null` si no hay dato o lo lleva el comercio. El costo depende del valor del pedido (`valor`); ' +
         'sin él se cotiza con el mínimo de compra. Si no se pudo cotizar ninguno, responde SIN_COTIZACION.',
       inputSchema: z.object({
         telefono,

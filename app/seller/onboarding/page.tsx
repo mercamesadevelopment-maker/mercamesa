@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { AnimatePresence } from 'motion/react';
 import { Database } from '../../../types/database_generated';
 import { isStoreVerified as isStoreVerifiedRule } from '@/lib/stores/verification';
+import { OnboardingSkeleton } from './components/OnboardingSkeleton';
 
 type Marketplace = Database['public']['Tables']['marketplaces']['Row'];
 
@@ -110,7 +111,6 @@ export default function SellerOnboarding() {
     fetchStores(true);
   };
 
-  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando comercios de vendedor...</div>;
   if (error) return <div className="p-8 text-center text-r">Error: {error}</div>;
 
   return (
@@ -122,6 +122,10 @@ export default function SellerOnboarding() {
         </div>
       </div>
 
+      {loading ? (
+        <OnboardingSkeleton />
+      ) : (
+        <>
       {/* Filtros de Búsqueda y Plaza */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-4 rounded-2xl border border-mm-crd shadow-sm">
         {/* Buscador por Nombre */}
@@ -197,6 +201,8 @@ export default function SellerOnboarding() {
           );
         }}
       />
+        </>
+      )}
 
       <AnimatePresence>
         {isDocsModalOpen && selectedStoreForDocs && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deliveryStage, toDeliveryView } from './delivery-view';
+import { deliveryEtaText, deliveryStage, toDeliveryView } from './delivery-view';
 import type { PiboxBookingRow } from './types';
 
 const fila = (over: Partial<PiboxBookingRow> = {}): PiboxBookingRow =>
@@ -19,6 +19,8 @@ const fila = (over: Partial<PiboxBookingRow> = {}): PiboxBookingRow =>
     validation_code: 'ENTREGA',
     relaunched_to_booking_id: 'b-2',
     raw: { secreto: true },
+    estimated_trip_minutes: null,
+    picked_up_at: null,
     ...over,
   }) as PiboxBookingRow;
 
@@ -70,5 +72,44 @@ describe('toDeliveryView: lo que ve cada rol', () => {
   it('sin datos del conductor, driver es null', () => {
     const v = toDeliveryView(fila({ driver_name: null, driver_phone: null, vehicle_plates: null }), 'buyer');
     expect(v.driver).toBeNull();
+  });
+});
+
+describe('toDeliveryView: tiempo estimado', () => {
+  it.each(['buyer', 'store', 'admin'] as const)('%s ve el recorrido y, sin recogida, no hay hora de llegada', (viewer) => {
+    const v = toDeliveryView(fila({ estimated_trip_minutes: 15 }), viewer);
+    expect(v.etaMinutes).toBe(15);
+    expect(v.etaArrival).toBeNull();
+  });
+
+  it('con la recogida, la hora de llegada es recogida + recorrido', () => {
+    const v = toDeliveryView(fila({ status_cd: 6, estimated_trip_minutes: 15, picked_up_at: '2026-12-17T20:25:00Z' }), 'buyer');
+    expect(v.etaArrival).toBe('2026-12-17T20:40:00.000Z');
+  });
+
+  it('una reserva de antes, sin tiempo, no muestra nada', () => {
+    const v = toDeliveryView(fila({ picked_up_at: '2026-12-17T20:25:00Z' }), 'buyer');
+    expect(v.etaMinutes).toBeNull();
+    expect(v.etaArrival).toBeNull();
+  });
+});
+
+describe('deliveryEtaText', () => {
+  it('antes de recoger dice el recorrido', () => {
+    expect(deliveryEtaText({ stage: 'assigned', etaMinutes: 15, etaArrival: null })).toBe(
+      'Recorrido estimado: unos 15 min desde que sale del comercio'
+    );
+  });
+
+  it('en camino dice la hora de llegada', () => {
+    expect(
+      deliveryEtaText({ stage: 'on_the_way', etaMinutes: 15, etaArrival: '2026-12-17T20:40:00.000Z' })?.replace(/\s/g, ' ')
+    ).toMatch(/^Llega hacia las 3:40 p\.?\s?m\.? \(aprox\.\)$/);
+  });
+
+  it('entregado, cerrado o sin tiempo: nada', () => {
+    expect(deliveryEtaText({ stage: 'delivered', etaMinutes: 15, etaArrival: null })).toBeNull();
+    expect(deliveryEtaText({ stage: 'closed', etaMinutes: 15, etaArrival: null })).toBeNull();
+    expect(deliveryEtaText({ stage: 'searching', etaMinutes: null, etaArrival: null })).toBeNull();
   });
 });

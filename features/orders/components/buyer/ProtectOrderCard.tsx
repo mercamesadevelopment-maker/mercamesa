@@ -1,8 +1,8 @@
 import React from 'react';
-import { KeyRound, MapPinned, Phone } from 'lucide-react';
+import { Clock, KeyRound, MapPinned, Phone } from 'lucide-react';
 import { Disclosure } from '@/components/ui/disclosure/Disclosure';
 import { DELIVERY_CODE_NOTICE } from '@/lib/copy/security-notice';
-import type { DeliveryView } from '@/lib/pibox/delivery-view';
+import { deliveryEtaText, type DeliveryView } from '@/lib/pibox/delivery-view';
 
 interface ProtectOrderCardProps {
   /** El domicilio de Picap, si ya hay uno. */
@@ -20,6 +20,7 @@ export function ProtectOrderCard({ delivery, delivered }: ProtectOrderCardProps)
   const codigo = !delivered ? delivery?.deliveryValidationCode ?? null : null;
   const mapa = !delivered ? delivery?.trackingLink ?? null : null;
   const telefono = !delivered ? delivery?.driver?.phone ?? null : null;
+  const eta = !delivered && delivery ? deliveryEtaText(delivery) : null;
 
   return (
     <section className="space-y-3 rounded-3xl bg-tinta p-5 text-hueso">
@@ -29,6 +30,11 @@ export function ProtectOrderCard({ delivery, delivered }: ProtectOrderCardProps)
           <p className="font-bold leading-snug">Entrega el código solo cuando recibas el pedido</p>
           {!codigo && (
             <p className="mt-1 text-xs text-hueso/70">Tu código aparece aquí cuando el domiciliario recoja el pedido.</p>
+          )}
+          {eta && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-hueso/70">
+              <Clock className="h-3.5 w-3.5 shrink-0" /> {eta}
+            </p>
           )}
         </div>
         {codigo && (

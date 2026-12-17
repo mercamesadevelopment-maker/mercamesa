@@ -1,6 +1,9 @@
 import type { OrderPricing } from '@/lib/pricing/compute-order-pricing';
 
-export type CheckoutQuote = OrderPricing;
+export type CheckoutQuote = OrderPricing & {
+  /** Recorrido estimado del domicilio de Pibox, en minutos y aproximado. `null` si no hay. */
+  deliveryEtaMinutes?: number | null;
+};
 
 export interface QuoteRequest {
   delivery_address_id: string;

@@ -15,6 +15,7 @@ import { useIdentificationTypes } from '@/features/auth/hooks/use-identification
 import { useLegalLinks } from '@/features/auth/hooks/use-legal-links';
 import { toE164 } from '@/lib/phone/phone';
 import { validateDocumentNumber } from '@/lib/identification/validate-document';
+import { WhatsappVerificationCard } from '@/features/phone-verification/components/WhatsappVerificationCard';
 
 const TERMS_VERSION = '2026-07-24';
 
@@ -230,9 +231,22 @@ export function BuyerRegisterModal({
    * veían los datos por defecto y ningún módulo. Ahora se inicia sesión de
    * verdad, que además deja la sesión de Supabase coherente con el estado.
    */
+  /**
+   * La sesión de la cuenta recién creada, una sola vez: la pide verificar el
+   * WhatsApp (el código sale del perfil con sesión) y la reutiliza «Entrar».
+   */
+  const sesion = useRef<ReturnType<typeof login> | null>(null);
+  const iniciarSesion = () => {
+    sesion.current ??= login(datos.email, datos.password).catch((err) => {
+      sesion.current = null;
+      throw err;
+    });
+    return sesion.current;
+  };
+
   const handleEntrar = async () => {
     try {
-      const result = await login(datos.email, datos.password);
+      const result = await iniciarSesion();
       onClose();
       if ('roleKey' in result) {
         router.push(redirectTo || ROLE_ROUTES[result.roleKey as keyof typeof ROLE_ROUTES] || '/marketplaces');
@@ -274,9 +288,17 @@ export function BuyerRegisterModal({
 
               <h2 className="mb-4 font-display text-4xl text-mm-g">¡Listo, bienvenido! 🎉</h2>
 
-              <p className="mx-auto mb-10 max-w-md text-mm-txs">
+              <p className="mx-auto mb-8 max-w-md text-mm-txs">
                 Tu cuenta de comprador ha sido creada con éxito. Ya puedes empezar a comprar en MercaMesa.
               </p>
+
+              <WhatsappVerificationCard
+                phone={phone}
+                prepare={async () => {
+                  await iniciarSesion();
+                }}
+                className="mx-auto mb-8 max-w-md"
+              />
 
               <Button
                 size="lg"

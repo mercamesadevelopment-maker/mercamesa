@@ -13,7 +13,10 @@ export function registerDetallePedido(server: McpServer) {
       title: 'Detalle de un pedido',
       description:
         'Un pedido del comprador del teléfono: valores, dirección y, por cada comercio, sus productos, el historial de estados ' +
-        'y el domicilio (estado, conductor, placa y enlace de seguimiento). Nunca trae los códigos de entrega.',
+        'y el domicilio (estado, conductor, placa, enlace de seguimiento y tiempo estimado). Nunca trae los códigos de entrega. ' +
+        'Del domicilio, `minutos_estimados` es el recorrido aproximado desde que sale del comercio y `llega_hacia` la hora ' +
+        'aproximada de llegada, que solo aparece cuando el conductor ya recogió el paquete. Son estimados de Pibox: dilos como ' +
+        'aproximados, nunca como promesa.',
       inputSchema: z.object({
         telefono,
         codigo: z

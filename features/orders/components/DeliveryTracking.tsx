@@ -1,9 +1,10 @@
 'use client';
 
-import { Bike, Loader2, MapPinned, Phone, RotateCw, Search, AlertTriangle, CheckCircle2, KeyRound } from 'lucide-react';
+import { Bike, Clock, Loader2, MapPinned, Phone, RotateCw, Search, AlertTriangle, CheckCircle2, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
+import { deliveryEtaText } from '@/lib/pibox/delivery-view';
 import type {
   DeliveryStage,
   DeliveryTimelineEntry,
@@ -139,6 +140,7 @@ function DeliveryBody({
   }
 
   const stepIndex = STEP_INDEX[stage] ?? -1;
+  const eta = deliveryEtaText(delivery);
 
   return (
     <div className="space-y-4">
@@ -152,6 +154,12 @@ function DeliveryBody({
         </p>
       ) : (
         <p className="text-sm font-bold text-mm-g">{delivery.statusLabel}</p>
+      )}
+
+      {eta && (
+        <p className="flex items-center gap-1.5 text-xs text-mm-txs">
+          <Clock className="w-3.5 h-3.5 shrink-0" /> {eta}
+        </p>
       )}
 
       {/* Línea de tiempo corta: lo que le importa a quien espera. */}

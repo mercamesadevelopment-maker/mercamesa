@@ -133,6 +133,10 @@ export function toOrderDetailView(o: OrderDetail) {
             placa: p.delivery.vehiclePlates,
             seguimiento: p.delivery.trackingLink,
             actualizado: p.delivery.updatedAt,
+            // Aproximados: el recorrido que estimó Pibox y, desde que el
+            // conductor recogió el paquete, la hora a la que debería llegar.
+            minutos_estimados: p.delivery.etaMinutes,
+            llega_hacia: p.delivery.etaArrival,
           }
         : null,
     })),
@@ -189,6 +193,8 @@ export function toCoverageView(c: Coverage) {
       plaza: p.marketplace,
       sale_de: p.from === 'plaza' ? 'la bahía de la plaza' : 'la dirección propia del comercio',
       domicilio: p.deliveryFee,
+      // Recorrido estimado del domicilio de Pibox, aproximado. `null` si no hay.
+      minutos_estimados: p.etaMinutes,
       // Lo entrega el domiciliario propio del comercio (sin Pibox), y si el
       // domicilio va en el pago o se le paga al comercio al recibir.
       entrega: p.storeDelivery ? 'comercio' : 'pibox',

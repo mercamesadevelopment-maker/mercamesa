@@ -5,6 +5,7 @@ import {
   PIBOX_WEBHOOK_EVENT,
 } from './constants';
 import { piboxBookingIsClosed } from './status-map';
+import { arrivalAt, clockLabel, etaLabel } from './eta';
 import type { PiboxBookingRow } from './types';
 
 /** Quién mira el domicilio. Decide qué campos se le muestran. */
@@ -38,6 +39,10 @@ export interface DeliveryView {
   /** Solo admin: id de Pibox de la reserva que la reemplazó al relanzarse. */
   relaunchedTo?: string | null;
   isActive: boolean;
+  /** Recorrido estimado por Pibox al pedir el mensajero, en minutos. Aproximado. */
+  etaMinutes: number | null;
+  /** Hora aproximada de llegada (ISO): solo desde que el conductor recogió el paquete. */
+  etaArrival: string | null;
 }
 
 export function deliveryStage(row: Pick<PiboxBookingRow, 'status_cd' | 'package_status_cd'>): DeliveryStage {
@@ -83,6 +88,8 @@ export function toDeliveryView(row: PiboxBookingRow, viewer: DeliveryViewer): De
     trackingLink: row.tracking_link,
     updatedAt: row.updated_at,
     isActive: row.is_active,
+    etaMinutes: row.estimated_trip_minutes ?? null,
+    etaArrival: arrivalAt(row.picked_up_at, row.estimated_trip_minutes),
   };
 
   if (viewer !== 'buyer') {
@@ -97,6 +104,18 @@ export function toDeliveryView(row: PiboxBookingRow, viewer: DeliveryViewer): De
   }
 
   return view;
+}
+
+/**
+ * La frase del tiempo estimado que ven el comprador, el comercio y el admin, o
+ * `null` si no hay nada que decir (entregado, cerrado o sin tiempo de Pibox).
+ * Con el paquete en camino, la hora de llegada; antes, el recorrido.
+ */
+export function deliveryEtaText(view: Pick<DeliveryView, 'stage' | 'etaMinutes' | 'etaArrival'>): string | null {
+  if (view.stage === 'delivered' || view.stage === 'closed') return null;
+  if (view.stage === 'on_the_way' && view.etaArrival) return `Llega hacia las ${clockLabel(view.etaArrival)} (aprox.)`;
+  if (view.etaMinutes) return `Recorrido estimado: ${etaLabel(view.etaMinutes)} desde que sale del comercio`;
+  return null;
 }
 
 /** Una fila de `pibox_booking_events`, con lo que usa la línea de tiempo. */

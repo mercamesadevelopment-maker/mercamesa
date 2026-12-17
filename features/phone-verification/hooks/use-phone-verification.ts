@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { accountService } from '../services/account.service';
 import {
+  isPhoneVerified,
   requestPhoneVerificationCode,
   type PhoneVerificationCode,
 } from '../services/phone-verification.service';
@@ -52,8 +52,7 @@ export function usePhoneVerification(onVerified: () => void) {
         return;
       }
       try {
-        const profile = await accountService.getProfile();
-        if (profile.phone_verified_at) {
+        if (await isPhoneVerified()) {
           setCurrent(null);
           onVerifiedRef.current();
         }

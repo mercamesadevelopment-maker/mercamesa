@@ -13,7 +13,7 @@ import { PhoneInput } from '@/components/ui/phone-input/PhoneInput';
 import { useAccount } from '../hooks/use-account';
 import { EmailChangeModal } from './email-change-modal';
 import { PasswordChangeModal } from './password-change-modal';
-import { PhoneVerificationModal } from './phone-verification-modal';
+import { PhoneVerificationModal } from '@/features/phone-verification/components/PhoneVerificationModal';
 import { uploadImageDirect } from '@/lib/supabase/client-upload';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { useIdentificationTypes } from '@/features/auth/hooks/use-identification-types';

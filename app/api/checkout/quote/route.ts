@@ -72,7 +72,10 @@ export async function POST(request: Request) {
       delivery.storeDelivery
     );
 
-    return NextResponse.json({ data: pricing }, { status: 200 });
+    // El recorrido estimado de Pibox va aparte del desglose, que es plata.
+    const deliveryEtaMinutes = delivery.mode === 'pibox' ? delivery.etaMinutes : null;
+
+    return NextResponse.json({ data: { ...pricing, deliveryEtaMinutes } }, { status: 200 });
   } catch (error: unknown) {
     if (error instanceof OrderDraftError) {
       return NextResponse.json(

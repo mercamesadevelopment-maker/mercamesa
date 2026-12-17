@@ -8,6 +8,7 @@ import { OfferCard } from '@/app/marketplaces/components/OfferCard';
 import { OfferDetailModal } from '@/app/marketplaces/components/OfferDetailModal';
 import { StoreOffer } from '@/features/offers/types/offer.types';
 import { fuzzyFilter } from '@/lib/search/fuzzy';
+import { PromotionsPageSkeleton } from './components/PromotionsPageSkeleton';
 
 export default function PromotionsPage() {
   const { offers, loading: loadingOffers } = usePublicOffers();
@@ -26,13 +27,7 @@ export default function PromotionsPage() {
     return fuzzyFilter(deLaTienda, search, (offer) => [offer.store_products?.catalog_products?.name, offer.label]);
   }, [offers, search, storeId]);
 
-  if (loadingOffers || loadingStores) {
-    return (
-      <div className="p-12 text-center text-mm-txs">
-        Cargando promociones...
-      </div>
-    );
-  }
+  const loading = loadingOffers || loadingStores;
 
   return (
     <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-6 sm:space-y-8 pb-24">
@@ -47,6 +42,10 @@ export default function PromotionsPage() {
         </div>
       </div>
 
+      {loading ? (
+        <PromotionsPageSkeleton />
+      ) : (
+        <>
       <div className="space-y-4">
         <div className="flex flex-col lg:flex-row gap-4">
           <div className="relative flex-grow">
@@ -101,6 +100,8 @@ export default function PromotionsPage() {
             Prueba ajustando los filtros de búsqueda
           </p>
         </div>
+      )}
+        </>
       )}
 
       <OfferDetailModal
