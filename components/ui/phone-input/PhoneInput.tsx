@@ -138,7 +138,7 @@ export function PhoneInput({
           className={cn(
             'flex items-stretch rounded-xl border-1.5 border-mm-crd bg-white transition-all',
             'focus-within:border-mm-g focus-within:ring-2 focus-within:ring-mm-gll',
-            error && 'border-r ring-rl',
+            error && 'border-(color:--color-r) ring-2 ring-rl',
             disabled && 'opacity-60'
           )}
         >
