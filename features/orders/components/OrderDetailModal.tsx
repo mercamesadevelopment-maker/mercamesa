@@ -74,7 +74,18 @@ export function OrderDetailModal({
 
   if (!order) return null;
 
-  const statusConfig = getStatusConfig(order.status, order.deliveryMode);
+  // Con mensajero de Picap vigente, «En camino» y «Entregado» los pone Picap. Mientras carga el domicilio no se
+  // ofrece el paso: el admin lo ve al terminar de cargar.
+  const statusConfig = getStatusConfig(
+    order.status,
+    order.deliveryMode,
+    hasDelivery
+      ? {
+          courierActive: tracking.data ? Boolean(tracking.data.delivery?.isActive) : true,
+          isAdmin: tracking.data?.viewer === 'admin',
+        }
+      : undefined
+  );
   const canRevert = !!onStartRevert && getRevertTargets(order.status, order.history).length > 0;
   const formattedDate = new Date(order.date).toLocaleDateString([], {
     year: 'numeric',
@@ -543,6 +554,10 @@ export function OrderDetailModal({
           >
             Cerrar Detalle
           </Button>
+
+          {statusConfig.courierNote && tracking.data && (
+            <p className="w-full sm:w-auto text-sm font-bold text-mm-txs self-center">{statusConfig.courierNote}</p>
+          )}
 
           {statusConfig.next && !esperaAlPatinador && (
             <Button

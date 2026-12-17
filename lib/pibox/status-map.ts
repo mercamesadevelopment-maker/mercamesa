@@ -98,6 +98,42 @@ export function isForwardOrderStatus(current: OrderStatus, next: OrderStatus): b
 }
 
 /**
+ * La hora de un aviso de la reserva, para descartar los que llegan atrasados.
+ *
+ * `created_at` es cuándo se creó la reserva y es igual en todos sus avisos; la
+ * hora del cambio viene en `event_created_at`. Antes se ordenaba por
+ * `created_at`: en MM-2026-001111 (17 de diciembre de 2026) el aviso del paquete
+ * (creado 50 ms después de la reserva) dejó a todos los avisos de la reserva
+ * como «más viejos», y se descartaron «Paquete a bordo» y «Entregando».
+ */
+export function bookingEventTime(payload: { created_at?: string | null; event_created_at?: string | null }): string | null {
+  return payload.event_created_at || payload.created_at || null;
+}
+
+/**
+ * Orden del estado del paquete. Su aviso no trae la hora del cambio (`created_at`
+ * es cuándo se creó el paquete), así que en vez de ordenar por hora solo se
+ * acepta un estado que avance: esperando → recogido → en bodega → final.
+ */
+const PACKAGE_PROGRESS: Record<number, number> = {
+  [PIBOX_PACKAGE_STATUS.WAITING_PICKUP]: 0,
+  [PIBOX_PACKAGE_STATUS.PICKED_UP]: 1,
+  [PIBOX_PACKAGE_STATUS.IN_WAREHOUSE]: 2,
+  [PIBOX_PACKAGE_STATUS.DELIVERED]: 3,
+  [PIBOX_PACKAGE_STATUS.CANCELED]: 3,
+  [PIBOX_PACKAGE_STATUS.NOT_RECEIVED]: 3,
+  [PIBOX_PACKAGE_STATUS.RETURNED]: 3,
+};
+
+export function isForwardPackageStatus(current: number | null | undefined, next: number): boolean {
+  const to = PACKAGE_PROGRESS[next];
+  if (to === undefined) return false;
+  if (current === null || current === undefined) return true;
+  const from = PACKAGE_PROGRESS[current];
+  return from === undefined || to > from;
+}
+
+/**
  * Texto que se guarda en store_order_status_history.notes. Acá es donde se
  * conserva la granularidad que se pierde al mapear a nuestro enum.
  */

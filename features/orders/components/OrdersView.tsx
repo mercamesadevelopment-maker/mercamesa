@@ -261,7 +261,12 @@ export function OrdersView({
         ) : (
           <AnimatePresence mode="popLayout">
             {paginatedOrders.map(order => {
-              const config = getStatusConfig(order.status, order.deliveryMode);
+              // La tarjeta no carga el domicilio: para el comercio se asume que hay mensajero de Picap y el paso
+              // que le toca a Picap se da desde el detalle, que sí sabe (si no hay mensajero, ahí sale el botón).
+              const config = getStatusConfig(order.status, order.deliveryMode, {
+                courierActive: true,
+                isAdmin: variant === 'admin',
+              });
               return (
                 <motion.div
                   key={order.id}

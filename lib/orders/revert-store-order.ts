@@ -1,9 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { canManageStore } from '@/lib/auth/can-manage-store';
 import { cancelBooking } from '@/lib/pibox/services/booking.service';
-import { noteClosedBooking, persistBookingSnapshot, type BookingOwner } from '@/lib/pibox/services/sync.service';
+import { noteClosedBooking, persistBookingSnapshot } from '@/lib/pibox/services/sync.service';
 import type { Database } from '@/types/database_generated';
-import { decideCourierOnRevert, type RevertBooking } from './revert-courier';
+import { decideCourierOnRevert } from './revert-courier';
+import { activeBookingOfPart } from './part-booking';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 
@@ -32,25 +33,6 @@ function statusOfDbError(code: string | undefined): number {
   if (code === '42501') return 403;
   if (code === 'P0002') return 404;
   return 409;
-}
-
-/** La reserva vigente de la parte, o la del pedido entero si es de varias tiendas. */
-async function activeBooking(
-  service: SupabaseClient<any>,
-  part: { id: string; order_id: string; fulfillment: string | null }
-): Promise<{ owner: BookingOwner; booking: RevertBooking } | null> {
-  const owner: BookingOwner = part.fulfillment === 'consolidated' ? { orderId: part.order_id } : { storeOrderId: part.id };
-  const columna = 'orderId' in owner ? 'order_id' : 'store_order_id';
-  const valor = 'orderId' in owner ? owner.orderId : owner.storeOrderId;
-  const { data, error } = await service
-    .from('pibox_bookings')
-    .select('booking_id, relaunched_to_booking_id, status_cd')
-    .eq(columna, valor)
-    .eq('is_active', true)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`No se pudo revisar el domiciliario: ${error.message}`);
-  return data ? { owner, booking: data as RevertBooking } : null;
 }
 
 export async function revertStoreOrderWithCourier(
@@ -83,7 +65,7 @@ export async function revertStoreOrderWithCourier(
     if (!count) return falla(409, 'Solo puedes regresar a un estado por el que el pedido ya pasó.');
   }
 
-  const vigente = await activeBooking(service, {
+  const vigente = await activeBookingOfPart(service, {
     id: (part as any).id,
     order_id: (part as any).order_id,
     fulfillment: (part as any).orders?.fulfillment ?? null,

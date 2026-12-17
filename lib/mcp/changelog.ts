@@ -45,6 +45,30 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.4.1',
+    fecha: '2026-12-17',
+    resumen: 'Con mensajero de Picap, «En Camino» y «Entregado» los pone Picap, no el comercio.',
+    cambios: [
+      {
+        tipo: 'corregido',
+        donde: 'cambiar_estado_subpedido',
+        detalle:
+          'Si la parte tiene mensajero de Picap vigente, pasarla a `dispatched` (En Camino) o `delivered` (Entregado) responde `NO_PERMITIDO`, ya desde el resumen sin `confirmar`. Esos pasos llegan solos con los avisos de Picap. Marcar «Entregado» antes de tiempo le escondía al comprador su código de entrega, y el mensajero no podía cerrar el domicilio. Con domiciliario propio del comercio, o sin mensajero vigente, sigue igual.',
+      },
+      {
+        tipo: 'corregido',
+        donde: 'pedidos_del_tendero',
+        detalle: 'Con mensajero de Picap vigente, `siguiente` viene en `null` en «Listo Recogida» y «En Camino»: el paso lo da Picap.',
+      },
+      {
+        tipo: 'corregido',
+        donde: 'Avisos',
+        detalle:
+          'Los avisos que dependen del avance del domicilio (`domicilio_recogido`, `domicilio_en_camino` y la entrega) vuelven a salir a tiempo: algunos cambios de estado de Picap se descartaban como atrasados y el pedido avanzaba solo con la revisión cada 10 minutos.',
+      },
+    ],
+  },
+  {
     version: '3.4.0',
     fecha: '2026-12-17',
     resumen: 'El tiempo estimado del domicilio: antes de pedir y mientras llega.',

@@ -40,6 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!target) return NextResponse.json({ error: 'Falta el estado.' }, { status: 400 });
 
     const service = createSupabaseServiceClient() as unknown as SupabaseClient<any>;
+    const isAdmin = await isPlatformAdmin(supabase, user.id);
 
     // «Listo Recogida» con evidencia del tendero: cuando la parte no la va a
     // recibir logística, sin al menos una foto no avanza
@@ -61,7 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
       if (avanza && (await storeOrderNeedsEvidence(service, id))) {
         const { photos } = evidencia.input;
-        if (photos.length === 0 && !(await isPlatformAdmin(supabase, user.id))) {
+        if (photos.length === 0 && !isAdmin) {
           return NextResponse.json({ error: STORE_EVIDENCE_REQUIRED_MESSAGE, code: 'evidence_required' }, { status: 400 });
         }
         if (!areOwnUploads(user.id, photos)) return NextResponse.json({ error: FOTO_NO_VALIDA }, { status: 400 });
@@ -71,7 +72,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
     }
 
-    const data = await changeStoreOrderStatus(service, { storeOrderId: id, target, notes, actorId: user.id });
+    // Con mensajero de Picap, «En camino» y «Entregado» los pone Picap; el admin puede destrabar.
+    const data = await changeStoreOrderStatus(service, { storeOrderId: id, target, notes, actorId: user.id, isAdmin });
     return NextResponse.json({ data }, { status: 200 });
   } catch (error) {
     if (error instanceof StoreOrderStatusError) {

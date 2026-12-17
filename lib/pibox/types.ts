@@ -144,7 +144,10 @@ export interface PiboxBookingWebhookPayload {
   booking_id: string;
   status_cd: number;
   event_cd: 0;
+  /** Ojo: es cuándo se creó la reserva, igual en todos sus avisos. La hora del aviso es `event_created_at`. */
   created_at: string;
+  /** Cuándo pasó este cambio de estado. Lo manda Picap; si falta, se usa `created_at`. */
+  event_created_at?: string | null;
   relaunched_to_id?: string | null;
   driver?: (PiboxDriver & { id?: string }) | null;
   vehicle?: PiboxVehicle | null;
@@ -155,6 +158,7 @@ export interface PiboxPackageWebhookPayload {
   package_id: string;
   status_cd: number;
   event_cd: 1;
+  /** Cuándo se creó el paquete, no cuándo cambió: no sirve para ordenar los avisos. */
   created_at: string;
 }
 
