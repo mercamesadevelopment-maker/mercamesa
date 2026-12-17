@@ -141,6 +141,7 @@ El script se niega a correr contra una base que no sea la local y no toca reserv
 
 - **Dinero**: en las peticiones va `{ sub_units, currency }`; en las respuestas llega `{ subunits, iso }`. Siempre en centavos (`toSubUnits` y `fromSubUnits`).
 - **`/bookings/eta`** responde además `flat_rate_amount`, que no está documentado.
+- **Tiempo estimado:** `estimate_arrival` de `/bookings/eta` (milisegundos) es el único tiempo que da Pibox; crear la reserva no lo trae. Se usa en la canasta y, al pedir el mensajero, se cotiza con el mismo payload y se guarda en `pibox_bookings.estimated_trip_minutes` (`estimateTripMinutes`). `picked_up_at` marca la primera vez que la reserva pasa a «con el paquete»; con los dos sale la hora aproximada de llegada (`lib/pibox/eta.ts`, `deliveryEtaText`). Se muestra siempre como aproximado: la documentación no dice qué cuenta. En modo simulado la cotización es real, así que el tiempo también sale en local.
 - **El teléfono de ejemplo** de la documentación (`30112345678`) no es un celular colombiano válido. Nosotros partimos el número guardado en formato internacional (E.164) en indicativo y número.
 - **`city_code`** solo cubre Bogotá, Medellín, Barranquilla, Cali, Bucaramanga y Guatemala. Por eso las direcciones se marcan en el mapa: sin coordenadas, una entrega en Sabaneta o Envigado no se puede despachar, y se rechaza antes de pagar.
 
