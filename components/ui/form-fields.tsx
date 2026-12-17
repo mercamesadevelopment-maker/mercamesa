@@ -8,7 +8,7 @@ export function Input({ label, error, hint, className, ...props }: React.InputHT
       <input 
         className={cn(
           "px-4 py-2.5 rounded-xl border-1.5 border-mm-crd bg-white focus:border-mm-g focus:ring-2 focus:ring-mm-gll outline-none transition-all",
-          error && "border-r ring-rl",
+          error && "border-(color:--color-r) ring-2 ring-rl",
           className
         )}
         {...props}
@@ -36,7 +36,7 @@ export function Select({ label, error, className, children, ...props }: React.Se
       <select
         className={cn(
           "px-4 py-2.5 rounded-xl border-1.5 border-mm-crd bg-white focus:border-mm-g focus:ring-2 focus:ring-mm-gll outline-none transition-all",
-          error && "border-r ring-rl",
+          error && "border-(color:--color-r) ring-2 ring-rl",
           className
         )}
         {...props}
@@ -65,9 +65,11 @@ export function Textarea({ label, error, hint, className, ...props }: React.Text
       <textarea
         className={cn(
           "px-4 py-2.5 rounded-xl border-1.5 border-mm-crd bg-white text-base sm:text-sm focus:border-mm-g focus:ring-2 focus:ring-mm-gll outline-none transition-all resize-none",
-          error && "border-r ring-rl",
+          // `border-r` solo dibuja el borde derecho: el color `r` se nombra explícito.
+          error && "border border-(color:--color-r) ring-2 ring-rl",
           className
         )}
+        aria-invalid={error ? true : undefined}
         {...props}
       />
       {error ? (

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { checkTransition } from './status-transitions';
+import { checkTransition, courierOwnsStep, COURIER_OWNS_STATUS_MESSAGE } from './status-transitions';
+import { activeBookingOfPart } from './part-booking';
 
 export class StoreOrderStatusError extends Error {
   constructor(message: string, public status: number) {
@@ -14,14 +15,18 @@ export class StoreOrderStatusError extends Error {
  * esa tienda. Si la parte ya está en ese estado no escribe nada, salvo una nota
  * si viene (el historial es donde se audita, por ejemplo un fallo al pedir el
  * domicilio).
+ *
+ * Con mensajero de Picap vigente, «En camino» y «Entregado» los pone Picap: solo
+ * el admin los da a mano (`courierOwnsStep`). `isAdmin` es obligatorio para que
+ * ningún camino nuevo se lo salte.
  */
 export async function changeStoreOrderStatus(
   service: SupabaseClient<any>,
-  input: { storeOrderId: string; target: string; notes: string | null; actorId: string }
+  input: { storeOrderId: string; target: string; notes: string | null; actorId: string; isAdmin: boolean }
 ): Promise<{ changed: boolean }> {
   const { data: parte, error } = await service
     .from('store_orders')
-    .select('status, orders ( delivery_mode )')
+    .select('id, order_id, status, orders ( delivery_mode, fulfillment )')
     .eq('id', input.storeOrderId)
     .maybeSingle();
 
@@ -31,6 +36,10 @@ export async function changeStoreOrderStatus(
   // Con domiciliario propio del comercio se salta «Listo Recogida».
   const check = checkTransition(parte.status, input.target, (parte as any).orders?.delivery_mode);
   if (check.kind === 'invalid') throw new StoreOrderStatusError(check.reason, 409);
+
+  if (check.kind === 'advance') {
+    await assertCourierAllowsStep(service, parte as any, input.target, input.isAdmin);
+  }
 
   if (check.kind === 'advance') {
     // El filtro por el estado leído evita pisar un cambio que llegó en medio
@@ -59,4 +68,24 @@ export async function changeStoreOrderStatus(
   if (historyError) throw historyError;
 
   return { changed: check.kind === 'advance' };
+}
+
+/** Rechaza «En camino» o «Entregado» si los pone Picap (ver `courierOwnsStep`). */
+export async function assertCourierAllowsStep(
+  service: SupabaseClient<any>,
+  parte: { id: string; order_id: string; orders?: { delivery_mode?: string | null; fulfillment?: string | null } | null },
+  target: string,
+  isAdmin: boolean
+): Promise<void> {
+  const mode = parte.orders?.delivery_mode;
+  // Sin consulta cuando la regla no puede aplicar.
+  if (!courierOwnsStep({ target, mode, hasActiveCourier: true, isAdmin })) return;
+  const vigente = await activeBookingOfPart(service, {
+    id: parte.id,
+    order_id: parte.order_id,
+    fulfillment: parte.orders?.fulfillment ?? null,
+  });
+  if (courierOwnsStep({ target, mode, hasActiveCourier: Boolean(vigente), isAdmin })) {
+    throw new StoreOrderStatusError(COURIER_OWNS_STATUS_MESSAGE, 409);
+  }
 }

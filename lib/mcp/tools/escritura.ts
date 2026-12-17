@@ -5,7 +5,7 @@ import { getPublicAppUrl } from '@/lib/env';
 import { OrderDraftError } from '@/lib/orders/build-order-draft';
 import { DeliveryOutOfCoverageError, DeliveryQuoteUnavailableError, DELIVERY_QUOTE_UNAVAILABLE_MESSAGE } from '@/lib/pricing/delivery-quote';
 import { placeChatOrder, previewChatOrder } from '@/lib/orders/chat-order';
-import { changeStoreOrderStatus, StoreOrderStatusError } from '@/lib/orders/change-store-order-status';
+import { assertCourierAllowsStep, changeStoreOrderStatus, StoreOrderStatusError } from '@/lib/orders/change-store-order-status';
 import { checkTransition } from '@/lib/orders/status-transitions';
 import { STORE_STATUS_LABELS } from '@/lib/orders/status-labels';
 import { cancelStorePart, CancelPartError } from '@/lib/orders/cancel-store-part';
@@ -38,12 +38,12 @@ const statusLabel = (s: string) => STORE_STATUS_LABELS[s as keyof typeof STORE_S
 async function storePart(service: SupabaseClient<any>, storeId: string, code: string) {
   const { data, error } = await service
     .from('store_orders')
-    .select('id, code, status, store_id, orders ( fulfillment, payment_status, delivery_mode )')
+    .select('id, order_id, code, status, store_id, orders ( fulfillment, payment_status, delivery_mode )')
     .eq('code', code.trim().toUpperCase())
     .eq('store_id', storeId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data as unknown as { id: string; code: string; status: string; orders: { fulfillment: string | null; payment_status: string; delivery_mode: string | null } | null } | null;
+  return data as unknown as { id: string; order_id: string; code: string; status: string; orders: { fulfillment: string | null; payment_status: string; delivery_mode: string | null } | null } | null;
 }
 
 function orderFailure(error: unknown): ToolResult {
@@ -211,7 +211,8 @@ export function registerEscritura(server: McpServer) {
         'Avanza la parte del comercio de la persona al paso siguiente, como el botón del panel: Confirmado → Empacando → Listo Recogida → ' +
         'En Camino → Entregado (el `siguiente` de pedidos_del_tendero). Solo hacia adelante y un paso a la vez. Al quedar «Listo Recogida» se ' +
         'pide el mensajero, igual que en el panel; en un pedido de varios comercios lo recoge el patinador o lo lleva el comercio a la bahía, ' +
-        'y el paso siguiente no lo da el comercio. Primero sin `confirmar`; luego con `confirmar: true`. Repetirlo no cambia nada dos veces.',
+        'y el paso siguiente no lo da el comercio. Con mensajero de Picap, «En Camino» y «Entregado» los pone Picap con sus avisos y ' +
+        'responde NO_PERMITIDO: el comprador necesita el pedido abierto para ver su código de entrega. Primero sin `confirmar`; luego con `confirmar: true`. Repetirlo no cambia nada dos veces.',
       inputSchema: z.object({
         telefono,
         tienda,
@@ -240,6 +241,8 @@ export function registerEscritura(server: McpServer) {
           const entregaComercio = parte.orders?.delivery_mode === 'store';
           const paso = checkTransition(parte.status, args.estado, parte.orders?.delivery_mode);
           if (paso.kind === 'invalid') return fail('NO_PERMITIDO', `${paso.reason} Ahora está en «${statusLabel(parte.status)}».`);
+          // Con mensajero de Picap, «En camino» y «Entregado» los pone Picap: se dice antes de pedir confirmación.
+          if (paso.kind === 'advance') await assertCourierAllowsStep(service, parte, args.estado, false);
 
           if (!args.confirmar) {
             return ok({
@@ -255,7 +258,13 @@ export function registerEscritura(server: McpServer) {
           }
 
           const nota = args.notas ? `${args.notas} (${POR_WHATSAPP})` : POR_WHATSAPP;
-          await changeStoreOrderStatus(service, { storeOrderId: parte.id, target: args.estado, notes: nota, actorId: user.userId });
+          await changeStoreOrderStatus(service, {
+            storeOrderId: parte.id,
+            target: args.estado,
+            notes: nota,
+            actorId: user.userId,
+            isAdmin: false,
+          });
 
           let domicilio: string | null = null;
           if (args.estado === 'at_collection' && isPiboxEnabled() && !entregaComercio) {
@@ -275,6 +284,7 @@ export function registerEscritura(server: McpServer) {
                 target: 'at_collection',
                 notes: `No se pudo solicitar el domicilio: ${domicilio}`,
                 actorId: user.userId,
+                isAdmin: false,
               }).catch(() => undefined);
             }
           }

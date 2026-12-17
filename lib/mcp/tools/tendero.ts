@@ -29,7 +29,8 @@ export function registerTendero(server: McpServer) {
         'Las partes de pedido del comercio de la persona del teléfono, lo más urgente primero: las que hay que preparar, las que se ' +
         'están empacando, las listas para recoger y las que van en camino. Solo pedidos pagados. De cada una: productos de su comercio, ' +
         'notas del comprador y de empaque, si es refrigerado, si va junto con otros comercios, el estado del domicilio y `siguiente` ' +
-        '(el paso que sigue, para cambiar_estado_subpedido). Del comprador solo el primer nombre y el barrio. Nunca trae códigos.',
+        '(el paso que sigue, para cambiar_estado_subpedido; `null` cuando lo da otro: con mensajero de Picap, «En Camino» y «Entregado» ' +
+        'los pone Picap). Del comprador solo el primer nombre y el barrio. Nunca trae códigos.',
       inputSchema: z.object({
         telefono,
         tienda,

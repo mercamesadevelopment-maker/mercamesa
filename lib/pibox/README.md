@@ -14,8 +14,14 @@ Pibox es la API logística de Picap: MercaMesa la usa para cotizar el domicilio 
    Si algo falla, el estado igual cambia y el motivo queda en el historial del pedido.
 3. **Pibox avisa: webhook.** `POST /api/pibox/webhook` recibe los eventos 0 (pedido) y 1 (paquete), autenticados con el encabezado `x-pibox-secret`. Con cada evento:
    - actualiza la reserva y, si corresponde, el estado del pedido;
-   - descarta los eventos atrasados (`last_event_at`);
+   - descarta los avisos de la reserva atrasados (`last_event_at`), por la hora del aviso: `event_created_at`
+     (`bookingEventTime`). Su `created_at` es la hora en que se creó la reserva, igual en todos;
+   - el aviso del paquete no trae la hora del cambio (`created_at` es cuándo se creó el paquete): solo se acepta si
+     su estado avanza (`isForwardPackageStatus`);
    - el estado del pedido solo avanza, nunca retrocede.
+
+   Hasta diciembre de 2026 se ordenaba por `created_at`, y después del primer aviso del paquete se descartaban todos los
+   de la reserva (MM-2026-001111): el pedido solo avanzaba con el cron.
 4. **Red de seguridad: cron.** `pibox_sync` corre cada 10 minutos (`POST /api/pibox/sync`, con `CRON_SECRET`). Vuelve a consultar en Pibox las reservas vigentes y aplica la misma traducción de estados. Existe porque Pibox no promete reintentar un webhook que falle.
 5. **Pantallas.** El comprador, la tienda y el admin ven el domicilio en el detalle del pedido (`DeliveryTracking`). Leen `GET /api/pibox/bookings`, que recorta los campos según quién pregunta, y vuelven a consultar cada 30 s mientras el mensajero está en camino.
 
@@ -41,6 +47,11 @@ Para simularlo en local, `pnpm local:pibox` acepta el código del pedido o de cu
 | paquete 4 No recibido, 5 Devuelto | Devuelto | — |
 | 101 Sin conductor, 102 Cancelado | **sigue en Listo Recogida** | aviso; la tienda ve «Solicitar otro domiciliario» |
 | 100 Canceló el conductor | sigue en Listo Recogida | «Buscando otro conductor»: Pibox relanza solo, sobre la misma reserva (ver abajo) |
+
+**Con mensajero de Picap vigente, «En camino» y «Entregado» solo los ponen estos avisos.** El comercio no puede
+marcarlos, ni desde el panel ni por Carolina; el admin sí, para destrabar (`courierOwnsStep`,
+`lib/orders/status-transitions.ts`). En MM-2026-001111 dos comercios marcaron «Entregado» con el mensajero en camino, y
+el comprador dejó de ver el código de entrega.
 
 Cancelar el mensajero (`PATCH /api/pibox/bookings/{id}`) cancela solo el domicilio, nunca la compra. Una reserva sin conductor o cancelada queda en `is_active = false`, y por eso se puede pedir otra.
 
@@ -149,7 +160,7 @@ El script se niega a correr contra una base que no sea la local y no toca reserv
 
 - **`validation_code` del paquete**: la documentación no explica para qué es. Lo tratamos como el código que el comprador le da al mensajero al recibir, y por eso solo lo ven el comprador y el admin.
 - **Reintentos de los webhooks 0 y 1**: la documentación solo dice que el evento 2 no se reintenta. Asumimos que ninguno se reintenta, y para eso está el cron.
-- **Orden de llegada de los eventos**: no está garantizado; se descartan los atrasados con `last_event_at`.
+- **Orden de llegada de los eventos**: no está garantizado; se descartan los atrasados con `last_event_at`, por `event_created_at`.
 - **`indications` del paquete**: hoy va «Pedido Mercamesa» o la nota del pedido. Las indicaciones del comprador viajan en `secondary_address` de la parada, junto con el barrio.
 
 ## Lo que no se puede probar sin un mensajero real

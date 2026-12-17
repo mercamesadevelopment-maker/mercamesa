@@ -75,6 +75,13 @@
   --color-warnl: #FEFAE0;
 }
 
+/* El borde de los campos y del botón de contorno. Tailwind solo trae grosores enteros: sin esta
+   definición `border-1.5` no genera nada y los campos salen sin borde. */
+@utility border-1.5 {
+  border-style: var(--tw-border-style);
+  border-width: 1.5px;
+}
+
 @layer base {
   body {
     @apply font-sans text-[#10261E] bg-hueso;

@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, MapPin, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/form-fields';
-import { MAX_DELIVERY_INSTRUCTIONS, MIN_DELIVERY_INSTRUCTIONS } from '@/lib/addresses/limits';
+import { deliveryInstructionsError, MAX_DELIVERY_INSTRUCTIONS, MIN_DELIVERY_INSTRUCTIONS } from '@/lib/addresses/limits';
 import { MapLocationGuide } from './map-location-guide';
 import { Modal } from '@/components/ui/modal/modal';
 import { MapPicker, type MapPickerChange } from '@/components/ui/map-picker/MapPicker';
@@ -121,11 +121,32 @@ export function AddressFormModal({
     .join(', ');
 
   const instructionsLength = form.delivery_instructions.trim().length;
-  const instructionsOk = instructionsLength >= MIN_DELIVERY_INSTRUCTIONS;
+  const instructionsError = deliveryInstructionsError(form.delivery_instructions);
+
+  /**
+   * El botón no se desactiva cuando falta algo: apagado y sin motivo, nadie sabía
+   * qué le faltaba. Al tocarlo se lleva a la persona hasta lo que falta, y el
+   * aviso se quita solo cuando lo completa.
+   */
+  const [triedSubmit, setTriedSubmit] = useState(false);
+  useEffect(() => {
+    if (isOpen) setTriedSubmit(false);
+  }, [isOpen, editing]);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const instructionsRef = useRef<HTMLDivElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hasCoords || !instructionsOk) return;
+    setTriedSubmit(true);
+    if (!hasCoords) {
+      mapRef.current?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (instructionsError) {
+      instructionsRef.current?.scrollIntoView({ block: 'center' });
+      instructionsRef.current?.querySelector('textarea')?.focus({ preventScroll: true });
+      return;
+    }
     await onSubmit(form);
   };
 
@@ -147,12 +168,14 @@ export function AddressFormModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <MapLocationGuide defaultOpen={!hasCoordsAtOpen} />
 
-          <MapPicker
-            latitude={form.latitude}
-            longitude={form.longitude}
-            onChange={handleMapChange}
-            initialQuery={editing ? '' : form.address_line}
-          />
+          <div ref={mapRef}>
+            <MapPicker
+              latitude={form.latitude}
+              longitude={form.longitude}
+              onChange={handleMapChange}
+              initialQuery={editing ? '' : form.address_line}
+            />
+          </div>
 
           {/* Sin punto no hay despacho posible: Pibox solo geocodifica 6
               ciudades, y todo el Área Metropolitana menos Medellín queda fuera.
@@ -202,19 +225,23 @@ export function AddressFormModal({
             </div>
           )}
 
-          <Textarea
-            label="Indicaciones para la entrega"
-            value={form.delivery_instructions}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, delivery_instructions: e.target.value }))
-            }
-            placeholder="Ej: Torre 2, apartamento 302. Portón verde, timbre dañado: llamar al llegar."
-            rows={3}
-            minLength={MIN_DELIVERY_INSTRUCTIONS}
-            maxLength={MAX_DELIVERY_INSTRUCTIONS}
-            required
-            hint={`Obligatorio. Lo que el mapa no sabe: torre, apartamento, portón o una referencia. ${instructionsLength}/${MAX_DELIVERY_INSTRUCTIONS}`}
-          />
+          {/* Sin `required` ni `minLength`: el navegador frenaría el envío con su
+              propio globo antes de mostrar este aviso. */}
+          <div ref={instructionsRef}>
+            <Textarea
+              label="Indicaciones para la entrega"
+              value={form.delivery_instructions}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, delivery_instructions: e.target.value }))
+              }
+              placeholder="Ej: Torre 2, apartamento 302. Portón verde, timbre dañado: llamar al llegar."
+              rows={3}
+              maxLength={MAX_DELIVERY_INSTRUCTIONS}
+              aria-required
+              error={triedSubmit && instructionsError ? instructionsError : undefined}
+              hint={`Obligatorio, mínimo ${MIN_DELIVERY_INSTRUCTIONS} caracteres. Lo que el mapa no sabe: torre, apartamento, portón o una referencia. ${instructionsLength}/${MAX_DELIVERY_INSTRUCTIONS}`}
+            />
+          </div>
 
           <Input label="Etiqueta (ej: Casa, Trabajo)" {...field('label')} placeholder="Opcional" />
 
@@ -250,7 +277,7 @@ export function AddressFormModal({
             <Button
               type="submit"
               className="w-full sm:flex-1 flex items-center justify-center gap-2 whitespace-nowrap"
-              disabled={submitting || !hasCoords || !instructionsOk}
+              disabled={submitting}
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {editing ? 'Guardar Cambios' : 'Agregar Dirección'}

@@ -124,22 +124,28 @@ async function main() {
   // Un instante después de `ahora`: para que los avisos de un mismo paso no
   // compartan la fecha y el filtro de avisos atrasados no descarte ninguno.
   const luego = (ms: number) => new Date(Date.now() + ms).toISOString();
-  const pedido = (status_cd: number, extra: Record<string, unknown> = {}, created_at = ahora) => ({
+  // Como Picap: en los avisos de la reserva `created_at` es cuándo se creó la reserva (igual en todos) y la hora
+  // del aviso va en `event_created_at`; en los del paquete, `created_at` es cuándo se creó el paquete, un instante
+  // después. Ver `bookingEventTime` (MM-2026-001111).
+  const reservaCreada = new Date(Date.now() - 30 * 60_000);
+  const paqueteCreado = new Date(reservaCreada.getTime() + 50).toISOString();
+  const pedido = (status_cd: number, extra: Record<string, unknown> = {}, event_created_at = ahora) => ({
     booking_id: booking.booking_id,
     status_cd,
     event_cd: 0,
-    created_at,
+    created_at: reservaCreada.toISOString(),
+    event_created_at,
     relaunched_to_id: null,
     ...extra,
   });
-  const paquete = (status_cd: number) => ({ package_id: packageId, status_cd, event_cd: 1, created_at: ahora });
+  const paquete = (status_cd: number) => ({ package_id: packageId, status_cd, event_cd: 1, created_at: paqueteCreado });
   const conConductor = { driver: CONDUCTOR, vehicle: VEHICULO };
 
   const eventos: Record<Paso, object[]> = {
     buscando: [pedido(0)],
     asignado: [pedido(1, conConductor)],
-    recogido: [pedido(5, conConductor), paquete(1), pedido(6, conConductor)],
-    entregado: [pedido(7, conConductor), paquete(2), pedido(4, conConductor)],
+    recogido: [pedido(5, conConductor, luego(0)), paquete(1), pedido(6, conConductor, luego(10))],
+    entregado: [pedido(7, conConductor, luego(0)), paquete(2), pedido(4, conConductor, luego(10))],
     'sin-conductor': [pedido(101)],
     // Como lo hace Picap de verdad (prueba real del 14 oct.): el conductor
     // cancela sobre la reserva original con un `relaunched_to_id`, y los avisos

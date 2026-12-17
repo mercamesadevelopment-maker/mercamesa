@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bookingEventTime,
+  isForwardPackageStatus,
   buildBookingStatusNote,
   isForwardOrderStatus,
   piboxBookingIsClosed,
@@ -64,5 +66,36 @@ describe('buildBookingStatusNote', () => {
 
   it('nombra un estado desconocido por su número', () => {
     expect(buildBookingStatusNote(999)).toBe('Pibox: estado 999');
+  });
+});
+
+describe('el orden de los avisos de Picap', () => {
+  it('la hora de un aviso de la reserva es `event_created_at`, no la de la reserva', () => {
+    expect(bookingEventTime({ created_at: '2026-12-17T13:32:00.032Z', event_created_at: '2026-12-17T09:41:02.173-05:00' })).toBe(
+      '2026-12-17T09:41:02.173-05:00'
+    );
+    // Sin `event_created_at` (un aviso viejo o del simulador), la de siempre.
+    expect(bookingEventTime({ created_at: '2026-12-17T13:32:00.032Z' })).toBe('2026-12-17T13:32:00.032Z');
+  });
+
+  it('MM-2026-001111: después del aviso del paquete, «Entregando» no cuenta como atrasado', () => {
+    // Con la forma real: todos los avisos de la reserva traen el `created_at` de la reserva y el del paquete, el de
+    // su creación, 50 ms después. Comparar `created_at` dejaba a «Entregando» antes del paquete y se descartaba.
+    const paquete = { created_at: '2026-12-17T13:32:00.082Z' };
+    const entregando = { created_at: '2026-12-17T13:32:00.032Z', event_created_at: '2026-12-17T14:41:02.173Z' };
+    expect(new Date(bookingEventTime(entregando)!) > new Date(paquete.created_at)).toBe(true);
+  });
+
+  it('el estado del paquete solo avanza', () => {
+    expect(isForwardPackageStatus(null, 0)).toBe(true);
+    expect(isForwardPackageStatus(0, 1)).toBe(true);
+    expect(isForwardPackageStatus(1, 2)).toBe(true);
+    expect(isForwardPackageStatus(1, 6)).toBe(true);
+    expect(isForwardPackageStatus(6, 2)).toBe(true);
+    expect(isForwardPackageStatus(1, 4)).toBe(true);
+    // Un «recogido» que llega tarde no deshace un «entregado».
+    expect(isForwardPackageStatus(2, 1)).toBe(false);
+    expect(isForwardPackageStatus(1, 1)).toBe(false);
+    expect(isForwardPackageStatus(1, 99)).toBe(false);
   });
 });
