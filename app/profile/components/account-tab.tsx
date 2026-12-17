@@ -55,6 +55,7 @@ function AccountTabContent() {
   const [confirmSignOutAll, setConfirmSignOutAll] = useState(false);
   const [signingOutAll, setSigningOutAll] = useState(false);
   const [showPhoneVerification, setShowPhoneVerification] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
   const router = useRouter();
 
   const savedPhone = profile?.phone || '';
@@ -266,22 +267,36 @@ function AccountTabContent() {
                     : phoneDirty
                       ? 'Guarda el número nuevo antes de verificarlo.'
                       : phoneVerified
-                        ? 'Si cambias el número, tendrás que verificarlo otra vez.'
+                        ? 'Si cambias o desvinculas el número, tendrás que verificarlo otra vez.'
                         : 'Envía un código por WhatsApp desde este número.'}
                 </p>
               </div>
             </div>
-            {savedPhone && !phoneVerified && (
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                disabled={phoneDirty}
-                className="w-full sm:w-auto shrink-0 whitespace-nowrap"
-                onClick={() => setShowPhoneVerification(true)}
-              >
-                Verificar por WhatsApp
-              </Button>
+            {savedPhone && (
+              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
+                {!phoneVerified && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    disabled={phoneDirty}
+                    className="w-full sm:w-auto whitespace-nowrap"
+                    onClick={() => setShowPhoneVerification(true)}
+                  >
+                    Verificar por WhatsApp
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  disabled={saving}
+                  className="w-full sm:w-auto whitespace-nowrap"
+                  onClick={() => setConfirmUnlink(true)}
+                >
+                  Desvincular
+                </Button>
+              </div>
             )}
           </div>
 
@@ -390,6 +405,29 @@ function AccountTabContent() {
         verified={phoneVerified}
         onClose={() => setShowPhoneVerification(false)}
         onVerified={fetchProfile}
+      />
+
+      {/* Desvincular borra el número del perfil: el trigger le quita la
+          verificación y queda libre para otra cuenta. */}
+      <ConfirmModal
+        isOpen={confirmUnlink}
+        onClose={() => setConfirmUnlink(false)}
+        onConfirm={async () => {
+          if (await saveProfile({ phone: null })) setConfirmUnlink(false);
+        }}
+        isLoading={saving}
+        variant="danger"
+        title="Desvincular tu WhatsApp"
+        confirmText="Sí, desvincular"
+        message={
+          <>
+            Se borrará <span className="font-bold text-mm-g">{savedPhone}</span> de tu cuenta. Dejarás de
+            recibir por WhatsApp los avisos de tus pedidos y Carolina ya no te reconocerá.
+            {'\n\n'}
+            El mensajero no tendrá a qué número llamarte hasta que guardes otro. Puedes agregar uno nuevo y
+            verificarlo cuando quieras.
+          </>
+        }
       />
 
       <ConfirmModal
