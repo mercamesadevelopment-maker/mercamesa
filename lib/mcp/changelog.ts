@@ -45,6 +45,19 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.4.2',
+    fecha: '2026-12-17',
+    resumen: '`domicilio_recogido`, con el código de entrega, sale aunque Pibox no reporte «Paquete a bordo».',
+    cambios: [
+      {
+        tipo: 'corregido',
+        donde: 'Avisos',
+        detalle:
+          '`domicilio_recogido` sale cuando la reserva de Pibox llega a «Paquete a bordo» o, si ese estado no llega, a «Entregando». Antes salía solo con «Paquete a bordo», y si Pibox lo saltaba el comprador no recibía su código de entrega. Sigue saliendo una sola vez por domicilio.',
+      },
+    ],
+  },
+  {
     version: '3.4.1',
     fecha: '2026-12-17',
     resumen: 'Con mensajero de Picap, «En Camino» y «Entregado» los pone Picap, no el comercio.',
