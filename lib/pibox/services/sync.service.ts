@@ -1,6 +1,6 @@
 import { createSupabaseServiceClient } from '@/lib/supabase/service';
 import type { Json } from '@/types/database_generated';
-import { fromSubUnits } from '../constants';
+import { fromSubUnits, PIBOX_BOOKING_STATUS } from '../constants';
 import { extractFirstPackage, getBooking } from './booking.service';
 import { isPiboxDryRun, PIBOX_SIMULATED_PREFIX } from '../client';
 import { isForwardOrderStatus, piboxBookingIsClosed, type OrderStatus } from '../status-map';
@@ -42,11 +42,18 @@ export function ownerOf(
  */
 export async function persistBookingSnapshot(
   owner: BookingOwner,
-  booking: PiboxBookingResponse
+  booking: PiboxBookingResponse,
+  /** Al crear la reserva: el recorrido que estimó Pibox justo antes, en minutos. */
+  estimatedTripMinutes?: number | null
 ): Promise<void> {
   const db = createSupabaseServiceClient();
   const pkg = extractFirstPackage(booking);
   const known = await findBookingRow(booking._id);
+
+  // La primera vez que el conductor tiene el paquete: desde ahí corre el
+  // recorrido estimado. Pibox no manda la hora de recogida en la reserva.
+  const conPaquete =
+    booking.status_cd === PIBOX_BOOKING_STATUS.ON_BOARD || booking.status_cd === PIBOX_BOOKING_STATUS.DELIVERING;
 
   const snapshot = {
     ...ownerColumns(owner),
@@ -70,6 +77,8 @@ export async function persistBookingSnapshot(
     // relanzamiento NO: Picap sigue usando esta misma reserva.
     is_active: !piboxBookingIsClosed(booking.status_cd),
     raw: booking as unknown as Json,
+    ...(estimatedTripMinutes ? { estimated_trip_minutes: estimatedTripMinutes } : {}),
+    ...(conPaquete && !known?.picked_up_at ? { picked_up_at: new Date().toISOString() } : {}),
   };
 
   const { error } = await db
@@ -146,6 +155,7 @@ export interface BookingRef {
   booking_id: string;
   store_order_id: string | null;
   order_id: string | null;
+  picked_up_at?: string | null;
 }
 
 /** La reserva cuyo id o alias es `bookingId`. */
@@ -153,7 +163,7 @@ async function findBookingRow(bookingId: string): Promise<BookingRef | null> {
   const db = createSupabaseServiceClient();
   const { data } = await db
     .from('pibox_bookings')
-    .select('booking_id, store_order_id, order_id')
+    .select('booking_id, store_order_id, order_id, picked_up_at')
     .or(`booking_id.eq.${bookingId},alias_booking_ids.cs.{${bookingId}}`)
     .limit(1)
     .maybeSingle();

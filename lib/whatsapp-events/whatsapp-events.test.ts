@@ -132,6 +132,19 @@ describe('el aviso', () => {
     // El de «en camino» no lo lleva aunque la reserva ya lo tenga.
     expect(toAviso(ev, toOrderDetail(rows), r, 'MM-2026-000100-1', codes).domicilio).not.toHaveProperty('codigo_entrega');
   });
+
+  it('lleva el tiempo estimado: el recorrido y, ya recogido, la hora de llegada', () => {
+    const conTiempo: DetailRows = {
+      ...rows,
+      bookings: [{ ...rows.bookings[0], estimated_trip_minutes: 15, picked_up_at: '2026-11-05T14:30:00Z' }],
+    };
+    expect(toAviso(ev, toOrderDetail(conTiempo), r, 'MM-2026-000100-1').domicilio).toMatchObject({
+      minutos_estimados: 15,
+      llega_hacia: '2026-11-05T14:45:00.000Z',
+    });
+    // Una reserva pedida antes de guardar el tiempo: los dos en null.
+    expect(aviso.domicilio).toMatchObject({ minutos_estimados: null, llega_hacia: null });
+  });
 });
 
 describe('códigos de Pibox', () => {

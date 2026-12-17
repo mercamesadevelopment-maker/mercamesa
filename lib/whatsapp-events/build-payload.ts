@@ -55,6 +55,8 @@ export function toAviso(
           conductor: domicilio.conductor,
           placa: domicilio.placa,
           estado: domicilio.estado,
+          minutos_estimados: domicilio.minutos_estimados,
+          llega_hacia: domicilio.llega_hacia,
           ...(ev.event_type === 'domicilio_recogido' ? { codigo_entrega: booking?.validation_code ?? null } : {}),
         }
       : null,

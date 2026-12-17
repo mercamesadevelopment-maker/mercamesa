@@ -1,10 +1,25 @@
 import { isPiboxDryRun, piboxFetch, PIBOX_SIMULATED_PREFIX } from '../client';
 import { PIBOX_BOOKING_STATUS } from '../constants';
+import { etaMinutes } from '../eta';
 import type {
   PiboxBookingEnvelope,
   PiboxBookingResponse,
   PiboxEtaResponse,
 } from '../types';
+
+/**
+ * El recorrido estimado de una reserva que se va a crear, en minutos. Se cotiza
+ * con el mismo payload justo antes de pedir el mensajero, porque crear la
+ * reserva no lo devuelve. Nunca falla: sin tiempo, el despacho sigue igual.
+ */
+export async function estimateTripMinutes(payload: PiboxBookingEnvelope): Promise<number | null> {
+  try {
+    return etaMinutes((await estimateBooking(payload)).estimate_arrival);
+  } catch (error: unknown) {
+    console.error('No se pudo estimar el tiempo del domicilio:', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
 
 /** POST /bookings/eta — cotiza el costo sin crear el servicio ni despachar conductor. */
 export async function estimateBooking(payload: PiboxBookingEnvelope): Promise<PiboxEtaResponse> {

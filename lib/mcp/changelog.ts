@@ -45,6 +45,37 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.4.0',
+    fecha: '2026-12-17',
+    resumen: 'El tiempo estimado del domicilio: antes de pedir y mientras llega.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'consultar_cobertura',
+        detalle:
+          'Cada punto trae `minutos_estimados`: el recorrido aproximado del domicilio desde que el pedido sale del comercio, según Pibox (no cuenta la preparación ni buscar conductor). `null` si Pibox no lo dio o el domicilio lo lleva el comercio.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'crear_pedido',
+        detalle:
+          'El resumen antes de confirmar trae `domicilio_minutos_estimados`, con el mismo significado. La tarifa no cambia.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'detalle_pedido',
+        detalle:
+          '`domicilio` trae `minutos_estimados` (el recorrido que estimó Pibox al pedir el mensajero) y `llega_hacia`: la hora aproximada de llegada en ISO, solo cuando el conductor ya recogió el paquete; antes es `null`. Los pedidos con el mensajero pedido antes de esta versión vienen con los dos en `null`.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`domicilio_en_camino` y `domicilio_recogido` traen `domicilio.minutos_estimados` y `domicilio.llega_hacia`, iguales a los de detalle_pedido. Son aproximados: no se dicen como promesa.',
+      },
+    ],
+  },
+  {
     version: '3.3.0',
     fecha: '2026-12-15',
     resumen: 'Una razón nueva de lo retenido al comercio: la llave Bre-B sin inscribir en el banco.',

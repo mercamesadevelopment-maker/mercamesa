@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createBooking, loadBookingContext, buildBookingPayload, PiboxDataError } from '@/lib/pibox';
+import { createBooking, estimateTripMinutes, loadBookingContext, buildBookingPayload, PiboxDataError } from '@/lib/pibox';
 import { persistBookingSnapshot } from '@/lib/pibox/services/sync.service';
 import { requestCourierIfReady } from '@/lib/orders/consolidated-order';
 import { carrierOf, receiverOf } from '@/lib/orders/consolidation';
@@ -88,8 +88,10 @@ export async function requestDeliveryForStoreOrder(
     throw new PiboxDataError('El pago de este pedido aún no está aprobado: no se puede pedir el domiciliario.');
   }
 
-  const booking = await createBooking(buildBookingPayload(context));
-  await persistBookingSnapshot({ storeOrderId }, booking);
+  const payload = buildBookingPayload(context);
+  const minutos = await estimateTripMinutes(payload);
+  const booking = await createBooking(payload);
+  await persistBookingSnapshot({ storeOrderId }, booking, minutos);
 
   const { data: saved } = await service.from('pibox_bookings').select('*').eq('booking_id', booking._id).maybeSingle();
   return { kind: 'created', booking: saved };

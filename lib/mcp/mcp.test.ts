@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bearerFrom, isValidMcpToken, MIN_TOKEN_LENGTH } from './auth';
 import { pickProfile } from './identity';
-import { toCaseView, toOrderDetailView } from './views';
+import { toCaseView, toCoverageView, toOrderDetailView } from './views';
 import { orderCodeFrom, toOrderDetail, toOrderSummaries, type DetailRows, type PartRow } from '@/lib/orders/buyer-orders';
 import type { PqrsDetail } from '@/lib/pqrs/types';
 
@@ -179,5 +179,21 @@ describe('consultar_caso', () => {
     const texto = JSON.stringify(caso);
     expect(texto).not.toMatch(/Persona del equipo|nota interna|firmada/);
     expect(caso.estado_texto).toBe('En revisión de MercaMesa');
+  });
+});
+
+describe('consultar_cobertura: tiempo estimado', () => {
+  it('cada punto trae los minutos estimados del domicilio, o null', () => {
+    const vista = toCoverageView({
+      address: { label: 'Casa', neighborhood: 'Laureles', municipality: 'Medellín' },
+      declaredValue: 50000,
+      points: [
+        { marketplace: 'Plaza Minorista', from: 'plaza', stores: [], deliveryFee: 9000, storeDelivery: null, etaMinutes: 15 },
+        { marketplace: null, from: 'store', stores: [], deliveryFee: null, storeDelivery: null, etaMinutes: null },
+      ],
+      noQuote: false,
+      truncated: false,
+    } as any);
+    expect(vista.puntos.map((p) => p.minutos_estimados)).toEqual([15, null]);
   });
 });
