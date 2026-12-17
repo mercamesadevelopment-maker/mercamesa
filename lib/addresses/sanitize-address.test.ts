@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { deliveryInstructionsError } from './limits';
 import { sanitizeAddress } from './sanitize-address';
 
 const valida = {
@@ -21,6 +22,18 @@ describe('sanitizeAddress', () => {
   it('exige indicaciones de entrega de al menos 10 caracteres', () => {
     expect(sanitizeAddress({ ...valida, delivery_instructions: 'casa' }).error).toMatch(/indicaciones/i);
     expect(sanitizeAddress({ ...valida, delivery_instructions: undefined }).error).toMatch(/indicaciones/i);
+  });
+
+  it('«Apto 302» dice cuántos caracteres faltan, igual en el formulario y en el servidor', () => {
+    // El botón quedaba desactivado sin decir por qué: el formulario muestra ahora este mismo motivo.
+    const motivo = deliveryInstructionsError('Apto 302');
+    expect(motivo).toMatch(/mínimo 10 caracteres/);
+    expect(sanitizeAddress({ ...valida, delivery_instructions: 'Apto 302' }).error).toBe(motivo);
+    expect(deliveryInstructionsError('')).toBe(motivo);
+    // Los espacios de los extremos no cuentan.
+    expect(deliveryInstructionsError('  Apto 302  ')).toBe(motivo);
+    expect(deliveryInstructionsError('Torre 2, apto 302')).toBeNull();
+    expect(deliveryInstructionsError('x'.repeat(301))).toMatch(/300/);
   });
 
   it('una coordenada vacía es "sin punto", no (0,0)', () => {
