@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkTransition } from './status-transitions';
+import { checkTransition, courierOwnsStep } from './status-transitions';
 
 describe('checkTransition', () => {
   it('avanza un paso a la vez, en el orden del panel', () => {
@@ -36,5 +36,35 @@ describe('checkTransition', () => {
     expect(checkTransition('dispatched', 'delivered', 'store').kind).toBe('advance');
     // Con Pibox sigue igual.
     expect(checkTransition('packing', 'dispatched', 'pibox').kind).toBe('invalid');
+  });
+});
+
+describe('courierOwnsStep: con mensajero de Picap, «En camino» y «Entregado» los pone Picap', () => {
+  const comercio = { mode: 'pibox', hasActiveCourier: true, isAdmin: false } as const;
+
+  it('MM-2026-001111: el comercio no marca «Entregado» con el mensajero en camino', () => {
+    expect(courierOwnsStep({ ...comercio, target: 'delivered' })).toBe(true);
+  });
+
+  it('tampoco «En camino»: eso pasa cuando el conductor recoge', () => {
+    expect(courierOwnsStep({ ...comercio, target: 'dispatched' })).toBe(true);
+  });
+
+  it('el admin puede destrabar un pedido cuando Picap falla', () => {
+    expect(courierOwnsStep({ ...comercio, target: 'delivered', isAdmin: true })).toBe(false);
+  });
+
+  it('sin mensajero vigente no hay código que esconder: el comercio avanza', () => {
+    expect(courierOwnsStep({ ...comercio, target: 'delivered', hasActiveCourier: false })).toBe(false);
+  });
+
+  it('con domiciliario propio el comercio marca todos sus pasos', () => {
+    expect(courierOwnsStep({ ...comercio, target: 'dispatched', mode: 'store' })).toBe(false);
+    expect(courierOwnsStep({ ...comercio, target: 'delivered', mode: 'store' })).toBe(false);
+  });
+
+  it('los pasos antes de la recogida siguen siendo del comercio', () => {
+    expect(courierOwnsStep({ ...comercio, target: 'at_collection' })).toBe(false);
+    expect(courierOwnsStep({ ...comercio, target: 'packing' })).toBe(false);
   });
 });

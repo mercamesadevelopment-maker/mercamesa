@@ -9,6 +9,8 @@ import {
   buildPackageStatusNote,
   PIBOX_BOOKING_STATUS,
   PIBOX_BOOKING_STATUS_LABEL,
+  bookingEventTime,
+  isForwardPackageStatus,
 } from '@/lib/pibox';
 import {
   addBookingAlias,
@@ -80,6 +82,8 @@ export async function POST(request: Request) {
 
 async function handleBookingEvent(payload: PiboxBookingWebhookPayload) {
   const ref = await resolveBooking(payload.booking_id);
+  // La hora del aviso, no la de la reserva (`bookingEventTime`).
+  const eventAt = bookingEventTime(payload);
 
   // A la bitácora siempre, incluso si no se puede asociar o llega atrasado.
   await recordBookingEvent({
@@ -94,7 +98,7 @@ async function handleBookingEvent(payload: PiboxBookingWebhookPayload) {
     driverPhone: payload.driver?.phone,
     vehiclePlates: payload.vehicle?.plates,
     relaunchedToId: payload.relaunched_to_id,
-    eventCreatedAt: payload.created_at,
+    eventCreatedAt: eventAt,
     payload,
   });
 
@@ -115,7 +119,7 @@ async function handleBookingEvent(payload: PiboxBookingWebhookPayload) {
 
   // Pibox no promete el orden de los eventos: uno más viejo que el último
   // aplicado se descarta para no devolver la reserva a un estado anterior.
-  if (!(await claimBookingEvent({ booking_id: bookingId }, payload.created_at))) {
+  if (!(await claimBookingEvent({ booking_id: bookingId }, eventAt))) {
     return;
   }
 
@@ -185,11 +189,18 @@ async function handlePackageEvent(payload: PiboxPackageWebhookPayload) {
     return;
   }
 
-  if (!(await claimBookingEvent({ package_id: payload.package_id }, payload.created_at))) {
-    return;
-  }
-
+  // El aviso del paquete no trae la hora del cambio (`created_at` es cuándo se
+  // creó el paquete): no se compara con la hora de los avisos de la reserva, que
+  // los dejaba a todos como atrasados. Solo se acepta un estado que avance; el
+  // del pedido igual solo avanza (`isForwardOrderStatus`).
   const db = createSupabaseServiceClient();
+  const { data: actual } = await db
+    .from('pibox_bookings')
+    .select('package_status_cd')
+    .eq('booking_id', ref.booking_id)
+    .maybeSingle();
+  if (!isForwardPackageStatus(actual?.package_status_cd ?? null, payload.status_cd)) return;
+
   await db
     .from('pibox_bookings')
     .update({ package_status_cd: payload.status_cd })

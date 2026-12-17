@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { toDeliveryView } from '@/lib/pibox/delivery-view';
 import type { PiboxBookingRow } from '@/lib/pibox/types';
 import { STORE_STATUS_LABELS } from './status-labels';
-import { NEXT_STATUS, type AdvanceableStatus } from './status-transitions';
+import { courierOwnsStep, NEXT_STATUS, type AdvanceableStatus } from './status-transitions';
 
 /**
  * Los pedidos de una tienda para el chat del tendero (`pedidos_del_tendero`):
@@ -94,8 +94,12 @@ export function toStoreQueue(
     .slice()
     .sort((a, b) => (URGENCIA[a.status] ?? 9) - (URGENCIA[b.status] ?? 9) || a.created_at.localeCompare(b.created_at))
     .map((p) => {
-      const siguiente = NEXT_STATUS[p.status as AdvanceableStatus];
       const booking = bookings.find((b) => b.store_order_id === p.id) ?? bookings.find((b) => b.order_id === p.order_id);
+      const paso = NEXT_STATUS[p.status as AdvanceableStatus];
+      // Con mensajero de Picap (las reservas leídas son las vigentes), «En camino» y «Entregado» los pone Picap:
+      // no se le sugieren al comercio.
+      const siguiente =
+        paso && !courierOwnsStep({ target: paso, mode: 'pibox', hasActiveCourier: Boolean(booking), isAdmin: false }) ? paso : undefined;
       const vista = booking
         ? toDeliveryView({ ...booking, validation_code: null, pickup_validation_code: null, raw: null } as PiboxBookingRow, 'store')
         : null;

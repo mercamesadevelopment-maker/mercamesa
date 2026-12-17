@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { OrderStatus } from '@/features/orders/types/order.types';
 import { STORE_STATUS_LABELS } from '@/lib/orders/status-labels';
+import { courierOwnsStep } from '@/lib/orders/status-transitions';
 
 export interface OrderStatusConfig {
   label: string;
@@ -17,21 +18,40 @@ export interface OrderStatusConfig {
   /** Texto largo del botón de avance en el detalle. */
   detailAction: string | null;
   next: OrderStatus | null;
+  /** Por qué no hay botón: el paso lo da el mensajero de Picap. */
+  courierNote?: string;
 }
 
 /**
  * Etiqueta, colores y siguiente paso de cada estado en el panel de vendedor/admin.
  * Antes estaba copiado en `OrdersView` y en `OrderDetailModal`.
  */
-export function getStatusConfig(status: OrderStatus, deliveryMode?: string | null): OrderStatusConfig {
+export function getStatusConfig(
+  status: OrderStatus,
+  deliveryMode?: string | null,
+  /** Si se sabe: hay mensajero de Picap vigente y quién mira. Sin esto, el botón sale como siempre. */
+  courier?: { courierActive: boolean; isAdmin: boolean }
+): OrderStatusConfig {
   const base = baseStatusConfig(status);
   // Con domiciliario propio del comercio no hay «Listo Recogida»: el comercio lo
   // saca a entregar y lo marca entregado él mismo.
   if (deliveryMode === 'store' && status === 'packing') {
     return { ...base, action: 'Salió a entregar', detailAction: 'Salió a entregar', next: 'dispatched' };
   }
+  // Con mensajero de Picap, «En camino» y «Entregado» los ponen sus avisos: el
+  // comercio no tiene botón (`courierOwnsStep`; el servidor lo rechaza igual).
+  if (
+    courier &&
+    base.next &&
+    courierOwnsStep({ target: base.next, mode: deliveryMode, hasActiveCourier: courier.courierActive, isAdmin: courier.isAdmin })
+  ) {
+    return { ...base, action: null, detailAction: null, next: null, courierNote: COURIER_NOTE };
+  }
   return base;
 }
+
+/** Lo que ve el comercio en vez del botón cuando el paso lo da Picap. */
+export const COURIER_NOTE = 'Lo marca Picap con el mensajero';
 
 function baseStatusConfig(status: OrderStatus): OrderStatusConfig {
   switch (status) {

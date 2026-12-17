@@ -86,6 +86,20 @@ describe('pedidos_del_tendero', () => {
     expect(cola.find((p) => p.code === 'B')!.products.map((i) => i.name)).toEqual(['Queso']);
   });
 
+  it('con mensajero de Picap no le sugiere «En camino» ni «Entregado» (MM-2026-001111)', () => {
+    const reserva = [{ store_order_id: 'p1', status_cd: 6, is_active: true } as any];
+    const [enCamino] = toStoreQueue([parte({ status: 'dispatched' })], [], reserva);
+    expect(enCamino.next).toBeNull();
+    const [lista] = toStoreQueue([parte({ status: 'at_collection' })], [], reserva);
+    expect(lista.next).toBeNull();
+    // Sin mensajero vigente el comercio sigue avanzando.
+    const [sinReserva] = toStoreQueue([parte({ status: 'dispatched' })], [], []);
+    expect(sinReserva.next).toEqual({ status: 'delivered', label: 'Entregado' });
+    // Los pasos antes de la recogida siguen siendo del comercio.
+    const [empacando] = toStoreQueue([parte({ status: 'packing' })], [], reserva);
+    expect(empacando.next?.status).toBe('at_collection');
+  });
+
   it('marca la venta de mostrador', () => {
     const [p] = toStoreQueue([parte({ orders: { ...parte({}).orders!, client_id: 'c1' } })], [], []);
     expect(p.inStore).toBe(true);

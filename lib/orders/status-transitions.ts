@@ -54,3 +54,36 @@ export function checkTransition(current: string, target: string, mode: DeliveryM
   }
   return { kind: 'advance' };
 }
+
+/**
+ * Con mensajero de Picap, «En camino» y «Entregado» los pone el aviso de Picap
+ * (webhook y sincronización: `lib/pibox/status-map.ts`), no el comercio.
+ *
+ * En MM-2026-001111 (17 de diciembre de 2026) el mensajero recogió a las 8:57 y
+ * los dos comercios marcaron «Entregado» a las 9:00 y 9:07, con el mensajero en
+ * camino: el comprador dejó de ver su código de entrega, el que pide el mensajero
+ * para cerrar el domicilio.
+ */
+export const COURIER_OWNED_STATUSES = ['dispatched', 'delivered'] as const;
+
+export const COURIER_OWNS_STATUS_MESSAGE =
+  'Este domicilio lo lleva Picap: el pedido pasa solo a «En camino» y a «Entregado» con los avisos del mensajero. ' +
+  'El comprador necesita el pedido abierto para ver su código de entrega.';
+
+/**
+ * Si ese paso es de Picap y quien lo intenta no puede darlo.
+ *
+ * - Sin reserva vigente no se bloquea: Picap apagado, no se pudo pedir el mensajero
+ *   o la reserva se cerró sin conductor. Ahí no hay código que esconder.
+ * - Con domiciliario propio del comercio (`mode = 'store'`) el comercio marca todo.
+ * - El admin puede destrabar un pedido cuando Picap falla.
+ */
+export function courierOwnsStep(input: {
+  target: string;
+  mode: DeliveryModeLike;
+  hasActiveCourier: boolean;
+  isAdmin: boolean;
+}): boolean {
+  if (input.isAdmin || input.mode === 'store' || !input.hasActiveCourier) return false;
+  return (COURIER_OWNED_STATUSES as readonly string[]).includes(input.target);
+}

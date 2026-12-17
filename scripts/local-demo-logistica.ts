@@ -207,6 +207,7 @@ async function avanzarTienda(ctx: Contexto, parte: { id: string; storeId: string
       target,
       notes: null,
       actorId: ctx.tenderos.get(parte.storeId) ?? ctx.comprador.id,
+      isAdmin: false,
     });
   }
 }
