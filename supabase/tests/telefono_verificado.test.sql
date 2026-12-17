@@ -4,7 +4,7 @@
 
 begin;
 \ir _helpers/fixtures.inc
-select plan(10);
+select plan(12);
 
 -- --- Limpieza de repetidos (sin el índice, como estaba producción)
 drop index public.profiles_phone_unique;
@@ -43,6 +43,16 @@ update public.profiles set phone = '+573003330000' where id = '00000000-0000-000
 select pg_temp.como_postgres();
 select is((select phone_verified_at from public.profiles where id = '00000000-0000-0000-0000-000000000001'), null,
   'cambiar el número le quita la verificación');
+
+-- Desvincular el WhatsApp desde Mi Cuenta: el usuario borra su número con su sesión.
+update public.profiles set phone_verified_at = now() where id = '00000000-0000-0000-0000-000000000001';
+select pg_temp.como('00000000-0000-0000-0000-000000000001');
+update public.profiles set phone = null where id = '00000000-0000-0000-0000-000000000001';
+select pg_temp.como_postgres();
+select is((select phone from public.profiles where id = '00000000-0000-0000-0000-000000000001'), null,
+  'desvincular borra el número');
+select is((select phone_verified_at from public.profiles where id = '00000000-0000-0000-0000-000000000001'), null,
+  'y le quita la verificación');
 
 -- --- El código
 select throws_ok(
