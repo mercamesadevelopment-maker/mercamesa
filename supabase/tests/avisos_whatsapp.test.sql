@@ -1,11 +1,12 @@
 -- Avisos del pedido para Meteor: qué evento deja cada cambio, que no se repitan,
 -- la entrega única del pedido de varias tiendas, quién puede leerlos y la
 -- limpieza a los 7 días.
--- Migraciones: 20261104212325_avisos_whatsapp.sql y 20261110195043_avisos_codigos_pibox.sql
+-- Migraciones: 20261104212325_avisos_whatsapp.sql, 20261110195043_avisos_codigos_pibox.sql y
+-- la de «domicilio_recogido» con «Entregando» (aviso_recogido_con_entregando).
 
 begin;
 \ir _helpers/fixtures.inc
-select plan(19);
+select plan(22);
 
 -- Pedido de una tienda (…300) y pedido de varias tiendas (…310).
 insert into public.orders (id, buyer_id, consecutive)
@@ -66,6 +67,19 @@ select is(pg_temp.avisos('00000000-0000-0000-0000-000000000300', 'domicilio_reco
 update public.pibox_bookings set status_cd = 6 where booking_id = 'reserva-aviso';
 update public.pibox_bookings set status_cd = 6 where booking_id = 'reserva-aviso';
 select is(pg_temp.avisos('00000000-0000-0000-0000-000000000300', 'domicilio_recogido'), 1::bigint, '«a bordo» avisa al comprador, una vez');
+update public.pibox_bookings set status_cd = 7 where booking_id = 'reserva-aviso';
+select is(pg_temp.avisos('00000000-0000-0000-0000-000000000300', 'domicilio_recogido'), 1::bigint, 'de «a bordo» a «entregando» no se repite');
+
+-- Si el aviso del 6 se pierde y llega directo el 7, el comprador igual recibe su código.
+insert into public.orders (id, buyer_id, consecutive)
+values ('00000000-0000-0000-0000-000000000320', '00000000-0000-0000-0000-000000000001', 999320);
+insert into public.store_orders (id, order_id, store_id)
+values ('00000000-0000-0000-0000-000000000321', '00000000-0000-0000-0000-000000000320', '00000000-0000-0000-0000-000000000101');
+insert into public.pibox_bookings (store_order_id, booking_id, status_cd) values ('00000000-0000-0000-0000-000000000321', 'reserva-sin-6', 5);
+update public.pibox_bookings set status_cd = 7 where booking_id = 'reserva-sin-6';
+select is(pg_temp.avisos('00000000-0000-0000-0000-000000000320', 'domicilio_recogido'), 1::bigint, 'sin pasar por el 6, «entregando» avisa');
+update public.pibox_bookings set status_cd = 6 where booking_id = 'reserva-sin-6';
+select is(pg_temp.avisos('00000000-0000-0000-0000-000000000320', 'domicilio_recogido'), 1::bigint, 'y un 6 atrasado no lo repite');
 
 -- La reserva de un pedido de varias tiendas es del pedido, sin parte.
 insert into public.pibox_bookings (order_id, booking_id, pickup_validation_code, status_cd)
