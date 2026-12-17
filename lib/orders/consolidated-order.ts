@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   buildBookingPayload,
   createBooking,
+  estimateTripMinutes,
   isPiboxEnabled,
   loadOrderBookingContext,
   PiboxDataError,
@@ -156,8 +157,10 @@ export async function requestCourierIfReady(
 
   try {
     const context = await loadOrderBookingContext(service, orderId, contactPhone);
-    const booking = await createBooking(buildBookingPayload(context));
-    await persistBookingSnapshot({ orderId }, booking);
+    const payload = buildBookingPayload(context);
+    const minutos = await estimateTripMinutes(payload);
+    const booking = await createBooking(payload);
+    await persistBookingSnapshot({ orderId }, booking, minutos);
     return { requested: true, error: null };
   } catch (error: unknown) {
     const message =

@@ -77,7 +77,7 @@ export interface CoverageResult {
    * `deliveryFee`: el domicilio, de Pibox o del comercio. `storeDelivery`: el
    * del comercio con domiciliario propio, con quién lo cobra; `null` si es Pibox.
    */
-  points: (PickupPoint & { deliveryFee: number | null; storeDelivery: StoreDelivery | null })[];
+  points: (PickupPoint & { deliveryFee: number | null; storeDelivery: StoreDelivery | null; etaMinutes: number | null })[];
   /** Ningún punto se pudo cotizar: Pibox no responde o la dirección no tiene ubicación. */
   noQuote: boolean;
   truncated: boolean;
@@ -143,6 +143,8 @@ export async function loadCoverage(
         fueraDeCiudad,
         storeDelivery: cotizado?.storeDelivery ?? null,
         deliveryFee: cotizado ? (cotizado.storeDelivery ? cotizado.storeDelivery.fee : cotizado.deliveryFee) : null,
+        // Recorrido estimado de Pibox; con domiciliario del comercio no hay.
+        etaMinutes: cotizado?.mode === 'pibox' ? cotizado.etaMinutes : null,
       };
     })
     // Un comercio con domiciliario propio de otra ciudad no le llega: no se lista.

@@ -2254,6 +2254,7 @@ export type Database = {
           driver_name: string | null
           driver_phone: string | null
           estimated_cost: number | null
+          estimated_trip_minutes: number | null
           final_cost: number | null
           id: string
           is_active: boolean
@@ -2262,6 +2263,7 @@ export type Database = {
           order_id: string | null
           package_id: string | null
           package_status_cd: number | null
+          picked_up_at: string | null
           pickup_validation_code: string | null
           raw: Json | null
           relaunched_to_booking_id: string | null
@@ -2281,6 +2283,7 @@ export type Database = {
           driver_name?: string | null
           driver_phone?: string | null
           estimated_cost?: number | null
+          estimated_trip_minutes?: number | null
           final_cost?: number | null
           id?: string
           is_active?: boolean
@@ -2289,6 +2292,7 @@ export type Database = {
           order_id?: string | null
           package_id?: string | null
           package_status_cd?: number | null
+          picked_up_at?: string | null
           pickup_validation_code?: string | null
           raw?: Json | null
           relaunched_to_booking_id?: string | null
@@ -2308,6 +2312,7 @@ export type Database = {
           driver_name?: string | null
           driver_phone?: string | null
           estimated_cost?: number | null
+          estimated_trip_minutes?: number | null
           final_cost?: number | null
           id?: string
           is_active?: boolean
@@ -2316,6 +2321,7 @@ export type Database = {
           order_id?: string | null
           package_id?: string | null
           package_status_cd?: number | null
+          picked_up_at?: string | null
           pickup_validation_code?: string | null
           raw?: Json | null
           relaunched_to_booking_id?: string | null

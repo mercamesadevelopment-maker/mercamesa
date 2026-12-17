@@ -143,13 +143,17 @@ export interface BuyerOrderDetail extends BuyerOrderSummary {
       vehiclePlates: string | null;
       trackingLink: string | null;
       updatedAt: string;
+      /** Recorrido estimado por Pibox, en minutos. Aproximado. */
+      etaMinutes: number | null;
+      /** Hora aproximada de llegada (ISO), desde que el conductor recogió el paquete. */
+      etaArrival: string | null;
     } | null;
   })[];
 }
 
 /** Lo del domicilio que se le pide a la base: sin códigos y sin `raw`. */
 const BOOKING_COLUMNS =
-  'booking_id, order_id, store_order_id, status_cd, package_status_cd, driver_name, vehicle_plates, tracking_link, is_active, updated_at';
+  'booking_id, order_id, store_order_id, status_cd, package_status_cd, driver_name, vehicle_plates, tracking_link, is_active, updated_at, estimated_trip_minutes, picked_up_at';
 
 export interface DetailRows {
   order: OrderRow & {
@@ -236,6 +240,8 @@ export function toOrderDetail(rows: DetailRows): BuyerOrderDetail {
               vehiclePlates: view.driver?.plates ?? null,
               trackingLink: view.trackingLink,
               updatedAt: view.updatedAt,
+              etaMinutes: view.etaMinutes,
+              etaArrival: view.etaArrival,
             }
           : null,
       };

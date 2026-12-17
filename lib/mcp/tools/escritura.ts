@@ -118,6 +118,8 @@ export function registerEscritura(server: McpServer) {
                 ahorro_en_ofertas: v.pricing.discountTotal,
                 productos_de_terceros: v.concepts.thirdPartyProducts,
                 domicilio: v.concepts.delivery,
+                // Aproximado, desde que el pedido sale del comercio.
+                domicilio_minutos_estimados: v.deliveryEtaMinutes,
                 total: v.pricing.total,
                 saldo_a_favor_disponible: v.credit,
               },

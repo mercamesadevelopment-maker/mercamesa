@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertMinimumPurchase, buildOrderDraft, type OrderDraft } from './build-order-draft';
 import { createOrder } from './create-order';
-import { quoteDeliveryFee } from '@/lib/pricing/delivery-quote';
+import { quotePiboxDelivery } from '@/lib/pricing/delivery-quote';
 import { computeOrderPricing, type OrderPricing } from '@/lib/pricing/compute-order-pricing';
 import { loadPricingSettings } from '@/lib/pricing/settings';
 import { buyerInvoiceConcepts } from '@/lib/pricing/buyer-concepts';
@@ -32,6 +32,8 @@ export interface ChatOrderPreview {
   concepts: { thirdPartyProducts: number; delivery: number };
   /** El saldo a favor que tiene; cuánto se usa lo decide la base al crear. */
   credit: number;
+  /** Recorrido estimado del domicilio, en minutos. Aproximado; `null` si Pibox no lo dio. */
+  deliveryEtaMinutes: number | null;
 }
 
 /** Arma el pedido sin escribir nada: lo que Carolina le muestra al comprador para que confirme. */
@@ -44,11 +46,11 @@ export async function previewChatOrder(service: SupabaseClient<any>, input: Chat
   );
   await assertMinimumPurchase(service, draft);
 
-  const [settings, deliveryFee, saldo] = await Promise.all([
+  const [settings, domicilio, saldo] = await Promise.all([
     loadPricingSettings(service),
     // Todas las tiendas comparten punto de recogida (lo garantiza el borrador):
     // un solo domicilio, cotizado desde cualquiera.
-    quoteDeliveryFee(service, {
+    quotePiboxDelivery(service, {
       storeId: draft.storeParts[0].storeId,
       deliveryAddressId: input.addressId,
       buyerId: input.buyerId,
@@ -56,12 +58,13 @@ export async function previewChatOrder(service: SupabaseClient<any>, input: Chat
     }),
     service.rpc('buyer_credit_balance', { p_buyer: input.buyerId }),
   ]);
-  const pricing = computeOrderPricing(draft.productsSubtotal, deliveryFee, settings, draft.productsListSubtotal);
+  const pricing = computeOrderPricing(draft.productsSubtotal, domicilio.fee, settings, draft.productsListSubtotal);
   return {
     draft,
     pricing,
     concepts: buyerInvoiceConcepts(pricing.productsSubtotal, pricing.total),
     credit: Number(saldo.data ?? 0),
+    deliveryEtaMinutes: domicilio.etaMinutes,
   };
 }
 

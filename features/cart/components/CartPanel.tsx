@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
 import { buyerInvoiceConcepts } from '@/lib/pricing/buyer-concepts';
+import { etaLabel } from '@/lib/pibox/eta';
 import { OWN_DELIVERY_LABEL, PAY_ON_DELIVERY_LABEL, storeDeliveryFeeLabel } from '@/lib/delivery/own-delivery';
 import { ConfirmModal } from "@/components/ui/confirm-modal/ConfirmModal";
 import { QuantityStepper } from "@/components/ui/quantity-stepper/QuantityStepper";
@@ -143,7 +144,14 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
           MercaMesa y el del comercio va aparte. Cobrado por fuera, no suma al
           total: lo paga al recibir. */}
       <div className="flex justify-between text-mm-txs text-sm">
-        <span>{domicilioComercio ? 'Gastos administrativos' : 'Domicilio'}</span>
+        <span>
+          {domicilioComercio ? 'Gastos administrativos' : 'Domicilio'}
+          {!domicilioComercio && quote?.deliveryEtaMinutes && (
+            <span className="block text-xs text-mm-txw">
+              Llega en {etaLabel(quote.deliveryEtaMinutes)} desde que sale del comercio
+            </span>
+          )}
+        </span>
         <span className="font-bold">{formatCOP(conceptos.delivery)}</span>
       </div>
       {domicilioComercio && (
