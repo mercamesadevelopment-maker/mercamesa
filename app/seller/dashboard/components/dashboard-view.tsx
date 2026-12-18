@@ -128,25 +128,17 @@ export function DashboardView() {
             </p>
             <div className="flex flex-wrap gap-4 mt-10">
               <Button
-                data-tour="venta-rapida"
+                data-tour="ordenes"
                 size="lg"
                 className="rounded-[24px] px-8 h-14 text-lg bg-white text-mm-g hover:bg-mm-gbg shadow-xl shadow-black/10 transition-all active:scale-95 group"
-                onClick={() => router.push('/seller/sales')}
+                onClick={() => router.push('/seller/orders')}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-mm-g/10 flex items-center justify-center group-hover:rotate-12 transition-transform">
-                    <ShoppingCart className="w-4 h-4 text-mm-g" />
+                    <Package className="w-4 h-4 text-mm-g" />
                   </div>
-                  <span>Venta rápida en local</span>
+                  <span>Ver mis órdenes</span>
                 </div>
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="rounded-[24px] px-8 h-14 text-lg border-white/30 text-white hover:bg-white/10 transition-all shadow-lg active:scale-95"
-                onClick={() => router.push('/seller/orders')}
-              >
-                Órdenes
               </Button>
             </div>
           </div>
