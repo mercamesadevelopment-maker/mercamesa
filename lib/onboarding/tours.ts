@@ -204,7 +204,7 @@ export const RECORRIDOS: Recorrido[] = [
       {
         objetivo: 'menu',
         titulo: 'El menú',
-        texto: 'Órdenes, productos, ventas en el local, historial, PQRSF y los datos de tu comercio.',
+        texto: 'Órdenes, productos, historial de ventas, ofertas, PQRSF y los datos de tu comercio.',
       },
       {
         objetivo: 'campana',
@@ -230,9 +230,9 @@ export const RECORRIDOS: Recorrido[] = [
         texto: 'Si manejas más de un comercio, aquí cambias de uno a otro.',
       },
       {
-        objetivo: 'venta-rapida',
-        titulo: 'Venta rápida en local',
-        texto: 'Registra lo que vendes en el puesto: descuenta el inventario y suma a tus ventas del día.',
+        objetivo: 'ordenes',
+        titulo: 'Tus órdenes',
+        texto: 'Los pedidos que te llegan por la app. La campana te avisa de cada uno nuevo.',
       },
       {
         objetivo: 'metricas',
@@ -286,18 +286,6 @@ export const RECORRIDOS: Recorrido[] = [
         objetivo: 'historial-ventas',
         titulo: 'Historial de ventas',
         texto: 'Todas tus ventas, en el local y por la app. Toca una para ver su detalle.',
-      },
-    ],
-  },
-  {
-    clave: 'comercio.ventas-local',
-    rol: 'comercio',
-    ruta: '/seller/sales',
-    pasos: [
-      {
-        objetivo: 'ventas-nueva',
-        titulo: 'Ventas en sitio',
-        texto: 'Registra una venta de mostrador: busca los productos, pon la cantidad y confirma.',
       },
     ],
   },
