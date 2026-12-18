@@ -10,10 +10,14 @@ import {
   MessageSquare,
   ChevronDown,
   Bell,
+  Sparkles,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { cn } from '@/lib/utils/cn';
 import { useTopbar } from '../hooks/useTopbar';
+import { HelpTourButton } from '@/features/onboarding/components/HelpTourButton';
+import { useOnboarding } from '@/features/onboarding/onboarding-context';
+import { useMediaQuery } from '@/features/layout/hooks/use-media-query';
 
 interface TopbarProps {
   onCartOpen: () => void;
@@ -31,6 +35,8 @@ export function Topbar({ onCartOpen, onToggleSidebar }: TopbarProps) {
     unreadNotifs,
     handleLogout,
   } = useTopbar();
+  const onboarding = useOnboarding();
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
 
   // El equipo de la plaza tampoco compra: no ve la canasta.
   const isStaff = ['admin', 'provider', 'runner', 'logistics', 'accountant'].includes(session.role);
@@ -39,6 +45,9 @@ export function Topbar({ onCartOpen, onToggleSidebar }: TopbarProps) {
     <header className="fixed top-0 left-0 w-full h-16 bg-mm-g text-white z-[60] flex items-center justify-between px-4 lg:px-8 shadow-lg">
       <div className="flex items-center gap-3">
         <button
+          // En celular el menú está cerrado: el recorrido señala el botón que lo abre.
+          data-tour={isDesktop ? undefined : 'menu'}
+          aria-label="Menú"
           onClick={onToggleSidebar}
           className="p-2 hover:bg-white/10 rounded-xl transition-colors shrink-0"
         >
@@ -65,8 +74,11 @@ export function Topbar({ onCartOpen, onToggleSidebar }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-4">
+        <HelpTourButton />
+
         {!isStaff && (
           <button
+            data-tour="canasta"
             onClick={onCartOpen}
             className="relative p-2 hover:bg-white/10 rounded-full transition-colors"
           >
@@ -82,6 +94,7 @@ export function Topbar({ onCartOpen, onToggleSidebar }: TopbarProps) {
 
         {isStaff && (
           <button
+            data-tour="campana"
             onClick={() => router.push('/notifications')}
             className="relative p-2 hover:bg-white/10 rounded-full transition-colors"
           >
@@ -97,6 +110,7 @@ export function Topbar({ onCartOpen, onToggleSidebar }: TopbarProps) {
 
         <div className="relative">
           <button
+            data-tour="perfil"
             onClick={toggleProfileMenu}
             className="flex items-center gap-2 pl-2 border-l border-white/20 ml-2 hover:bg-white/10 p-1 rounded-xl transition-all"
           >
@@ -188,6 +202,19 @@ export function Topbar({ onCartOpen, onToggleSidebar }: TopbarProps) {
                     <MessageSquare className="w-4 h-4" />
                     Ayuda y Soporte
                   </button>
+
+                  {onboarding.disponible && (
+                    <button
+                      onClick={() => {
+                        closeProfileMenu();
+                        onboarding.verBienvenida();
+                      }}
+                      className="w-full text-left px-4 py-2 text-sm text-mm-txs hover:bg-mm-gbg hover:text-mm-g flex items-center gap-2 transition-colors"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      Ver la bienvenida otra vez
+                    </button>
+                  )}
 
                   <div className="h-px bg-mm-crd my-2" />
 

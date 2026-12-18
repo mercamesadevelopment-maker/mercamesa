@@ -68,7 +68,7 @@ export function PqrsView({ scope, title, subtitle, storeId, headerExtra, childre
         </div>
 
         {scope !== 'admin' && (
-          <Button size="md" onClick={() => setShowForm(true)} disabled={esperaTienda} className="shrink-0">
+          <Button data-tour="pqrs-radicar" size="md" onClick={() => setShowForm(true)} disabled={esperaTienda} className="shrink-0">
             <Plus className="w-4 h-4" /> Radicar PQRSF
           </Button>
         )}

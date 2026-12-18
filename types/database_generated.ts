@@ -2894,6 +2894,7 @@ export type Database = {
           identification_type_id: string | null
           is_active: boolean
           language: Database["public"]["Enums"]["app_language"]
+          onboarding_seen: string[]
           person_type: string | null
           person_type_id: string | null
           phone: string | null
@@ -2921,6 +2922,7 @@ export type Database = {
           identification_type_id?: string | null
           is_active?: boolean
           language?: Database["public"]["Enums"]["app_language"]
+          onboarding_seen?: string[]
           person_type?: string | null
           person_type_id?: string | null
           phone?: string | null
@@ -2948,6 +2950,7 @@ export type Database = {
           identification_type_id?: string | null
           is_active?: boolean
           language?: Database["public"]["Enums"]["app_language"]
+          onboarding_seen?: string[]
           person_type?: string | null
           person_type_id?: string | null
           phone?: string | null

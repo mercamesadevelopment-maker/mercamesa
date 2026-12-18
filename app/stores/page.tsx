@@ -69,7 +69,7 @@ export default function StoresSectionPage() {
       ) : (
         <>
 
-      <div className="space-y-3 sm:space-y-4">
+      <div data-tour="comercios-buscar" className="space-y-3 sm:space-y-4">
         <div className="flex flex-col lg:flex-row gap-3 sm:gap-4">
           <div className="relative flex-grow">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-mm-txw" />

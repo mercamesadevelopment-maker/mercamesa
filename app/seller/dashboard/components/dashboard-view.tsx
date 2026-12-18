@@ -37,6 +37,7 @@ import { ORDER_STATUS_LABELS, type OrderStatus } from '@/app/orders/types/order.
 import { useSellerDashboard, type Trend } from '../hooks/use-seller-dashboard';
 import { useStockReminder } from '../hooks/use-stock-reminder';
 import { PriceStockReminder } from './price-stock-reminder';
+import { CarolinaCallout } from '@/features/meteor-chat/components/CarolinaCallout';
 
 const LOCAL_COLOR = '#4C7A5E';
 const DIGITAL_COLOR = '#E8734A';
@@ -86,7 +87,7 @@ export function DashboardView() {
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div>
-            <div className="flex items-center gap-3 mb-4 flex-wrap">
+            <div data-tour="selector-comercio" className="flex items-center gap-3 mb-4 flex-wrap w-fit">
               {stores.length > 1 ? (
                 <select
                   value={storeId || ''}
@@ -127,6 +128,7 @@ export function DashboardView() {
             </p>
             <div className="flex flex-wrap gap-4 mt-10">
               <Button
+                data-tour="venta-rapida"
                 size="lg"
                 className="rounded-[24px] px-8 h-14 text-lg bg-white text-mm-g hover:bg-mm-gbg shadow-xl shadow-black/10 transition-all active:scale-95 group"
                 onClick={() => router.push('/seller/sales')}
@@ -165,12 +167,15 @@ export function DashboardView() {
         </div>
       </div>
 
+      {/* Que sepa que puede escribirle a Carolina desde aquí. */}
+      <CarolinaCallout variante="comercio" />
+
       {error && (
         <div className="bg-rl text-r text-sm font-medium px-6 py-4 rounded-3xl">{error}</div>
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div data-tour="metricas" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <KpiCard
           icon={<TrendingUp className="w-6 h-6" />}
           iconClass="bg-okl text-ok"

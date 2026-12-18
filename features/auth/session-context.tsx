@@ -66,7 +66,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
         const { data: profile } = await supabase
           .from('profiles')
-          .select('full_name, avatar_url, role_id, buyer_type, roles(name)')
+          .select('full_name, avatar_url, role_id, buyer_type, onboarding_seen, roles(name)')
           .eq('id', user.id)
           .single();
         if (!profile) {
@@ -83,6 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             name: profile.full_name || '',
             avatar: profile.avatar_url || '',
             role_id: profile.role_id,
+            onboardingSeen: profile.onboarding_seen ?? [],
           },
         });
       } catch (err) {
