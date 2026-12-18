@@ -733,6 +733,10 @@ cargó se cierra, la página se recarga entera.
 para ese rol (`useCarolinaChat`). La primera vez del día en hora de Colombia, por usuario y navegador, abre el chat sola
 (`lib/meteor-chat/auto-open.ts`), salvo que haya un recorrido guiado pendiente.
 
+**Celular:** el widget de Meteor escribe el alto del iframe como estilo en línea y eso le ganaba a su propio CSS de
+pantalla completa: el panel quedaba bajito y pegado arriba. `ajustarPanelMovil` (`features/meteor-chat/utils`) le
+agrega a su shadow DOM una regla `!important` solo para ≤ 480 px. Si Meteor lo corrige en `v1.js`, se quita.
+
 Meteor comprueba la firma y llama al MCP con `X-Meteor-Verified-User` (el `sub`): `lib/mcp/request-identity.ts` lo
 guarda por petición (después de validar el token del MCP) y `asBuyer` identifica por ese id, sin exigir teléfono
 verificado; el `telefono` que mande Carolina no se usa. Sin la cabecera, todo sigue como por WhatsApp.
