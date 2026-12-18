@@ -45,6 +45,19 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.6.0',
+    fecha: '2026-12-18',
+    resumen: 'El comprador puede cambiar la dirección de un pedido ya pagado; lo que sobra del domicilio vuelve como saldo.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'estado_pago',
+        detalle:
+          'Las devoluciones traen un `reason` nuevo, `cambio_direccion`: lo que sobró del domicilio cuando el comprador cambió la dirección a una más barata, o lo que pagó por un cambio que no se pudo hacer porque ya había un domiciliario asignado. Va siempre a saldo a favor y sin `store`. El cambio se hace en la app («Cambiar» junto a «Entrega en», en Mis órdenes), dentro de los minutos que fija MercaMesa después del pago; Carolina no lo hace.',
+      },
+    ],
+  },
+  {
     version: '3.5.0',
     fecha: '2026-12-18',
     resumen: 'Chat de Carolina dentro de MercaMesa: el usuario llega identificado y verificado por X-Meteor-Verified-User.',

@@ -22,6 +22,7 @@ import { OrderSavings } from './OrderSavings';
 import { BuyerOrderHero } from './BuyerOrderHero';
 import { ProtectOrderCard } from './ProtectOrderCard';
 import { OrderSection } from './OrderSection';
+import { ChangeAddressLink } from './ChangeAddressLink';
 import { SaveOrderAsListButton } from '@/features/shopping-lists/components/SaveOrderAsListButton';
 import { useDeliveryTracking } from '@/features/orders/hooks/use-delivery-tracking';
 import type { OrderStatus } from '@/app/orders/types/order.types';
@@ -35,6 +36,8 @@ interface OrderDetailModalProps {
   order: OrderDetail | null;
   /** Abre el formulario de PQRS para este pedido. */
   onReport?: () => void;
+  /** El comprador cambió la dirección, con el mensaje para mostrarle. */
+  onAddressChanged?: (mensaje: string) => void;
 }
 
 /**
@@ -42,7 +45,7 @@ interface OrderDetailModalProps {
  * qué va su pedido (frase grande y barra de pasos), el código de entrega y a
  * dónde llega. Lo demás —productos, pago, historial— queda plegado.
  */
-export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: OrderDetailModalProps) {
+export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport, onAddressChanged }: OrderDetailModalProps) {
   const { history } = useOrderHistory(
     isOpen ? order?.order_id || null : null,
     isOpen ? order?.store_id || null : null
@@ -115,6 +118,16 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
             </p>
             {order.delivery_instructions && (
               <p className="mt-0.5 text-xs italic text-mm-txs break-words">{order.delivery_instructions}</p>
+            )}
+            {onAddressChanged && (
+              <ChangeAddressLink
+                orderId={order.order_id}
+                until={order.address_change_until}
+                onChanged={(mensaje) => {
+                  onAddressChanged(mensaje);
+                  onClose();
+                }}
+              />
             )}
           </div>
         </div>

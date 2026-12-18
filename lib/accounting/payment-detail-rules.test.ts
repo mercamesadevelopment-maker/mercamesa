@@ -188,3 +188,44 @@ describe('orderPayoutState', () => {
     expect(orderPayoutState([], ok)).toBe('no_aplica');
   });
 });
+
+describe('cambio de dirección', () => {
+  const vivo: DetailPart = { id: 'alikamp', status: 'packing', subtotal: 77500, payouts: [], dispatched: false };
+  const sinCancelar = { ...pedido };
+  const devolucionCambio = (monto: number): DetailRefund => ({
+    storeOrderId: null,
+    origin: 'address_change',
+    method: 'credit',
+    liable: 'platform',
+    products: 0,
+    serviceCommission: 0,
+    platformCommission: 0,
+    messages: 0,
+    delivery: monto,
+    total: monto,
+    charge: null,
+  });
+
+  it('más caro: lo pagado aparte se cobra y va a Pibox, y cuadra', () => {
+    const f = moneyFlow({ ...sinCancelar, addressChangeFee: 4500 }, [vivo], []);
+    expect(f.cobrado).toBe(106418 + 4500);
+    expect(f.domicilioPibox).toBe(13800 + 4500);
+    expect(f.asumidoPorMercaMesa).toBe(0);
+    expect(f.cuadra).toBe(true);
+  });
+
+  it('más barato: lo que sobró vuelve como saldo y Pibox cobra el nuevo, sin que lo asuma MercaMesa', () => {
+    const f = moneyFlow(sinCancelar, [vivo], [devolucionCambio(3000)]);
+    expect(f.devueltoASaldo).toBe(3000);
+    expect(f.domicilioPibox).toBe(10800);
+    expect(f.asumidoPorMercaMesa).toBe(0);
+    expect(f.cuadra).toBe(true);
+  });
+
+  it('pagado pero no aplicado: lo pagado vuelve como saldo y el domicilio sigue igual', () => {
+    const f = moneyFlow({ ...sinCancelar, addressChangeFee: 4500 }, [vivo], [devolucionCambio(4500)]);
+    expect(f.domicilioPibox).toBe(13800);
+    expect(f.devueltoASaldo).toBe(4500);
+    expect(f.cuadra).toBe(true);
+  });
+});

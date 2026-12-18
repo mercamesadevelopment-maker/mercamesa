@@ -15,6 +15,10 @@ export interface DetailMoney {
   storeDeliveryInTotal: number;
   /** El domicilio del comercio que el comprador paga al recibir: no entra al total. */
   storeDeliveryOutside: number;
+  /**
+   * Lo cobrado aparte, después del pago, por cambios de dirección que costaban
+   * más (`lib/orders/address-change.ts`). No está en `total`.
+   */
   addressChangeFee: number;
   /** Informativo: `subtotal` ya viene con el descuento de las ofertas. */
   discount: number;
@@ -32,6 +36,8 @@ export type PayoutState = 'pagada' | 'en_proceso' | 'en_borrador' | 'sin_liquida
 
 export interface DetailRefund {
   storeOrderId: string | null;
+  /** `address_change`: lo que sobró del domicilio al cambiar la dirección (o lo pagado de un cambio que no se aplicó). */
+  origin?: string;
   /** `credit`: al saldo a favor; lo demás, en dinero. */
   method: string;
   liable: string;
@@ -64,7 +70,7 @@ export function chargeLines(m: DetailMoney): { label: string; amount: number }[]
     { label: 'Comisión de plataforma', amount: m.platformCommission },
     { label: 'Domicilio (Pibox)', amount: m.deliveryFee },
     { label: 'Domicilio del comercio', amount: m.storeDeliveryInTotal },
-    { label: 'Cambio de dirección', amount: m.addressChangeFee },
+    { label: 'Cambio de dirección (pagado aparte)', amount: m.addressChangeFee },
   ].filter((l) => l.amount !== 0);
 }
 
@@ -206,6 +212,15 @@ export function moneyFlow(
   }
 
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  const cobrado = m.total + m.addressChangeFee;
+
+  // Las devoluciones de un cambio de dirección solo ajustan el domicilio: el que
+  // le toca a Pibox es el del pedido, más lo cobrado por cambios, menos lo que
+  // volvió por ellos. No son algo que asuma MercaMesa.
+  const deCambio = refunds.filter((r) => r.origin === 'address_change');
+  const otras = refunds.filter((r) => r.origin !== 'address_change');
+  const domicilio = m.deliveryFee + m.addressChangeFee - sum(deCambio.map((r) => r.delivery));
+
   const devueltoASaldo = sum(refunds.filter((r) => r.method === 'credit').map((r) => r.total));
   const devueltoEnDinero = sum(refunds.filter((r) => r.method !== 'credit').map((r) => r.total));
 
@@ -233,17 +248,17 @@ export function moneyFlow(
 
   // De una parte cerrada; sin parte, del pedido completo, que solo cuenta si todo se cerró.
   const deCerrada = (r: DetailRefund) => (r.storeOrderId ? idsCerradas.has(r.storeOrderId) : todoCerrado);
-  const devueltoDomicilio = sum(refunds.map((r) => r.delivery));
+  const devueltoDomicilio = sum(otras.map((r) => r.delivery));
 
   const sinDestinoProductos = Math.max(
     0,
-    sum(cerradas.map((p) => p.subtotal)) - sum(refunds.filter(deCerrada).map((r) => r.products))
+    sum(cerradas.map((p) => p.subtotal)) - sum(otras.filter(deCerrada).map((r) => r.products))
   );
-  const sinDestinoDomicilio = domicilioSinUsar ? Math.max(0, m.deliveryFee - devueltoDomicilio) : 0;
-  const domicilioPibox = domicilioSinUsar ? 0 : m.deliveryFee;
+  const sinDestinoDomicilio = domicilioSinUsar ? Math.max(0, domicilio - devueltoDomicilio) : 0;
+  const domicilioPibox = domicilioSinUsar ? 0 : domicilio;
 
   const asumidoProductos = sum(
-    refunds
+    otras
       .filter((r) => !deCerrada(r))
       .map((r) => (r.charge && !r.charge.voided ? Math.max(0, r.products - r.charge.amount) : r.products))
   );
@@ -251,20 +266,19 @@ export function moneyFlow(
   const asumidoPorMercaMesa = asumidoProductos + asumidoDomicilio;
 
   const sinDestino = sinDestinoProductos + sinDestinoDomicilio;
-  const paraMercaMesa = m.total - devueltoASaldo - devueltoEnDinero - paraComercios - domicilioPibox - sinDestino;
+  const paraMercaMesa = cobrado - devueltoASaldo - devueltoEnDinero - paraComercios - domicilioPibox - sinDestino;
 
   const esperado =
     m.serviceCommission +
     m.platformCommission +
-    m.messages +
-    m.addressChangeFee -
-    sum(refunds.map((r) => r.serviceCommission + r.platformCommission + r.messages)) -
+    m.messages -
+    sum(otras.map((r) => r.serviceCommission + r.platformCommission + r.messages)) -
     asumidoPorMercaMesa;
 
   return {
-    cobrado: m.total,
+    cobrado,
     pagadoConSaldo: m.creditApplied,
-    pagadoPorPasarela: m.total - m.creditApplied,
+    pagadoPorPasarela: cobrado - m.creditApplied,
     devueltoASaldo,
     devueltoEnDinero,
     paraComercios,

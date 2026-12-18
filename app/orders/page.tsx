@@ -19,7 +19,7 @@ export default function OrdersPage() {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [status, setStatus] = useState<OrderStatus | null>(null);
 
-  const { orders, meta, loading, error, stats } = useOrders({
+  const { orders, meta, loading, error, stats, fetchOrders } = useOrders({
     page,
     limit: 5,
     storeId,
@@ -98,6 +98,7 @@ export default function OrdersPage() {
               key={order.order_code ?? order.order_id}
               order={order}
               onRate={handleOpenRating}
+              onChanged={fetchOrders}
             />
           ))
         )}

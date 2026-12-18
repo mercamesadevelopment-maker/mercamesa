@@ -95,7 +95,7 @@ export async function loadOrderInvoiceContext(
          person_types ( requires_business_name )
        ),
        order_items ( catalog_name, unit_name, quantity, unit_price ),
-       payments ( status, payment_method ),
+       payments ( status, payment_method, address_change_id ),
        store_orders ( stores ( marketplaces ( siigo_cost_center_id ) ) )`
     )
     .eq('id', orderId)
@@ -132,7 +132,10 @@ export async function loadOrderInvoiceContext(
   // Se toma el pago aprobado: es el que define con qué medio se pagó. Si hay
   // uno de la pasarela se prefiere sobre el de saldo: en un pago mixto, el saldo
   // va aparte, por `creditApplied`.
-  const aprobados = ((order as any).payments ?? []).filter((p: any) => p.status === 'approved');
+  // El pago de la diferencia de un cambio de dirección tiene su propia factura.
+  const aprobados = ((order as any).payments ?? []).filter(
+    (p: any) => p.status === 'approved' && !p.address_change_id
+  );
   const approvedPayment =
     aprobados.find((p: any) => p.payment_method !== 'credit') ?? aprobados[0];
 

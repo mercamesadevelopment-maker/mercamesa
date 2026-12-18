@@ -13,6 +13,7 @@ export interface ZonapagosCompraData {
   telefonoCliente: string
   orderId: string          // enviado en str_opcional1 para trazabilidad en el callback
   guardarTarjeta?: boolean // si es true, se pide tokenización (int_codigo 200) a Zonapagos
+  cambioId?: string        // paga la diferencia de un cambio de dirección (lib/orders/address-change.ts)
 }
 
 export interface ZonapagosPayload {
