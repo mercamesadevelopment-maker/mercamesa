@@ -45,6 +45,29 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.5.0',
+    fecha: '2026-12-18',
+    resumen: 'Chat de Carolina dentro de MercaMesa: el usuario llega identificado y verificado por X-Meteor-Verified-User.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'Todas las herramientas',
+        detalle:
+          'Si la llamada trae `X-Meteor-Verified-User` (el chat web, donde MercaMesa firmó al usuario de la sesión), la persona se identifica por ese id y cuenta como verificada: no hace falta «Verificar por WhatsApp». El `telefono` que mande Carolina no se usa para identificarla; pongan el de `X-Meteor-Contact-Phone`. Sin la cabecera, todo sigue igual que por WhatsApp.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'identificar_usuario',
+        detalle: 'Trae `canal`: `chat_web` (ya verificada, nunca pedir el código) o `whatsapp`.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'verificar_telefono',
+        detalle: 'En el chat web responde `verificado: true` con `canal: "chat_web"` sin comprobar ningún código.',
+      },
+    ],
+  },
+  {
     version: '3.4.2',
     fecha: '2026-12-17',
     resumen: '`domicilio_recogido`, con el código de entrega, sale aunque Pibox no reporte «Paquete a bordo».',

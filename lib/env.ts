@@ -47,6 +47,33 @@ export function getMetaPixelId(): string | null {
   return parseMetaPixelId(process.env.NEXT_PUBLIC_META_PIXEL_ID);
 }
 
+export type MeteorChatWidget = 'compradores' | 'comercios';
+
+/**
+ * El token público del chat de Carolina (`wgt_live_…`): va en la página, no es
+ * secreto. Se lee con el nombre completo para que Next.js lo lleve al navegador.
+ * Sin la variable no se carga el chat (`features/meteor-chat`).
+ */
+export function getMeteorChatPublicToken(widget: MeteorChatWidget): string | null {
+  const token =
+    widget === 'comercios'
+      ? process.env.NEXT_PUBLIC_MET_CHAT_TOKEN_COMERCIOS
+      : process.env.NEXT_PUBLIC_MET_CHAT_TOKEN_COMPRADORES;
+  return token || null;
+}
+
+/**
+ * Token público y secreto de un chat de Carolina, para firmar al usuario
+ * (`lib/meteor-chat/token.ts`). Solo en el servidor: el secreto nunca va al
+ * navegador. `null` si falta alguno, y la ruta responde 503.
+ */
+export function getMeteorChatWidget(widget: MeteorChatWidget): { token: string; secreto: string } | null {
+  const token = getMeteorChatPublicToken(widget);
+  const secreto =
+    widget === 'comercios' ? process.env.MET_CHAT_SECRETO_COMERCIOS : process.env.MET_CHAT_SECRETO_COMPRADORES;
+  return token && secreto ? { token, secreto } : null;
+}
+
 /**
  * Los números de WhatsApp de Meteor, a los que el usuario manda el código que
  * verifica su teléfono. Son dos líneas: la de compradores y la de tenderos. Sin
