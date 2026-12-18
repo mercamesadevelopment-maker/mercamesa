@@ -25,6 +25,8 @@ export interface OrderDetail extends Omit<OrderDetailRow, 'products'> {
   products: OrderProduct[] | null;
   /** La factura de Siigo del pedido, como la ve el comprador (`/api/orders/my-orders`). */
   invoice?: OrderInvoiceLink | null;
+  /** Hasta cuándo el comprador puede cambiar la dirección (`lib/orders/address-change.ts`). */
+  address_change_until?: string | null;
 }
 
 export interface OrderStatusHistoryItem {

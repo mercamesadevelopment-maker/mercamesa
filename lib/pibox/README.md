@@ -156,8 +156,19 @@ El script se niega a correr contra una base que no sea la local y no toca reserv
 - **El teléfono de ejemplo** de la documentación (`30112345678`) no es un celular colombiano válido. Nosotros partimos el número guardado en formato internacional (E.164) en indicativo y número.
 - **`city_code`** solo cubre Bogotá, Medellín, Barranquilla, Cali, Bucaramanga y Guatemala. Por eso las direcciones se marcan en el mapa: sin coordenadas, una entrega en Sabaneta o Envigado no se puede despachar, y se rechaza antes de pagar.
 
+## Cambio de dirección de un pedido pagado
+
+Pibox no edita una reserva: la API solo crea, consulta y cancela. Cuando el comprador cambia la dirección
+(`lib/orders/address-change.ts`) y hay una reserva buscando conductor, se cancela (el id relanzado, si lo hay) y se
+pide otra con el camino de siempre (`requestDeliveryForStoreOrder` o `requestCourierIfReady`). La compra no se cancela.
+Con un conductor asignado (en camino, recogiendo o con el paquete) no se permite: cancelarlo lo dejaría sin viaje y
+cambiaría los códigos. Antes de cancelar se consulta la reserva en vivo (`getBooking`), porque lo guardado puede ir
+atrasado.
+
 ## Por confirmar con Picap
 
+- **Cancelar con conductor asignado**: si cobran la cancelación de una reserva que ya aceptó un conductor o que ya
+  llegó al sitio. Hoy no pasa (el cambio de dirección no lo permite), pero sirve saberlo.
 - **`validation_code` del paquete**: la documentación no explica para qué es. Lo tratamos como el código que el comprador le da al mensajero al recibir, y por eso solo lo ven el comprador y el admin.
 - **Reintentos de los webhooks 0 y 1**: la documentación solo dice que el evento 2 no se reintenta. Asumimos que ninguno se reintenta, y para eso está el cron.
 - **Orden de llegada de los eventos**: no está garantizado; se descartan los atrasados con `last_event_at`, por `event_created_at`.

@@ -479,6 +479,30 @@ El mínimo por comercio en valor y peso (`stores.min_order_price`, `min_order_we
 versión. El cliente quería «20 kg de cada producto», no un total por comercio. Esas columnas ya no se usan y se borran
 en una migración aparte.
 
+## Cambio de dirección de un pedido pagado
+
+El comprador puede cambiar la dirección de entrega de un pedido ya pagado: «Cambiar» junto a «Entrega en», en la
+tarjeta de Mis órdenes y en «Ver detalles» (`ChangeAddressLink` y `ChangeAddressModal`, `features/orders`).
+
+- **Ventana:** los minutos de Parametrización → Cambio de dirección (`address_change_settings_history`, 5 por defecto, de
+  1 a 30), desde `orders.paid_at`. Se cierra antes si la reserva de Pibox tiene conductor **ahora** (en camino,
+  recogiendo o con el paquete); una relanzada que vuelve a buscar sí deja. Reglas puras en
+  `lib/orders/address-change-rules.ts`.
+- **Pibox no edita reservas:** si hay una buscando conductor se cancela y se pide otra a la dirección nueva. La compra no
+  se cancela.
+- **Plata** (`order_address_changes`, `lib/orders/address-change.ts`):
+  - más caro: queda `pendiente_pago` y se paga la diferencia por ZonaPagos (`zonapagos-inicio` con `cambioId`;
+    `payments.address_change_id`). Hasta que se aprueba, el pedido sigue con la dirección de antes. El trigger del pago
+    lo pasa a `por_aplicar` y le encola su factura aparte (`siigo_address_change_invoices`, una línea «Domicilio»);
+  - más barato: se aplica ya y lo que sobra va a saldo (`order_refunds.origin = 'address_change'`, con su nota crédito);
+  - si al aplicarlo ya hay conductor, o hubo un cambio más nuevo, queda `rechazado` y lo pagado vuelve como saldo.
+- **Quién aplica:** la página del estado del pago (`?cambio=`) y, de respaldo, `/api/pibox/sync`, que también vence los
+  que no se pagaron en 30 minutos. `resolver_cambio_de_direccion` resuelve en la base con bloqueo; solo quien lo resolvió
+  toca Pibox.
+- `orders.delivery_fee` y `total` no cambian: lo cobrado aparte va en `address_change_fee` y Contabilidad lo cuenta en
+  `moneyFlow`. Con domiciliario propio del comercio la tarifa es fija: solo se comprueba la ciudad.
+- En local: `pnpm local:pay <código>` sobre un pedido pagado paga el cambio pendiente.
+
 ## Saldo a favor y pasarela
 
 El saldo se aparta al crear el pedido (`reserve_order_credit`, `least(saldo, total)`) y queda en
