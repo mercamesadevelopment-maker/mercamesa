@@ -238,6 +238,10 @@ Cada variable vive en **un** entorno: ninguna se comparte entre Production y Pre
   (`api.met.meteor.com.co`) redirige a una URL firmada de su Supabase (`cxabyznqncjjnxaerssj.supabase.co`):
   van los dos. Sin ella no se acepta ninguna foto por el chat.
 
+- `NEXT_PUBLIC_MET_CHAT_TOKEN_COMPRADORES` y `NEXT_PUBLIC_MET_CHAT_TOKEN_COMERCIOS` (tokens públicos de los chats de
+  Carolina, `wgt_live_…`) y `MET_CHAT_SECRETO_COMPRADORES` y `MET_CHAT_SECRETO_COMERCIOS` (sus secretos, solo servidor).
+  Sin el token o el secreto, ese chat no se carga. Meteor solo habilita mercamesa.com, www y staging: en local el script
+  carga pero el widget responde «dominio no permitido».
 - `NEXT_PUBLIC_META_PIXEL_ID`: el píxel de Meta (Facebook e Instagram), solo dígitos. **Solo en
   Production**: sin ella, Preview y local no cargan el píxel ni le mandan visitas de prueba a Meta. Lo carga
   `features/analytics/components/MetaPixel.tsx` en `app/layout.tsx`, y cuenta una visita también al cambiar de
@@ -713,6 +717,18 @@ Cada plaza decide cómo se junta (Plazas → detalle → «Pedidos de varias tie
 - Las fotos privadas (PQRS, bahía) usan `lib/storage/private-photos.ts`: subida firmada a
   `tmp/<usuario>/` y después a su carpeta. En la interfaz, `PhotoPicker` y `PhotoGrid` de
   `components/ui`.
+
+## Chat de Carolina dentro de MercaMesa
+
+Dos widgets de Meteor: el de compradores (minorista y mayorista) y el de comercios; los demás roles no tienen
+(`widgetDelRol`, `lib/meteor-chat/widget.ts`). `CarolinaChat` (`features/meteor-chat`) se monta con el menú
+(`features/layout/components/Sidebar.tsx`) y le da al widget `getToken`, que pide a `GET /api/chat-carolina/[widget]`
+un JWT HS256 de 10 minutos firmado con el secreto del widget (`lib/meteor-chat/token.ts`). Si la sesión con la que se
+cargó se cierra, la página se recarga entera.
+
+Meteor comprueba la firma y llama al MCP con `X-Meteor-Verified-User` (el `sub`): `lib/mcp/request-identity.ts` lo
+guarda por petición (después de validar el token del MCP) y `asBuyer` identifica por ese id, sin exigir teléfono
+verificado; el `telefono` que mande Carolina no se usa. Sin la cabecera, todo sigue como por WhatsApp.
 
 ## MCP de Meteor: cada cambio se publica
 
