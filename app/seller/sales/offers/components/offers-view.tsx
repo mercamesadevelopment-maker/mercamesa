@@ -132,7 +132,7 @@ export function OffersView() {
           )}
         </div>
 
-        <Button onClick={() => { setEditingOffer(null); setIsModalOpen(true); }} className="shadow-lg shadow-mm-g/10">
+        <Button data-tour="ofertas-crear" onClick={() => { setEditingOffer(null); setIsModalOpen(true); }} className="shadow-lg shadow-mm-g/10">
           <Plus className="w-5 h-5 mr-1" /> Crear Oferta
         </Button>
       </div>

@@ -15,6 +15,7 @@ import { LegalGate } from '@/features/legal/components/LegalGate';
 import { ActiveOrderBubble } from '@/features/orders/components/buyer/ActiveOrderBubble';
 import { isPublicPath } from '@/lib/auth/public-paths';
 import { PlatformPauseWatcher } from '@/features/platform/components/PlatformPauseWatcher';
+import { OnboardingProvider } from '@/features/onboarding/onboarding-context';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -24,6 +25,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const cartPanel = useCartPanel();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Documentos legales por aceptar encima de la página: el recorrido guiado espera.
+  const [legalBloquea, setLegalBloquea] = useState(true);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
 
   const isNoLayoutPage = isPublicPath(pathname);
@@ -52,6 +55,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (isNoLayoutPage) return <>{children}</>;
 
   return (
+    <OnboardingProvider bloqueado={legalBloquea}>
     <div className="min-h-screen bg-[#F7F5EE]">
       <Topbar
         onCartOpen={cartPanel.open}
@@ -86,7 +90,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           datos, no se sigue hasta aceptarla. Se monta acá porque este shell ya
           envuelve todo lo que exige sesión, y ya espera a que el estado esté
           hidratado. */}
-      <LegalGate enabled={session.hydrated && session.isLoggedIn} />
+      <LegalGate enabled={session.hydrated && session.isLoggedIn} onBloqueaChange={setLegalBloquea} />
     </div>
+    </OnboardingProvider>
   );
 }

@@ -94,7 +94,7 @@ export default function SellerSettingsPage() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex flex-wrap gap-2 border-b border-mm-crd/50 pb-2">
+      <div data-tour="ajustes-pestanas" className="flex flex-wrap gap-2 border-b border-mm-crd/50 pb-2">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;

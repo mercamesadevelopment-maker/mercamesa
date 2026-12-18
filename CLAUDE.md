@@ -307,6 +307,9 @@ Inventario actual:
   Se usan en vez de un texto «Cargando…».
 - `modal/` — `Modal` genérico (portal + animación + bloqueo de scroll).
 - `confirm-modal/` — `ConfirmModal`, diálogo de confirmación sobre `Modal`.
+- `tour/` — `Tour`, recorrido guiado: oscurece la pantalla, deja a la vista el `[data-tour="…"]` de cada paso
+  (`hooks/useTourTarget.ts`) y lo explica en una burbuja. Sin objetivo, o si no se ve, el paso sale centrado. No sabe de
+  roles ni rutas: lo usa `features/onboarding` (ver «Recorridos guiados»).
 - `table/` — tabla reutilizable, ya dividida en `components/Table.tsx`, `hooks/useTable.ts`
   y `types/index.ts`. Es la referencia a seguir para cualquier componente de UI con algo
   de lógica propia.
@@ -726,9 +729,33 @@ Dos widgets de Meteor: el de compradores (minorista y mayorista) y el de comerci
 un JWT HS256 de 10 minutos firmado con el secreto del widget (`lib/meteor-chat/token.ts`). Si la sesión con la que se
 cargó se cierra, la página se recarga entera.
 
+**A la vista:** `CarolinaCallout` (tarjeta `CarolinaCard`) en Plazas y en el tablero del comercio, solo si el chat cargó
+para ese rol (`useCarolinaChat`). La primera vez del día en hora de Colombia, por usuario y navegador, abre el chat sola
+(`lib/meteor-chat/auto-open.ts`), salvo que haya un recorrido guiado pendiente.
+
 Meteor comprueba la firma y llama al MCP con `X-Meteor-Verified-User` (el `sub`): `lib/mcp/request-identity.ts` lo
 guarda por petición (después de validar el token del MCP) y `asBuyer` identifica por ese id, sin exigir teléfono
 verificado; el `telefono` que mande Carolina no se usa. Sin la cabecera, todo sigue como por WhatsApp.
+
+## Recorridos guiados (onboarding)
+
+Para comprador (minorista y mayorista) y comercio: una bienvenida la primera vez y un recorrido por módulo la primera
+vez que entra a él. El «?» del `Topbar` (`HelpTourButton`) repite el de la pantalla; el menú del perfil, la bienvenida.
+
+- **Catálogo:** `lib/onboarding/tours.ts` (puro, con pruebas). Claves, rol, ruta exacta y pasos. Un módulo nuevo del menú
+  agrega aquí su recorrido; los textos dicen «comercio», nunca «tienda» (lo comprueba la prueba).
+- **Objetivos:** cada paso señala `data-tour="<objetivo>"`. Si el elemento no está, el paso sale centrado. El menú lleva
+  `data-tour="menu"` solo cuando se ve (en celular lo lleva el botón que lo abre).
+- **Lo visto:** `profiles.onboarding_seen` (claves), por `POST /api/profile/onboarding` con la sesión del usuario
+  (`lib/onboarding/seen.ts`). La sesión lo carga como `profile.onboardingSeen`.
+- **Quién lo dispara:** `OnboardingProvider` (`features/onboarding`), en `app/app-shell.tsx`. Espera a `LegalGate`
+  (`onBloqueaChange`) y 600 ms a que la página pinte. `useOnboarding().pendiente` frena la apertura sola de Carolina.
+- `/seller/onboarding` (registro del comercio) no tiene recorrido: ya es un asistente.
+
+## Buscador de productos en Plazas
+
+`ProductQuickSearch` (`features/products`): la misma búsqueda de `/products` (`usePublicProducts`, tolerante a errores),
+los primeros 8 resultados en Plazas y «Ver los N resultados», que abre `/products?q=<término>`.
 
 ## MCP de Meteor: cada cambio se publica
 
