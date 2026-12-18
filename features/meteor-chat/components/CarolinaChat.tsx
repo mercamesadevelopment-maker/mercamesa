@@ -5,6 +5,7 @@ import { useSession } from '@/features/auth/session-context';
 import { getMeteorChatPublicToken } from '@/lib/env';
 import { widgetDelRol } from '@/lib/meteor-chat/widget';
 import { fetchChatToken } from '../services/chat-token.service';
+import { ajustarPanelMovil } from '../utils/ajustar-panel-movil';
 
 const SCRIPT_ID = 'met-chat-carolina';
 const SCRIPT_SRC = 'https://api.met.meteor.com.co/widget/v1.js';
@@ -43,14 +44,18 @@ export function CarolinaChat() {
   }, [hydrated, isLoggedIn, userId, widget]);
 
   useEffect(() => {
-    if (!widget || !token || document.getElementById(SCRIPT_ID)) return;
-    cargadoPara.current = `${userId}:${widget}`;
-    window.$metChat = { token, identity: { getToken: () => fetchChatToken(widget) } };
-    const script = document.createElement('script');
-    script.id = SCRIPT_ID;
-    script.async = true;
-    script.src = SCRIPT_SRC;
-    document.head.appendChild(script);
+    if (!widget || !token) return;
+    if (!document.getElementById(SCRIPT_ID)) {
+      cargadoPara.current = `${userId}:${widget}`;
+      window.$metChat = { token, identity: { getToken: () => fetchChatToken(widget) } };
+      const script = document.createElement('script');
+      script.id = SCRIPT_ID;
+      script.async = true;
+      script.src = SCRIPT_SRC;
+      document.head.appendChild(script);
+    }
+    // En celular el panel del widget quedaba bajito y pegado arriba: ver el archivo.
+    return ajustarPanelMovil();
   }, [widget, token]);
 
   return null;
