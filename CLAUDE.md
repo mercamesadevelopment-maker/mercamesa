@@ -731,11 +731,15 @@ cargó se cierra, la página se recarga entera.
 
 **A la vista:** `CarolinaCallout` (tarjeta `CarolinaCard`) en Plazas y en el tablero del comercio, solo si el chat cargó
 para ese rol (`useCarolinaChat`). La primera vez del día en hora de Colombia, por usuario y navegador, abre el chat sola
-(`lib/meteor-chat/auto-open.ts`), salvo que haya un recorrido guiado pendiente.
+(`lib/meteor-chat/auto-open.ts`), salvo que haya un recorrido guiado pendiente. **En celular (≤ 480 px) no se abre
+sola**: ahí ocupa toda la pantalla; quedan la tarjeta y la burbuja.
 
 **Celular:** el widget de Meteor escribe el alto del iframe como estilo en línea y eso le ganaba a su propio CSS de
 pantalla completa: el panel quedaba bajito y pegado arriba. `ajustarPanelMovil` (`features/meteor-chat/utils`) le
 agrega a su shadow DOM una regla `!important` solo para ≤ 480 px. Si Meteor lo corrige en `v1.js`, se quita.
+El widget se mide sobre el ancho de la página: si una pantalla se sale del celular (una grilla `grid` sin
+`grid-cols-1` que no deja encoger a sus hijos), el chat y todo lo fijo se dibujan más anchos y el navegador achica la
+página. Toda grilla que en celular sea de una columna lleva `grid-cols-1`.
 
 Meteor comprueba la firma y llama al MCP con `X-Meteor-Verified-User` (el `sub`): `lib/mcp/request-identity.ts` lo
 guarda por petición (después de validar el token del MCP) y `asBuyer` identifica por ese id, sin exigir teléfono
