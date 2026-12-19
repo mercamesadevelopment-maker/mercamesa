@@ -67,7 +67,7 @@ describe('pedidos_del_tendero', () => {
     );
     const vista = JSON.stringify(toStoreQueueView(p));
     expect(toStoreQueueView(p).productos).toEqual([
-      { nombre: 'Chorizo', cantidad: 2, unidad: 'lb', precio_unitario: 10000, total: 20000 },
+      { nombre: 'Chorizo', cantidad: 2, cantidad_cancelada: 0, unidad: 'lb', precio_unitario: 10000, total: 20000 },
     ]);
     expect(p.buyerFirstName).toBe('María');
     expect(p.neighborhood).toBe('Laureles');

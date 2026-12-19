@@ -143,6 +143,14 @@ export function BuyerOrderDetailModal({ isOpen, onClose, order, onReport }: Orde
                         {orderItemQtyLabel(item.quantity, item.unit_name)} · {formatCOP(Number(item.unit_price))} /{' '}
                         {orderItemUnit(item.unit_name)}
                       </p>
+                      {/* Lo que el comercio no tenía: ya se le devolvió como saldo a favor. */}
+                      {Number(item.cancelled_quantity) > 0 && (
+                        <p className="mt-1 inline-block rounded-lg bg-red-50 px-2 py-0.5 font-mono text-[11px] font-bold text-red-800">
+                          {Number(item.cancelled_quantity) >= Number(item.quantity)
+                            ? 'Cancelado por el comercio · devuelto como saldo'
+                            : `Cancelado ${orderItemQtyLabel(item.cancelled_quantity, item.unit_name)} · devuelto como saldo`}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span className="shrink-0 whitespace-nowrap text-right">

@@ -31,6 +31,7 @@ export function toStoreOrderCard(so: any, itemsData: any[]): Order {
       id: item.id,
       name: item.catalog_name || 'Producto',
       qty: Number(item.quantity),
+      cancelledQty: Number(item.cancelled_quantity ?? 0),
       price: Number(item.unit_price),
       unit: item.unit_name || 'unid',
       emoji: getEmojiForName(item.catalog_name),

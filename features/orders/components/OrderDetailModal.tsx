@@ -2,12 +2,12 @@ import React from 'react';
 import { Modal } from '@/components/ui/modal/modal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ProductThumb } from '@/components/ui/product-thumb';
 import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
 import { Order, OrderStatus } from '@/features/orders/types/order.types';
 import { formatOrderCode } from '@/lib/orders/order-code';
 import { getStatusConfig, getRevertTargets } from '@/features/orders/utils/order-status';
+import { isPaymentApproved } from '@/features/orders/utils/payment-status';
 import { OrderStatusTimeline } from './OrderStatusTimeline';
 import { DeliveryTracking } from './DeliveryTracking';
 import { useDeliveryTracking } from '../hooks/use-delivery-tracking';
@@ -22,7 +22,9 @@ import { useBayReception } from '../hooks/use-bay-reception';
 import { ConsolidatedNotice } from './ConsolidatedNotice';
 import { OwnDeliveryCard } from './OwnDeliveryCard';
 import { packingNotesEditable } from '@/lib/orders/packing-notes';
-import { orderItemQtyLabel, orderItemUnit } from '@/lib/orders/item-image';
+import { isCancelablePartStatus } from '@/lib/orders/cancel-part-rules';
+import type { OrderItem } from '@/lib/orders/types';
+import { OrderItemRow } from './OrderItemRow';
 
 /** Estados en los que el pedido ya tiene (o tuvo) domiciliario. */
 const DELIVERY_STATUSES: OrderStatus[] = ['at_collection', 'dispatched', 'delivered', 'returned'];
@@ -41,14 +43,13 @@ interface OrderDetailModalProps {
   onStartRevert?: (orderId: string) => void;
   /** Abre el formulario de PQRS del tendero sobre este pedido. Sin esta prop no se ofrece. */
   onReportProblem?: (order: Order) => void;
-  /** La tienda no puede cumplir su parte de un pedido de varias tiendas. */
+  /** El comercio no puede cumplir su parte (o el pedido, si es solo suyo). */
   onStartCancelPart?: (orderId: string) => void;
+  /** El comercio no tiene un producto: abre la cancelación de esa línea. */
+  onStartCancelItem?: (orderId: string, item: OrderItem) => void;
   /** Guarda cómo va empacada la parte. Sin esta prop la nota solo se lee. */
   onSavePackingNotes?: (orderId: string, notes: string) => Promise<void>;
 }
-
-/** Estados desde los que la tienda todavía puede decir que no cumple su parte. */
-const PARTE_CANCELABLE: OrderStatus[] = ['confirmed', 'paid', 'packing', 'at_collection'];
 
 export function OrderDetailModal({
   isOpen,
@@ -58,6 +59,7 @@ export function OrderDetailModal({
   onStartRevert,
   onReportProblem,
   onStartCancelPart,
+  onStartCancelItem,
   onSavePackingNotes,
 }: OrderDetailModalProps) {
   // Los hooks van antes del `return` temprano.
@@ -102,13 +104,12 @@ export function OrderDetailModal({
   const compartido = order.fulfillment === 'consolidated';
   const esperaAlPatinador = compartido && order.status === 'at_collection';
 
-  // Solo en pedidos compartidos: ahí cancelar una parte no tumba lo de las
-  // demás tiendas. En un pedido de una sola tienda sería anular la venta. Y
-  // solo mientras la parte siga en el local.
+  // Mientras la parte siga en el local y pagada: en un pedido de varios
+  // comercios se cancela lo de este; en uno de un solo comercio, el pedido.
   const puedeCancelarParte =
     !!onStartCancelPart &&
-    compartido &&
-    PARTE_CANCELABLE.includes(order.status) &&
+    isPaymentApproved(order.paymentStatus) &&
+    isCancelablePartStatus(order.status) &&
     !order.collectedAt &&
     !order.bayReceivedAt;
 
@@ -191,52 +192,11 @@ export function OrderDetailModal({
 
               <div className="space-y-4">
                 {order.items.map((item, idx) => (
-                  <div
+                  <OrderItemRow
                     key={item.id || idx}
-                    className="p-3.5 rounded-2xl bg-mm-gbg/10 border border-mm-crd/40 hover:border-mm-g/20 transition-all"
-                  >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {/* La foto del catálogo, para reconocer el producto al
-                          empacarlo. Sin foto, el emoji de siempre. */}
-                      <ProductThumb
-                        src={item.image}
-                        alt={item.name}
-                        className="h-14 w-14 rounded-xl border border-mm-crd/60 bg-white"
-                        fallback={
-                          <span className="text-2xl select-none" role="img" aria-label="Producto sin foto">
-                            {item.emoji || '📦'}
-                          </span>
-                        }
-                      />
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-mm-g line-clamp-2 break-words">{item.name}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="rounded-lg bg-tinta px-2 py-0.5 font-mono text-[11px] font-bold text-hueso">
-                            {orderItemQtyLabel(item.qty, item.unit)}
-                          </span>
-                          <span className="font-mono text-[11px] text-mm-txs">
-                            {formatCOP(item.price)} / {orderItemUnit(item.unit)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-sm font-black text-mm-g shrink-0 whitespace-nowrap">
-                      {formatCOP(item.price * item.qty)}
-                    </div>
-                  </div>
-                  {/* La indicación del comprador para este producto. Va en
-                      ámbar, como las notas del pedido: es algo que el tendero
-                      tiene que leer antes de empacar. */}
-                  {item.notes && (
-                    <p className="mt-2.5 flex items-start gap-1.5 rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-xs text-amber-900 font-medium">
-                      <MessageSquare className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-700" />
-                      <span>
-                        <span className="font-bold">Indicación del cliente:</span> {item.notes}
-                      </span>
-                    </p>
-                  )}
-                  </div>
+                    item={item}
+                    onCancel={puedeCancelarParte && onStartCancelItem ? (it) => onStartCancelItem(order.id, it) : undefined}
+                  />
                 ))}
 
                 {order.items.length === 0 && (
@@ -542,7 +502,7 @@ export function OrderDetailModal({
               onClick={() => onStartCancelPart?.(order.id)}
               className="w-full sm:w-auto rounded-2xl h-12 text-sm border-red-200 text-red-700 hover:bg-red-50 transition-colors font-bold"
             >
-              No puedo cumplir mi parte
+              {compartido ? 'No puedo cumplir mi parte' : 'Cancelar pedido'}
             </Button>
           )}
 

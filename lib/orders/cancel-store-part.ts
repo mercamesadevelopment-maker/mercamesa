@@ -2,21 +2,30 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { computeCancellationRefund, type RefundLine } from '@/lib/pqrs/refund-amount';
 import { createNotification } from '@/lib/notifications/create-notification';
 import { notifyMarketplaceStaffOfOrder } from '@/lib/marketplace-staff/notify';
+import { cancelBooking } from '@/lib/pibox/services/booking.service';
+import { persistBookingSnapshot } from '@/lib/pibox/services/sync.service';
 import { requestCourierIfReady } from './consolidated-order';
-import { MIN_CANCEL_REASON } from './cancel-part-rules';
+import { CANCELABLE_PART_STATUSES, MIN_CANCEL_REASON, isCancelablePartStatus, remainingQuantity } from './cancel-part-rules';
+import { activeBookingOfPart } from './part-booking';
+import { decideCourierOnCancel } from './revert-courier';
 
 /**
- * Una tienda no puede cumplir su parte de un pedido de varias tiendas.
+ * Un comercio no puede cumplir su parte de un pedido ya pagado.
  *
- * La parte se cancela, el resto del pedido sigue y al comprador se le abona
- * como saldo a favor lo que pagó por esos productos, con sus comisiones. Si era
- * la última parte que quedaba, se devuelve el pedido entero, con domicilio.
+ * La parte se cancela y al comprador se le abona como saldo a favor lo que pagó
+ * por esos productos, con sus comisiones. En un pedido de varios comercios el
+ * resto sigue. Si era la última parte que quedaba —siempre, en un pedido de un
+ * solo comercio— se devuelve todo lo que falte del pedido, con domicilio, y el
+ * pedido queda cancelado.
  *
- * La tienda no recibe un descuento por esto: esa parte nunca se le va a pagar
+ * Lo que ya se devolvió antes de alguna línea (una línea cancelada, un caso) no
+ * se vuelve a devolver: las líneas entran con lo que les queda.
+ *
+ * El comercio no recibe un descuento por esto: esa parte nunca se le va a pagar
  * (una parte cancelada no entra a dispersión), así que no hay de dónde restar.
  *
- * Solo aplica a pedidos con patinador. En un pedido de una sola tienda cancelar
- * es anular la venta completa, y eso hoy lo decide un administrador.
+ * Si el pedido ya no sale y hay un domiciliario pedido, primero se cancela en
+ * Pibox; si el conductor ya tiene el paquete, no se deja cancelar.
  */
 
 export class CancelPartError extends Error {
@@ -29,8 +38,6 @@ export class CancelPartError extends Error {
   }
 }
 
-/** Estados desde los que la tienda todavía puede decir que no cumple. */
-const CANCELABLE = ['confirmed', 'paid', 'packing', 'at_collection'];
 /** Estados en los que una parte ya no cuenta para el pedido. */
 const FUERA = ['cancelled', 'returned'];
 
@@ -61,7 +68,7 @@ export async function cancelStorePart(
          id, code, buyer_id, payment_status, fulfillment, bay_ready_at, status,
          subtotal, total, delivery_fee, service_commission_amount, messages_amount, platform_commission_amount,
          store_orders ( id, status ),
-         order_items ( id, quantity, unit_price, store_products ( store_id ) )
+         order_items ( id, quantity, unit_price, store_products ( store_id ), order_refund_items ( quantity ) )
        )`
     )
     .eq('id', params.storeOrderId)
@@ -72,23 +79,30 @@ export async function cancelStorePart(
   const order = (parte as any).orders;
   const storeName = (parte as any).stores?.name ?? 'El comercio';
 
-  if (order.fulfillment !== 'consolidated') {
-    throw new CancelPartError(
-      'Este pedido es solo de tu comercio. Para anularlo escríbele a MercaMesa desde «PQRS».'
-    );
-  }
   if (order.payment_status !== 'approved' || !order.buyer_id) {
     throw new CancelPartError('Este pedido no está pagado: no hay nada que devolver.');
   }
+
+  const otrasEnPie = (order.store_orders ?? []).filter(
+    (so: any) => so.id !== parte.id && !FUERA.includes(so.status)
+  );
+  const lastActivePart = otrasEnPie.length === 0;
 
   const yaCancelada = parte.status === 'cancelled';
   if (!yaCancelada) {
     if (order.bay_ready_at || (parte as any).collected_at || (parte as any).bay_received_at) {
       throw new CancelPartError('Tu parte ya salió del comercio: se la entregaste al patinador o a la bahía.');
     }
-    if (!CANCELABLE.includes(parte.status)) {
-      throw new CancelPartError('En el estado en que está, esta parte ya no se puede cancelar.');
+    if (!isCancelablePartStatus(parte.status)) {
+      throw new CancelPartError('En el estado en que está, este pedido ya no se puede cancelar.');
     }
+
+    // Si ya no sale nada, el domiciliario pedido viene por un paquete que no
+    // existe: se cancela antes de tocar el estado. En un pedido de varios
+    // comercios la reserva es del pedido entero y solo se cancela con la última.
+    const sinDomiciliario =
+      (order.fulfillment !== 'consolidated' || lastActivePart) &&
+      (await cancelCourierOf(service, { id: parte.id, order_id: order.id, fulfillment: order.fulfillment }));
 
     // El `in` repite la condición en la base: dos cancelaciones a la vez solo
     // cambian el estado una.
@@ -96,27 +110,34 @@ export async function cancelStorePart(
       .from('store_orders')
       .update({ status: 'cancelled' })
       .eq('id', parte.id)
-      .in('status', CANCELABLE);
+      .in('status', [...CANCELABLE_PART_STATUSES]);
     if (cancelError) throw new Error(`No se pudo cancelar la parte: ${cancelError.message}`);
 
     await service.from('store_order_status_history').insert({
       store_order_id: parte.id,
       status: 'cancelled',
-      notes: `El comercio no pudo cumplir su parte: ${reason}`,
+      notes:
+        `El comercio no pudo cumplir su parte: ${reason}` +
+        (sinDomiciliario ? ' Se canceló el domiciliario en Pibox.' : ''),
       changed_by: params.actorId,
     });
   }
 
   // Si la parte ya estaba cancelada se sigue igual: puede ser el reintento de
   // una cancelación cuya devolución falló. La base no abona dos veces.
+  // Cada línea con lo que le queda: lo devuelto antes (una línea cancelada, un
+  // caso) ya está en el saldo del comprador.
   const lines: RefundLine[] = (order.order_items ?? [])
     .filter((i: any) => i.store_products?.store_id === parte.store_id)
-    .map((i: any) => ({ orderItemId: i.id, quantity: Number(i.quantity), unitPrice: Number(i.unit_price) }));
-
-  const otrasEnPie = (order.store_orders ?? []).filter(
-    (so: any) => so.id !== parte.id && !FUERA.includes(so.status)
-  );
-  const lastActivePart = otrasEnPie.length === 0;
+    .map((i: any) => ({
+      orderItemId: i.id,
+      quantity: remainingQuantity({
+        quantity: Number(i.quantity),
+        refunded: (i.order_refund_items ?? []).reduce((s: number, r: any) => s + Number(r.quantity), 0),
+      }),
+      unitPrice: Number(i.unit_price),
+    }))
+    .filter((l: RefundLine) => l.quantity > 0);
 
   const { data: previas } = await service
     .from('order_refunds')
@@ -174,6 +195,11 @@ export async function cancelStorePart(
     }
   }
 
+  // Lo cancelado antes por líneas se le descontaba al comercio porque la parte
+  // se le iba a pagar. Ya no se le paga: esos descuentos se anulan. Va también
+  // en un reintento, por si la primera vez no alcanzó.
+  await voidLineCharges(service, parte.id, params.actorId);
+
   if (lastActivePart && order.status !== 'cancelled') {
     await service.from('orders').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', order.id);
   }
@@ -187,7 +213,7 @@ export async function cancelStorePart(
       type: 'order_part_cancelled',
       title: lastActivePart ? 'Tu pedido se canceló' : 'Un comercio no pudo cumplir tu pedido',
       message: lastActivePart
-        ? `${storeName} no pudo cumplir el pedido ${order.code}. Te abonamos ${monto} como saldo a favor.`
+        ? `${storeName} no pudo cumplir el pedido ${order.code}: ${reason} Te abonamos ${monto} como saldo a favor.`
         : `${storeName} no pudo cumplir su parte del pedido ${order.code}: ${reason} El resto sigue en camino y te abonamos ${monto} como saldo a favor.`,
       entityType: 'order',
       entityId: order.id,
@@ -195,7 +221,7 @@ export async function cancelStorePart(
       recipientUserIds: [order.buyer_id],
     });
 
-    await notifyMarketplaceStaffOfOrder(
+    if (order.fulfillment === 'consolidated') await notifyMarketplaceStaffOfOrder(
       order.id,
       lastActivePart ? 'Pedido cancelado' : 'Un comercio canceló su parte',
       lastActivePart
@@ -205,7 +231,60 @@ export async function cancelStorePart(
   }
 
   // Si era la última parte que faltaba, el resto ya puede salir.
-  if (!lastActivePart) await requestCourierIfReady(service, order.id, null, params.actorId);
+  if (!lastActivePart && order.fulfillment === 'consolidated') {
+    await requestCourierIfReady(service, order.id, null, params.actorId);
+  }
 
   return { refunded, orderCancelled: lastActivePart };
+}
+
+/**
+ * Cancela en Pibox el domiciliario vigente de la parte (o del pedido, si es de
+ * varios comercios) mientras no tenga el paquete. Si ya lo tiene, o Pibox no
+ * deja, el pedido no se cancela. Responde si canceló alguno.
+ */
+async function cancelCourierOf(
+  service: SupabaseClient<any>,
+  part: { id: string; order_id: string; fulfillment: string | null }
+): Promise<boolean> {
+  const vigente = await activeBookingOfPart(service, part);
+  const decision = decideCourierOnCancel(vigente?.booking ?? null);
+  if (decision.action === 'block') throw new CancelPartError(decision.message);
+  if (decision.action !== 'cancel' || !vigente) return false;
+
+  try {
+    const booking = await cancelBooking(decision.bookingId);
+    await persistBookingSnapshot(vigente.owner, booking);
+  } catch (e) {
+    console.error('cancel-store-part: no se pudo cancelar el domiciliario', e);
+    throw new CancelPartError(
+      'No se pudo cancelar el domiciliario en Pibox, así que el pedido no se canceló. Intenta de nuevo en un momento.',
+      502
+    );
+  }
+  return true;
+}
+
+/** Anula los descuentos vigentes de las líneas canceladas de una parte que ya no se va a pagar. */
+async function voidLineCharges(service: SupabaseClient<any>, storeOrderId: string, actorId: string): Promise<void> {
+  const { data: refunds } = await service
+    .from('order_refunds')
+    .select('id, store_charges ( voided_at )')
+    .eq('store_order_id', storeOrderId)
+    .eq('origin', 'item_cancel')
+    .eq('liable', 'store');
+
+  for (const r of refunds ?? []) {
+    // Una devolución tiene a lo más un descuento: PostgREST lo trae como objeto.
+    const cargos = [(r as any).store_charges].flat().filter(Boolean);
+    const vigente = cargos.some((c: any) => !c.voided_at);
+    if (!vigente) continue;
+    const { error } = await service.rpc('void_store_charge', {
+      p_refund: (r as any).id,
+      p_by: actorId,
+      p_notes: 'Se canceló la parte completa: ya no se le paga al comercio.',
+    });
+    // Un descuento ya liquidado no se deshace acá: queda para revisarlo en Dispersiones.
+    if (error) console.error('cancel-store-part: no se pudo anular el descuento de una línea', error);
+  }
 }

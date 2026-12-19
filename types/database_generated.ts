@@ -1273,6 +1273,7 @@ export type Database = {
       }
       order_items: {
         Row: {
+          cancelled_quantity: number
           catalog_name: string
           created_at: string
           id: string
@@ -1287,6 +1288,7 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          cancelled_quantity?: number
           catalog_name: string
           created_at?: string
           id?: string
@@ -1301,6 +1303,7 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          cancelled_quantity?: number
           catalog_name?: string
           created_at?: string
           id?: string

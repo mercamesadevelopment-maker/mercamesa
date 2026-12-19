@@ -45,6 +45,31 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.5.0',
+    fecha: '2026-12-19',
+    resumen: 'El comercio puede cancelar un producto del pedido o el pedido entero de un solo comercio; aviso `producto_cancelado`.',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`producto_cancelado`, al comprador: el comercio no tenía un producto (o no todo lo pedido) y lo canceló. Trae `producto_cancelado` con `productos` (nombre, cantidad, unidad) y `saldo_abonado`; `estado_nuevo` viene vacío. El resto del pedido sigue. Si con eso no quedaba nada, sale en cambio `parte_estado` con `cancelled`.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'pedidos_del_tendero, detalle_pedido y Avisos',
+        detalle:
+          'Cada producto trae `cantidad_cancelada`: lo que el comercio canceló porque no lo tenía y ya se le devolvió al comprador como saldo. Lo que se despacha es `cantidad - cantidad_cancelada`.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'modificar_orden',
+        detalle:
+          '`cancelar_parte` también sirve en un pedido de un solo comercio: cancela el pedido y le abona al comprador todo lo pagado, con domicilio. Si hay un domiciliario pedido sin el paquete, se cancela en Pibox; si ya lo tiene, responde NO_PERMITIDO.',
+      },
+    ],
+  },
+  {
     version: '3.4.2',
     fecha: '2026-12-17',
     resumen: '`domicilio_recogido`, con el código de entrega, sale aunque Pibox no reporte «Paquete a bordo».',

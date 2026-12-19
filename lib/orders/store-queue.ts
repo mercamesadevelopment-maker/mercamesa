@@ -55,6 +55,8 @@ export interface StoreQueueItem {
   catalog_name: string;
   unit_name: string | null;
   quantity: number;
+  /** Lo que el comercio canceló porque no lo tenía. */
+  cancelled_quantity?: number | null;
   unit_price: number;
   total_price: number;
   /** La tienda del producto; sin ella, todos los productos del pedido son de la parte. */
@@ -78,7 +80,7 @@ export interface StoreQueuePart {
   buyerNotes: string | null;
   packingNotes: string | null;
   subtotal: number;
-  products: { name: string; quantity: number; unit: string | null; unitPrice: number; total: number }[];
+  products: { name: string; quantity: number; cancelledQuantity: number; unit: string | null; unitPrice: number; total: number }[];
   delivery: { statusLabel: string; driverName: string | null; vehiclePlates: string | null } | null;
 }
 
@@ -123,6 +125,7 @@ export function toStoreQueue(
           .map((i) => ({
             name: i.catalog_name,
             quantity: Number(i.quantity),
+            cancelledQuantity: Number(i.cancelled_quantity ?? 0),
             unit: i.unit_name,
             unitPrice: Number(i.unit_price),
             total: Number(i.total_price),
@@ -152,7 +155,7 @@ async function completeParts(
   const [items, bookings] = await Promise.all([
     service
       .from('order_items')
-      .select('order_id, catalog_name, unit_name, quantity, unit_price, total_price, store_products!inner ( store_id )')
+      .select('order_id, catalog_name, unit_name, quantity, cancelled_quantity, unit_price, total_price, store_products!inner ( store_id )')
       .in('order_id', orderIds)
       .in('store_products.store_id', storeIds),
     service

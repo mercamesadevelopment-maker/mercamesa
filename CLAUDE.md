@@ -492,6 +492,30 @@ pago se aprueba, por cualquier vía (página de estado, sonda, pago con token), 
 `vaciar_canasta_al_aprobar`: borra los renglones activos del comprador con productos de ese pedido. Mientras haya un
 pedido por pagar, la canasta avisa que no pague dos veces.
 
+## Cancelar un pedido o una línea
+
+El comercio (cualquier persona de su equipo), el admin y el superadmin, desde el detalle del pedido, mientras la parte
+siga en el local y pagada (`CANCELABLE_PART_STATUSES`, `lib/orders/cancel-part-rules.ts`):
+
+- **Una línea, o parte de su cantidad** («No lo tengo»): `POST /api/store-orders/[id]/cancel-item`
+  (`lib/orders/cancel-order-item.ts`).
+  - Al comprador se le abona como saldo lo que pagó por eso, con su parte de comisiones; ni domicilio ni mensajes,
+    porque el pedido sí sale.
+  - La devolución es `origin = 'item_cancel'` y `liable = 'store'`: el `store_charges` resta en la dispersión lo que el
+    comercio no entregó, porque la parte se le paga por su subtotal.
+  - `order_items.cancelled_quantity` guarda lo cancelado, para que nadie lo empaque; lo ven el comercio, el comprador y
+    el MCP (`cantidad_cancelada`).
+  - Aviso a Meteor: `producto_cancelado`.
+  - Si era lo último que quedaba de la parte, se cancela la parte entera (abajo).
+- **La parte entera, o el pedido si es de un solo comercio**: `POST /api/store-orders/[id]/cancel`
+  (`lib/orders/cancel-store-part.ts`).
+  - Las líneas entran con lo que les queda.
+  - Si ya no sale nada, se devuelve todo lo que falte del pedido, con domicilio, y el pedido queda cancelado.
+  - Los descuentos de las líneas canceladas antes se anulan: esa parte ya no se paga.
+  - Si hay domiciliario de Pibox sin el paquete, se cancela antes (`decideCourierOnCancel`); con el paquete, no deja.
+- **Siempre:** toda devolución encola su nota crédito. Si antes ya se devolvió algo, la de «pedido completo» va como
+  parcial y cuadrada con lo que faltaba (`refund-to-credit-note.ts`).
+
 ## Listas de compras
 
 `shopping_lists` y `shopping_list_items`: listas del comprador. Cada renglón es un producto de una tienda
