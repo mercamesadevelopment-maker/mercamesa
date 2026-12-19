@@ -17,6 +17,7 @@ import {
   storeOrderIdsOf,
 } from '@/lib/pibox/services/sync.service';
 import { createSupabaseServiceClient } from '@/lib/supabase/service';
+import { settlePendingAddressChanges } from '@/lib/orders/address-change';
 
 /** Estados en los que la orden ya no espera nada del mensajero. */
 const TERMINAL_STATUSES = ['delivered', 'cancelled', 'returned'];
@@ -41,8 +42,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Cambios de dirección: vence los que no se pagaron y aplica los pagados
+    // que nadie aplicó. Va antes del corte por Pibox apagado: un cambio sin
+    // mensajero pedido igual tiene que aplicarse.
+    const cambiosDeDireccion = await settlePendingAddressChanges(createSupabaseServiceClient() as any).catch((e) => {
+      console.error('No se pudieron revisar los cambios de dirección:', e);
+      return null;
+    });
+
     if (!isPiboxEnabled()) {
-      return NextResponse.json({ skipped: 'PIBOX_ENABLED=false' }, { status: 200 });
+      return NextResponse.json({ skipped: 'PIBOX_ENABLED=false', cambiosDeDireccion }, { status: 200 });
     }
 
     const supabase = createSupabaseServiceClient();
@@ -114,7 +123,7 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ checked, updated }, { status: 200 });
+    return NextResponse.json({ checked, updated, cambiosDeDireccion }, { status: 200 });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Error en la reconciliación';
     return NextResponse.json({ error: message }, { status: 500 });

@@ -218,7 +218,7 @@ export async function createOrder(
  * La copia queda en la orden aunque después el comprador edite o borre la
  * dirección.
  */
-async function loadDeliveryAddressSnapshot(
+export async function loadDeliveryAddressSnapshot(
   supabase: SupabaseClient<any>,
   addressId: string | null | undefined,
   userId: string

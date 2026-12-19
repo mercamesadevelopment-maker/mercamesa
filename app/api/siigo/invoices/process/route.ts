@@ -9,6 +9,7 @@ import {
   buildInvoicePayload,
   loadOrderInvoiceContext,
 } from '@/lib/siigo/mappers/order-to-invoice';
+import { processAddressChangeInvoices } from '@/lib/siigo/process-address-change-invoices';
 
 /**
  * Emite en Siigo las facturas de los pedidos cuyo pago quedó aprobado.
@@ -126,8 +127,16 @@ export async function POST(request: Request) {
     }
   }
 
+  // Las diferencias de domicilio por cambio de dirección, con su propia factura.
+  const cambiosDeDireccion = onlyOrderId
+    ? []
+    : await processAddressChangeInvoices(supabase as any, BATCH_SIZE).catch((e) => {
+        console.error('No se pudieron procesar las facturas de cambios de dirección:', e);
+        return [];
+      });
+
   return NextResponse.json(
-    { processed: pending?.length ?? 0, sent, failed, stamped: SIIGO_STAMP_SEND, results },
+    { processed: pending?.length ?? 0, sent, failed, stamped: SIIGO_STAMP_SEND, results, cambiosDeDireccion },
     { status: 200 }
   );
 }

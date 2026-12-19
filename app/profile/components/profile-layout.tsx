@@ -70,7 +70,7 @@ export function ProfileLayout() {
         {/* Sidebar. Por debajo de `md` es una fila deslizable: apilados, los 7
             botones ocupaban ~370px y el contenido de la pestaña quedaba por
             debajo del borde, así que tocar una parecía no hacer nada. */}
-        <nav className="flex md:flex-col gap-2 md:gap-1 w-auto md:w-64 shrink-0 overflow-x-auto md:overflow-visible scrollbar-hide -mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
+        <nav data-tour="perfil-pestanas" className="flex md:flex-col gap-2 md:gap-1 w-auto md:w-64 shrink-0 overflow-x-auto md:overflow-visible scrollbar-hide -mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
           {visibleTabs.map((tab) => (
             <button
               key={tab.id}

@@ -63,7 +63,8 @@ export interface BuyerPaymentStatus {
   refunds: {
     part: string | null;
     store: string | null;
-    reason: 'caso' | 'cancelacion';
+    /** `cambio_direccion`: lo que sobró del domicilio al cambiar la dirección, o lo pagado de un cambio que no se pudo hacer. */
+    reason: RefundReason;
     caseCode: string | null;
     total: number;
     method: string;
@@ -76,6 +77,14 @@ export interface BuyerPaymentStatus {
   refundInProgress: boolean;
 }
 
+export type RefundReason = 'caso' | 'cancelacion' | 'cambio_direccion';
+
+function refundReason(origin: string): RefundReason {
+  if (origin === 'store_cancel') return 'cancelacion';
+  if (origin === 'address_change') return 'cambio_direccion';
+  return 'caso';
+}
+
 /** Arma la respuesta con lo leído. Sin base. */
 export function toPaymentStatus(order: PaymentOrderRow, refunds: RefundRow[]): BuyerPaymentStatus {
   const lista = refunds
@@ -83,8 +92,9 @@ export function toPaymentStatus(order: PaymentOrderRow, refunds: RefundRow[]): B
     .sort((a, b) => a.created_at.localeCompare(b.created_at))
     .map((r) => ({
       part: r.store_orders?.code ?? null,
-      store: r.stores?.name ?? null,
-      reason: (r.origin === 'store_cancel' ? 'cancelacion' : 'caso') as 'caso' | 'cancelacion',
+      // La de un cambio de dirección es del pedido entero, no de un comercio.
+      store: r.origin === 'address_change' ? null : r.stores?.name ?? null,
+      reason: refundReason(r.origin),
       caseCode: r.pqrs?.code ?? null,
       total: Number(r.total_amount),
       method: REFUND_METHOD_LABELS[r.method] ?? r.method,

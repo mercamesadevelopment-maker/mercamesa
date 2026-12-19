@@ -53,6 +53,38 @@ export type Database = {
         }
         Relationships: []
       }
+      address_change_settings_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          window_minutes: number
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          window_minutes: number
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          window_minutes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "address_change_settings_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_login_codes: {
         Row: {
           attempts: number
@@ -1271,6 +1303,127 @@ export type Database = {
           },
         ]
       }
+      order_address_changes: {
+        Row: {
+          applied_at: string | null
+          buyer_id: string
+          created_at: string
+          created_by: string | null
+          difference: number
+          from_address_id: string | null
+          id: string
+          new_fee: number
+          old_fee: number
+          order_id: string
+          paid_at: string | null
+          refund_id: string | null
+          status: string
+          status_note: string | null
+          to_address_id: string
+          to_address_snapshot: Json
+        }
+        Insert: {
+          applied_at?: string | null
+          buyer_id: string
+          created_at?: string
+          created_by?: string | null
+          difference: number
+          from_address_id?: string | null
+          id?: string
+          new_fee: number
+          old_fee: number
+          order_id: string
+          paid_at?: string | null
+          refund_id?: string | null
+          status: string
+          status_note?: string | null
+          to_address_id: string
+          to_address_snapshot: Json
+        }
+        Update: {
+          applied_at?: string | null
+          buyer_id?: string
+          created_at?: string
+          created_by?: string | null
+          difference?: number
+          from_address_id?: string | null
+          id?: string
+          new_fee?: number
+          old_fee?: number
+          order_id?: string
+          paid_at?: string | null
+          refund_id?: string | null
+          status?: string
+          status_note?: string | null
+          to_address_id?: string
+          to_address_snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_address_changes_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_address_changes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_address_changes_from_address_id_fkey"
+            columns: ["from_address_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_addresses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_address_changes_from_address_id_fkey"
+            columns: ["from_address_id"]
+            isOneToOne: false
+            referencedRelation: "orders_detail_view"
+            referencedColumns: ["delivery_address_id"]
+          },
+          {
+            foreignKeyName: "order_address_changes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_address_changes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders_detail_view"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_address_changes_refund_id_fkey"
+            columns: ["refund_id"]
+            isOneToOne: false
+            referencedRelation: "order_refunds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_address_changes_to_address_id_fkey"
+            columns: ["to_address_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_addresses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_address_changes_to_address_id_fkey"
+            columns: ["to_address_id"]
+            isOneToOne: false
+            referencedRelation: "orders_detail_view"
+            referencedColumns: ["delivery_address_id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           catalog_name: string
@@ -1582,6 +1735,7 @@ export type Database = {
           logistics_required: boolean
           messages_amount: number
           notes: string | null
+          paid_at: string | null
           payment_status: Database["public"]["Enums"]["payment_status"]
           platform_commission_amount: number
           pricing_settings_id: string | null
@@ -1623,6 +1777,7 @@ export type Database = {
           logistics_required?: boolean
           messages_amount?: number
           notes?: string | null
+          paid_at?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           platform_commission_amount?: number
           pricing_settings_id?: string | null
@@ -1664,6 +1819,7 @@ export type Database = {
           logistics_required?: boolean
           messages_amount?: number
           notes?: string | null
+          paid_at?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           platform_commission_amount?: number
           pricing_settings_id?: string | null
@@ -1800,6 +1956,7 @@ export type Database = {
       }
       payments: {
         Row: {
+          address_change_id: string | null
           amount: number
           callback_response: Json | null
           created_at: string
@@ -1815,6 +1972,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          address_change_id?: string | null
           amount: number
           callback_response?: Json | null
           created_at?: string
@@ -1830,6 +1988,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          address_change_id?: string | null
           amount?: number
           callback_response?: Json | null
           created_at?: string
@@ -1858,6 +2017,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "orders_detail_view"
             referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "payments_address_change_id_fkey"
+            columns: ["address_change_id"]
+            isOneToOne: false
+            referencedRelation: "order_address_changes"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2894,6 +3060,7 @@ export type Database = {
           identification_type_id: string | null
           is_active: boolean
           language: Database["public"]["Enums"]["app_language"]
+          onboarding_seen: string[]
           person_type: string | null
           person_type_id: string | null
           phone: string | null
@@ -2921,6 +3088,7 @@ export type Database = {
           identification_type_id?: string | null
           is_active?: boolean
           language?: Database["public"]["Enums"]["app_language"]
+          onboarding_seen?: string[]
           person_type?: string | null
           person_type_id?: string | null
           phone?: string | null
@@ -2948,6 +3116,7 @@ export type Database = {
           identification_type_id?: string | null
           is_active?: boolean
           language?: Database["public"]["Enums"]["app_language"]
+          onboarding_seen?: string[]
           person_type?: string | null
           person_type_id?: string | null
           phone?: string | null
@@ -3199,6 +3368,76 @@ export type Database = {
           request_ip?: string | null
         }
         Relationships: []
+      }
+      siigo_address_change_invoices: {
+        Row: {
+          address_change_id: string
+          attempts: number
+          created_at: string
+          id: string
+          last_error: string | null
+          order_id: string
+          request_payload: Json | null
+          response_payload: Json | null
+          siigo_invoice_id: string | null
+          siigo_number: string | null
+          stamped: boolean
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          address_change_id: string
+          attempts?: number
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          order_id: string
+          request_payload?: Json | null
+          response_payload?: Json | null
+          siigo_invoice_id?: string | null
+          siigo_number?: string | null
+          stamped?: boolean
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          address_change_id?: string
+          attempts?: number
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          order_id?: string
+          request_payload?: Json | null
+          response_payload?: Json | null
+          siigo_invoice_id?: string | null
+          siigo_number?: string | null
+          stamped?: boolean
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "siigo_address_change_invoices_address_change_id_fkey"
+            columns: ["address_change_id"]
+            isOneToOne: true
+            referencedRelation: "order_address_changes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "siigo_address_change_invoices_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "siigo_address_change_invoices_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders_detail_view"
+            referencedColumns: ["order_id"]
+          },
+        ]
       }
       siigo_balance_reports: {
         Row: {
@@ -5026,6 +5265,15 @@ export type Database = {
       reserve_order_credit: {
         Args: { p_buyer: string; p_order: string }
         Returns: number
+      }
+      resolver_cambio_de_direccion: {
+        Args: {
+          p_actor: string
+          p_change: string
+          p_nota: string
+          p_resultado: string
+        }
+        Returns: string
       }
       revert_store_order_status: {
         Args: {

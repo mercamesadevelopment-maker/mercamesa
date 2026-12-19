@@ -238,6 +238,10 @@ Cada variable vive en **un** entorno: ninguna se comparte entre Production y Pre
   (`api.met.meteor.com.co`) redirige a una URL firmada de su Supabase (`cxabyznqncjjnxaerssj.supabase.co`):
   van los dos. Sin ella no se acepta ninguna foto por el chat.
 
+- `NEXT_PUBLIC_MET_CHAT_TOKEN_COMPRADORES` y `NEXT_PUBLIC_MET_CHAT_TOKEN_COMERCIOS` (tokens públicos de los chats de
+  Carolina, `wgt_live_…`) y `MET_CHAT_SECRETO_COMPRADORES` y `MET_CHAT_SECRETO_COMERCIOS` (sus secretos, solo servidor).
+  Sin el token o el secreto, ese chat no se carga. Meteor solo habilita mercamesa.com, www y staging: en local el script
+  carga pero el widget responde «dominio no permitido».
 - `NEXT_PUBLIC_META_PIXEL_ID`: el píxel de Meta (Facebook e Instagram), solo dígitos. **Solo en
   Production**: sin ella, Preview y local no cargan el píxel ni le mandan visitas de prueba a Meta. Lo carga
   `features/analytics/components/MetaPixel.tsx` en `app/layout.tsx`, y cuenta una visita también al cambiar de
@@ -303,6 +307,9 @@ Inventario actual:
   Se usan en vez de un texto «Cargando…».
 - `modal/` — `Modal` genérico (portal + animación + bloqueo de scroll).
 - `confirm-modal/` — `ConfirmModal`, diálogo de confirmación sobre `Modal`.
+- `tour/` — `Tour`, recorrido guiado: oscurece la pantalla, deja a la vista el `[data-tour="…"]` de cada paso
+  (`hooks/useTourTarget.ts`) y lo explica en una burbuja. Sin objetivo, o si no se ve, el paso sale centrado. No sabe de
+  roles ni rutas: lo usa `features/onboarding` (ver «Recorridos guiados»).
 - `table/` — tabla reutilizable, ya dividida en `components/Table.tsx`, `hooks/useTable.ts`
   y `types/index.ts`. Es la referencia a seguir para cualquier componente de UI con algo
   de lógica propia.
@@ -471,6 +478,30 @@ Detalles:
 El mínimo por comercio en valor y peso (`stores.min_order_price`, `min_order_weight_kg` y `order_min_weight_kg`) duró una
 versión. El cliente quería «20 kg de cada producto», no un total por comercio. Esas columnas ya no se usan y se borran
 en una migración aparte.
+
+## Cambio de dirección de un pedido pagado
+
+El comprador puede cambiar la dirección de entrega de un pedido ya pagado: «Cambiar» junto a «Entrega en», en la
+tarjeta de Mis órdenes y en «Ver detalles» (`ChangeAddressLink` y `ChangeAddressModal`, `features/orders`).
+
+- **Ventana:** los minutos de Parametrización → Cambio de dirección (`address_change_settings_history`, 5 por defecto, de
+  1 a 30), desde `orders.paid_at`. Se cierra antes si la reserva de Pibox tiene conductor **ahora** (en camino,
+  recogiendo o con el paquete); una relanzada que vuelve a buscar sí deja. Reglas puras en
+  `lib/orders/address-change-rules.ts`.
+- **Pibox no edita reservas:** si hay una buscando conductor se cancela y se pide otra a la dirección nueva. La compra no
+  se cancela.
+- **Plata** (`order_address_changes`, `lib/orders/address-change.ts`):
+  - más caro: queda `pendiente_pago` y se paga la diferencia por ZonaPagos (`zonapagos-inicio` con `cambioId`;
+    `payments.address_change_id`). Hasta que se aprueba, el pedido sigue con la dirección de antes. El trigger del pago
+    lo pasa a `por_aplicar` y le encola su factura aparte (`siigo_address_change_invoices`, una línea «Domicilio»);
+  - más barato: se aplica ya y lo que sobra va a saldo (`order_refunds.origin = 'address_change'`, con su nota crédito);
+  - si al aplicarlo ya hay conductor, o hubo un cambio más nuevo, queda `rechazado` y lo pagado vuelve como saldo.
+- **Quién aplica:** la página del estado del pago (`?cambio=`) y, de respaldo, `/api/pibox/sync`, que también vence los
+  que no se pagaron en 30 minutos. `resolver_cambio_de_direccion` resuelve en la base con bloqueo; solo quien lo resolvió
+  toca Pibox.
+- `orders.delivery_fee` y `total` no cambian: lo cobrado aparte va en `address_change_fee` y Contabilidad lo cuenta en
+  `moneyFlow`. Con domiciliario propio del comercio la tarifa es fija: solo se comprueba la ciudad.
+- En local: `pnpm local:pay <código>` sobre un pedido pagado paga el cambio pendiente.
 
 ## Saldo a favor y pasarela
 
@@ -713,6 +744,50 @@ Cada plaza decide cómo se junta (Plazas → detalle → «Pedidos de varias tie
 - Las fotos privadas (PQRS, bahía) usan `lib/storage/private-photos.ts`: subida firmada a
   `tmp/<usuario>/` y después a su carpeta. En la interfaz, `PhotoPicker` y `PhotoGrid` de
   `components/ui`.
+
+## Chat de Carolina dentro de MercaMesa
+
+Dos widgets de Meteor: el de compradores (minorista y mayorista) y el de comercios; los demás roles no tienen
+(`widgetDelRol`, `lib/meteor-chat/widget.ts`). `CarolinaChat` (`features/meteor-chat`) se monta con el menú
+(`features/layout/components/Sidebar.tsx`) y le da al widget `getToken`, que pide a `GET /api/chat-carolina/[widget]`
+un JWT HS256 de 10 minutos firmado con el secreto del widget (`lib/meteor-chat/token.ts`). Si la sesión con la que se
+cargó se cierra, la página se recarga entera.
+
+**A la vista:** `CarolinaCallout` (tarjeta `CarolinaCard`) en Plazas y en el tablero del comercio, solo si el chat cargó
+para ese rol (`useCarolinaChat`). La primera vez del día en hora de Colombia, por usuario y navegador, abre el chat sola
+(`lib/meteor-chat/auto-open.ts`), salvo que haya un recorrido guiado pendiente. **En celular (≤ 480 px) no se abre
+sola**: ahí ocupa toda la pantalla; quedan la tarjeta y la burbuja.
+
+**Celular:** el widget de Meteor escribe el alto del iframe como estilo en línea y eso le ganaba a su propio CSS de
+pantalla completa: el panel quedaba bajito y pegado arriba. `ajustarPanelMovil` (`features/meteor-chat/utils`) le
+agrega a su shadow DOM una regla `!important` solo para ≤ 480 px. Si Meteor lo corrige en `v1.js`, se quita.
+El widget se mide sobre el ancho de la página: si una pantalla se sale del celular (una grilla `grid` sin
+`grid-cols-1` que no deja encoger a sus hijos), el chat y todo lo fijo se dibujan más anchos y el navegador achica la
+página. Toda grilla que en celular sea de una columna lleva `grid-cols-1`.
+
+Meteor comprueba la firma y llama al MCP con `X-Meteor-Verified-User` (el `sub`): `lib/mcp/request-identity.ts` lo
+guarda por petición (después de validar el token del MCP) y `asBuyer` identifica por ese id, sin exigir teléfono
+verificado; el `telefono` que mande Carolina no se usa. Sin la cabecera, todo sigue como por WhatsApp.
+
+## Recorridos guiados (onboarding)
+
+Para comprador (minorista y mayorista) y comercio: una bienvenida la primera vez y un recorrido por módulo la primera
+vez que entra a él. El «?» del `Topbar` (`HelpTourButton`) repite el de la pantalla; el menú del perfil, la bienvenida.
+
+- **Catálogo:** `lib/onboarding/tours.ts` (puro, con pruebas). Claves, rol, ruta exacta y pasos. Un módulo nuevo del menú
+  agrega aquí su recorrido; los textos dicen «comercio», nunca «tienda» (lo comprueba la prueba).
+- **Objetivos:** cada paso señala `data-tour="<objetivo>"`. Si el elemento no está, el paso sale centrado. El menú lleva
+  `data-tour="menu"` solo cuando se ve (en celular lo lleva el botón que lo abre).
+- **Lo visto:** `profiles.onboarding_seen` (claves), por `POST /api/profile/onboarding` con la sesión del usuario
+  (`lib/onboarding/seen.ts`). La sesión lo carga como `profile.onboardingSeen`.
+- **Quién lo dispara:** `OnboardingProvider` (`features/onboarding`), en `app/app-shell.tsx`. Espera a `LegalGate`
+  (`onBloqueaChange`) y 600 ms a que la página pinte. `useOnboarding().pendiente` frena la apertura sola de Carolina.
+- `/seller/onboarding` (registro del comercio) no tiene recorrido: ya es un asistente.
+
+## Buscador de productos en Plazas
+
+`ProductQuickSearch` (`features/products`): la misma búsqueda de `/products` (`usePublicProducts`, tolerante a errores),
+los primeros 8 resultados en Plazas y «Ver los N resultados», que abre `/products?q=<término>`.
 
 ## MCP de Meteor: cada cambio se publica
 

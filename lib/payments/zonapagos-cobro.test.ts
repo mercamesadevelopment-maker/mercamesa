@@ -4,7 +4,9 @@ import {
   armarInicioPago,
   armarPagoConToken,
   montoACobrar,
+  montoACobrarCambio,
   montoACobrarOFallar,
+  urlDeRegreso,
 } from '../../supabase/functions/_shared/zonapagos-cobro';
 
 const CONFIG = { idComercio: 1, usuario: 'u', clave: 'c', codigoServicio: 's', appUrl: 'https://ejemplo.test' };
@@ -60,5 +62,28 @@ describe('el monto que le llega a ZonaPagos', () => {
     const payload = armarInicioPago(10000, { ...COMPRA, descripcion: 'x'.repeat(100), guardarTarjeta: true }, CONFIG);
     expect(payload.InformacionPago.str_descripcion_pago).toHaveLength(70);
     expect(parametro(payload, 200)).toBe('1');
+  });
+});
+
+describe('la diferencia de un cambio de dirección', () => {
+  it('cobra la diferencia guardada en el cambio', () => {
+    expect(montoACobrarCambio({ difference: '4500.00', status: 'pendiente_pago' })).toBe(4500);
+  });
+
+  it('no abre un pago sin diferencia o con el cambio ya pagado', () => {
+    expect(() => montoACobrarCambio({ difference: 0, status: 'pendiente_pago' })).toThrow();
+    expect(() => montoACobrarCambio({ difference: -3000, status: 'pendiente_pago' })).toThrow();
+    expect(() => montoACobrarCambio({ difference: 4500, status: 'por_aplicar' })).toThrow();
+  });
+
+  it('el regreso de la pasarela lleva el id del cambio', () => {
+    expect(urlDeRegreso('https://ejemplo.test', { orderId: 'p1', cambioId: 'c1' })).toBe(
+      'https://ejemplo.test/orders/payment-status?order_id=p1&cambio=c1'
+    );
+    expect(urlDeRegreso('https://ejemplo.test', { orderId: 'p1' })).toBe(
+      'https://ejemplo.test/orders/payment-status?order_id=p1'
+    );
+    const payload = armarInicioPago(4500, { ...COMPRA, cambioId: 'c1' }, CONFIG);
+    expect(parametro(payload, 104)).toContain('&cambio=c1');
   });
 });

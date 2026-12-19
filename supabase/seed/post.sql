@@ -31,7 +31,12 @@ comment on constraint store_offers_discount_xor_price on public.store_offers is
 -- Los módulos nuevos nacen inactivos para que en producción no aparezcan en el
 -- menú antes de que su código esté desplegado. En local y en staging el código
 -- nuevo siempre está: se activan todos, o las pantallas nuevas no se verían.
-update public.modules set is_active = true where not is_active;
+-- Menos los retirados del menú a propósito (20261218130000_ofertas_fuera_de_secciones):
+-- «Ventas en Sitio» y «Secciones», del comercio.
+update public.modules set is_active = true
+where not is_active
+  and not (key = 'insiteSales' and path = '/seller/sales/')
+  and not (key = 'sales' and path = '/seller/sales' and parent_id is null);
 
 -- La copia no trae `roles` (salen de las migraciones) y se carga sin revisar
 -- llaves foráneas: si una migración quitó un rol, sus cuentas llegan apuntando

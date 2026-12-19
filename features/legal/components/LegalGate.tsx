@@ -24,8 +24,16 @@ type PendingDocument = {
  * vigentes. Quien quite esta capa con las herramientas del navegador seguirá
  * figurando como no aceptado.
  */
-export function LegalGate({ enabled }: { enabled: boolean }) {
+export function LegalGate({
+  enabled,
+  onBloqueaChange,
+}: {
+  enabled: boolean;
+  /** Si hay algo encima de la página: mientras se consulta y mientras falte aceptar. Lo usa el recorrido guiado para esperar. */
+  onBloqueaChange?: (bloquea: boolean) => void;
+}) {
   const [pendientes, setPendientes] = useState<PendingDocument[]>([]);
+  const [consultado, setConsultado] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,8 +50,14 @@ export function LegalGate({ enabled }: { enabled: boolean }) {
       setPendientes([]);
     } finally {
       setCargando(false);
+      setConsultado(true);
     }
   }, []);
+
+  const bloquea = enabled && (!consultado || cargando || pendientes.length > 0);
+  useEffect(() => {
+    onBloqueaChange?.(bloquea);
+  }, [bloquea, onBloqueaChange]);
 
   useEffect(() => {
     if (enabled) consultar();

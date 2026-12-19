@@ -19,7 +19,7 @@ export default function OrdersPage() {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [status, setStatus] = useState<OrderStatus | null>(null);
 
-  const { orders, meta, loading, error, stats } = useOrders({
+  const { orders, meta, loading, error, stats, fetchOrders } = useOrders({
     page,
     limit: 5,
     storeId,
@@ -59,13 +59,14 @@ export default function OrdersPage() {
 
         {/* Para reportar un problema con un pedido puntual, el botón está en la
             tarjeta de ese pedido; este lleva a los casos ya radicados. */}
-        <Button variant="outline" size="md" className="shrink-0 self-start md:self-auto" onClick={() => router.push('/pqrs')}>
+        <Button data-tour="ordenes-pqrs" variant="outline" size="md" className="shrink-0 self-start md:self-auto" onClick={() => router.push('/pqrs')}>
           <LifeBuoy className="w-4 h-4" /> Mis PQRSF
         </Button>
       </div>
 
       <OrderStats stats={stats} />
 
+      <div data-tour="ordenes-filtros">
       <OrderFilters
         selectedStoreId={storeId}
         onStoreChange={setStoreId}
@@ -73,6 +74,7 @@ export default function OrdersPage() {
         onStatusChange={setStatus}
         onClear={handleClearFilters}
       />
+      </div>
 
       <div className="space-y-4 sm:space-y-6 min-h-[400px] relative">
         {loading ? (
@@ -96,6 +98,7 @@ export default function OrdersPage() {
               key={order.order_code ?? order.order_id}
               order={order}
               onRate={handleOpenRating}
+              onChanged={fetchOrders}
             />
           ))
         )}

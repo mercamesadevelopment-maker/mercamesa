@@ -111,7 +111,11 @@ export function Sidebar({
           isDesktop || mobileOpen ? 'translate-y-0' : '-translate-y-full'
         )}
       >
-      <div className="flex-grow py-6 px-3 space-y-2 overflow-y-auto scrollbar-hide">
+      {/* El recorrido guiado lo señala solo si se ve: en el celular, con el drawer cerrado, el paso sale centrado. */}
+      <div
+        data-tour={isDesktop || mobileOpen ? 'menu' : undefined}
+        className="flex-grow py-6 px-3 space-y-2 overflow-y-auto scrollbar-hide"
+      >
         {loading ? (
           <div className="space-y-2 px-1">
             {[...Array(5)].map((_, i) => (

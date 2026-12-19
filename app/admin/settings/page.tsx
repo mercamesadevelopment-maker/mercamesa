@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { FolderTree, Scale, LayoutGrid, FileCheck, Settings2, Store, Wallet, Users, IdCard, Percent, Gavel, LifeBuoy, Power } from 'lucide-react';
+import { FolderTree, Scale, LayoutGrid, FileCheck, Settings2, Store, Wallet, Users, IdCard, Percent, Gavel, LifeBuoy, Power, MapPinned } from 'lucide-react';
 import { fetchPlatformStatus } from '@/features/platform/services/platform.service';
 import { CategoriesTab } from './components/categories-tab';
 import { MeasurementUnitsTab } from './components/measurement-units-tab';
@@ -16,6 +16,7 @@ import { PricingTab } from './components/pricing-tab';
 import { LegalDocumentsTab } from './components/legal-documents-tab';
 import { PqrsSettingsTab } from './components/pqrs-settings-tab';
 import { PlatformPauseTab } from './components/platform-pause-tab';
+import { AddressChangeSettingsTab } from './components/address-change-settings-tab';
 
 type TabKey =
   | 'categories'
@@ -29,6 +30,7 @@ type TabKey =
   | 'order_min_price'
   | 'legal'
   | 'pqrs'
+  | 'address_change'
   | 'platform';
 
 const TABS: { key: TabKey; label: string; icon: React.ElementType; description: string; soloSuperadmin?: boolean }[] = [
@@ -102,6 +104,13 @@ const TABS: { key: TabKey; label: string; icon: React.ElementType; description: 
     icon: LifeBuoy,
     description:
       'Cuánto tiempo tiene el comprador para reclamar por un producto y cuánto el comercio para responder antes de que el caso pase a MercaMesa.',
+  },
+  {
+    key: 'address_change',
+    label: 'Cambio de dirección',
+    icon: MapPinned,
+    description:
+      'Cuántos minutos tiene el comprador, después de pagar, para cambiar la dirección de entrega. Se cierra antes si ya hay un domiciliario asignado.',
   },
   {
     key: 'platform',
@@ -204,6 +213,7 @@ function AdminSettingsContent() {
         {activeTab === 'order_min_price' && <OrderMinPriceTab />}
         {activeTab === 'legal' && <LegalDocumentsTab />}
         {activeTab === 'pqrs' && <PqrsSettingsTab />}
+        {activeTab === 'address_change' && <AddressChangeSettingsTab />}
         {activeTab === 'platform' && esSuperadmin && <PlatformPauseTab />}
       </div>
     </div>

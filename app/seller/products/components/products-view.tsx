@@ -174,7 +174,7 @@ export function ProductsView() {
           <h1 className="text-4xl font-display text-mm-g mb-2">Productos</h1>
           <p className="text-mm-txs">Gestiona tus productos, precios y existencias.</p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div data-tour="productos-excel" className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => setIsBulkImportOpen(true)} disabled={!storeId}>
             <Upload className="w-5 h-5 mr-1" /> Carga masiva
           </Button>
@@ -203,8 +203,8 @@ export function ProductsView() {
       </div>
 
       {/* Analytics Section */}
-      <div className="grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 min-w-0">
           <StockChart products={filteredProducts} />
         </div>
 

@@ -4,6 +4,8 @@ import { createSupabaseServiceClient } from '@/lib/supabase/service';
 import { INVOICE_LINK_COLUMNS, invoiceLinkFor, type SiigoInvoiceRow } from '@/lib/siigo/invoice-link';
 import { withItemImages } from '@/lib/orders/item-image';
 import { loadOrderItemImages } from '@/lib/orders/load-item-images';
+import { loadAddressChangeWindow } from '@/lib/orders/address-change-settings';
+import { cierreDeVentana } from '@/lib/orders/address-change-rules';
 
 export async function GET(request: Request) {
   try {
@@ -58,6 +60,24 @@ export async function GET(request: Request) {
     // La foto de cada producto, que la vista no trae.
     const imageByProduct = await loadOrderItemImages(service, (data ?? []).flatMap((o) => (o.products as any[]) ?? []));
 
+    // Hasta cuándo se puede cambiar la dirección de cada pedido pagado: la
+    // tarjeta muestra «Cambiar» solo dentro de ese tiempo.
+    const [{ data: pagos }, ventanaMin] = await Promise.all([
+      orderIds.length
+        ? service.from('orders').select('id, paid_at, payment_status, delivery_address_id').in('id', orderIds)
+        : Promise.resolve({ data: [] as any[] }),
+      loadAddressChangeWindow(service as any),
+    ]);
+    const cierrePorPedido = new Map(
+      (pagos ?? []).map((p: any) => [
+        p.id,
+        cierreDeVentana(
+          { paidAt: p.paid_at, deliveryAddressId: p.delivery_address_id, paymentStatus: p.payment_status },
+          ventanaMin
+        ),
+      ])
+    );
+
     const total = count || 0;
     const totalPages = Math.ceil(total / limit);
 
@@ -66,6 +86,7 @@ export async function GET(request: Request) {
         ...o,
         products: withItemImages(o.products as any[], imageByProduct),
         invoice: invoiceLinkFor(o.order_id ? invoiceByOrder.get(o.order_id) : null, 'buyer'),
+        address_change_until: (o.order_id && cierrePorPedido.get(o.order_id)) || null,
       })),
       meta: {
         total,
