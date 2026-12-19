@@ -124,6 +124,24 @@ describe('el aviso', () => {
     expect(cambio.domicilio).toBeNull();
   });
 
+  it('«producto cancelado» lleva qué se canceló y el saldo, sin estado nuevo', () => {
+    const cancelado = toAviso(
+      { ...ev, event_type: 'producto_cancelado', status_to: 'refund-1' },
+      toOrderDetail(rows),
+      r,
+      'MM-2026-000100-1',
+      null,
+      { productos: [{ nombre: 'Papa criolla', cantidad: 1, unidad: 'kg' }], saldo_abonado: 5000 }
+    );
+    expect(cancelado.estado_nuevo).toBeNull();
+    expect(cancelado).toMatchObject({
+      tipo: 'producto_cancelado',
+      producto_cancelado: { productos: [{ nombre: 'Papa criolla', cantidad: 1, unidad: 'kg' }], saldo_abonado: 5000 },
+    });
+    // Los demás avisos no traen ese bloque.
+    expect(aviso).not.toHaveProperty('producto_cancelado');
+  });
+
   it('«domicilio recogido» le lleva al comprador su código de entrega, y no el de recogida', () => {
     const codes: BookingCodes = { pickup_validation_code: '8765', validation_code: '4321', driver_name: 'Luis', vehicle_plates: 'ABC123' };
     const recogido = toAviso({ ...ev, event_type: 'domicilio_recogido' }, toOrderDetail(rows), r, 'MM-2026-000100-1', codes);

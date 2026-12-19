@@ -69,6 +69,27 @@ describe('buildCreditNotePayload', () => {
     expect(buildCreditNotePayload(ctx()).cost_center).toBe(10119);
   });
 
+  it('pedido completo después de cancelar una línea: lo que faltaba, como parcial y cuadrada', async () => {
+    // La factura: tomate 10.000 + cebolla 4.500 + domicilio 9.000 = 23.500. Ya se
+    // devolvió la cebolla (4.500 con sus gastos, digamos 4.800): falta 18.700.
+    const { buildCreditNotePayload } = await mapper({ SIIGO_NC_DOCUMENT_ID: '26737' });
+    const p = buildCreditNotePayload(
+      ctx({
+        invoiceRequest: facturaNueva,
+        scope: 'order',
+        products: 10000,
+        total: 18700,
+        items: [{ siigoCode: null, description: 'Tomate', quantity: 2, amount: 10000 }],
+      })
+    );
+    expect(p.reason).toBe('1');
+    expect(p.items).toEqual([
+      { code: 'PDT', description: 'Tomate', quantity: 2, price: 5000 },
+      { code: 'DOM-FACTURA', description: 'Domicilio', quantity: 1, price: 8700 },
+    ]);
+    expect(p.payments[0].value).toBe(18700);
+  });
+
   it('pedido completo: motivo 2 (anulación), las líneas de la factura y la UUID de la factura', async () => {
     const { buildCreditNotePayload } = await mapper({ SIIGO_NC_DOCUMENT_ID: '26737' });
     const p = buildCreditNotePayload(ctx());
