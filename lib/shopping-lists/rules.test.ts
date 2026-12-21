@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
 import {
   cartPlanSummary,
   itemsFromOrder,
@@ -7,7 +6,7 @@ import {
   mergeItem,
   ownerFirstName,
   planCartFromList,
-  SKIP_REASON_LABELS,
+  skipReasonLabel,
   validateListName,
   validateQuantity,
   type PlannableItem,
@@ -89,7 +88,8 @@ describe('planCartFromList', () => {
         item({ storeProductId: 'arracacha', name: 'Arracacha', quantity: 20, stock: 12, minQty: 20 }),
       ],
       [],
-      null
+      null,
+      9
     );
     expect(plan.add.map((a) => [a.item.name, a.qty])).toEqual([
       ['Yuca', 20],
@@ -108,7 +108,8 @@ describe('planCartFromList', () => {
         item({ storeProductId: 'c', storeId: 's3', pickupGroup: 'plaza-2' }),
       ],
       [],
-      null
+      null,
+      9
     );
     expect(plan.add.map((a) => a.item.storeProductId)).toEqual(['a', 'b']);
     expect(plan.skip.map((s) => [s.item.storeProductId, s.reason])).toEqual([
@@ -118,13 +119,13 @@ describe('planCartFromList', () => {
   });
 
   it('respeta el punto de lo que ya hay en la canasta', () => {
-    const plan = planCartFromList([item({ pickupGroup: 'plaza-1' })], ['s9'], 'plaza-2');
+    const plan = planCartFromList([item({ pickupGroup: 'plaza-1' })], ['s9'], 'plaza-2', 9);
     expect(plan.add).toHaveLength(0);
     expect(plan.skip[0].reason).toBe('otro_punto');
   });
 
   it('un punto desconocido no se mezcla', () => {
-    const plan = planCartFromList([item({ pickupGroup: null })], [], null);
+    const plan = planCartFromList([item({ pickupGroup: null })], [], null, 9);
     expect(plan.skip[0].reason).toBe('otro_punto');
   });
 
@@ -132,26 +133,32 @@ describe('planCartFromList', () => {
     const plan = planCartFromList(
       [item({ storeProductId: 'a', stock: 0 }), item({ storeProductId: 'b', quantity: 5, stock: 3 })],
       [],
-      null
+      null,
+      9
     );
     expect(plan.skip.map((s) => s.reason)).toEqual(['sin_stock']);
     expect(plan.add[0].qty).toBe(3);
   });
 
   it('respeta el máximo por pedido de la oferta', () => {
-    const plan = planCartFromList([item({ quantity: 5, stock: 10, offerMax: 2 })], [], null);
+    const plan = planCartFromList([item({ quantity: 5, stock: 10, offerMax: 2 })], [], null, 9);
     expect(plan.add[0].qty).toBe(2);
   });
 
-  it('no pasa del máximo de tiendas por pedido', () => {
-    const enCanasta = Array.from({ length: MAX_STORES_PER_ORDER }, (_, i) => `t${i}`);
+  it('no pasa del máximo de comercios por pedido que recibe', () => {
     const plan = planCartFromList(
-      [item({ storeProductId: 'a', storeId: 't0' }), item({ storeProductId: 'b', storeId: 'nueva' })],
-      enCanasta,
-      'plaza-1'
+      [
+        item({ storeProductId: 'a', storeId: 't0' }),
+        item({ storeProductId: 'b', storeId: 't1' }),
+        item({ storeProductId: 'c', storeId: 'nueva', name: 'Queso' }),
+      ],
+      ['t0'],
+      'plaza-1',
+      2
     );
-    expect(plan.add.map((a) => a.item.storeProductId)).toEqual(['a']);
+    expect(plan.add.map((a) => a.item.storeProductId)).toEqual(['a', 'b']);
     expect(plan.skip[0].reason).toBe('tope_tiendas');
+    expect(cartPlanSummary(plan)).toContain('Queso (pasa de 2 comercios)');
   });
 });
 
@@ -160,7 +167,8 @@ describe('cartPlanSummary', () => {
     const plan = planCartFromList(
       [item({ name: 'Papa' }), item({ storeProductId: 'b', name: 'Queso', stock: 0 })],
       [],
-      null
+      null,
+      9
     );
     expect(cartPlanSummary(plan)).toBe('Se agregó 1 producto. No entraron 1: Queso (sin existencias).');
   });
@@ -175,7 +183,8 @@ describe('ownerFirstName', () => {
 
 describe('textos de lo que no pasa a la canasta', () => {
   it('hablan de comercios, no de tiendas ni tenderos', () => {
-    for (const label of Object.values(SKIP_REASON_LABELS)) expect(label).not.toMatch(/tiend|tender/i);
-    expect(SKIP_REASON_LABELS.tope_tiendas).toBe(`pasa de ${MAX_STORES_PER_ORDER} comercios`);
+    const razones = ['no_disponible', 'sin_stock', 'bajo_minimo', 'otro_punto', 'tope_tiendas'] as const;
+    for (const r of razones) expect(skipReasonLabel(r, 9)).not.toMatch(/tiend|tender/i);
+    expect(skipReasonLabel('tope_tiendas', 9)).toBe('pasa de 9 comercios');
   });
 });

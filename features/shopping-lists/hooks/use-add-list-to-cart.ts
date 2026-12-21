@@ -3,6 +3,7 @@
 import { minQtyOf } from '@/lib/orders/product-minimum';
 import { useState } from 'react';
 import { useCart } from '@/features/cart/hooks/use-cart';
+import { useCartState } from '@/features/cart/cart-context';
 import { useSession } from '@/features/auth/session-context';
 import { fetchPickupGroup } from '@/features/cart/services/cart.service';
 import { displayPrice } from '@/lib/offers/display-price';
@@ -19,6 +20,7 @@ type Plannable = PlannableItem & { view: ShoppingListItemView };
  */
 export function useAddListToCart() {
   const { cart, addToCart } = useCart();
+  const { maxStores } = useCartState();
   const session = useSession();
   const [adding, setAdding] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export function useAddListToCart() {
         minQty: minQtyOf(view.product?.min_order_qty),
       }));
 
-      const plan = planCartFromList(plannable, tiendas, punto);
+      const plan = planCartFromList(plannable, tiendas, punto, maxStores);
       for (const { item, qty } of plan.add) {
         const product = item.view.product!;
         await addToCart(toCartProduct(product, session.role), qty, displayPrice(product, session.role).offerId);
