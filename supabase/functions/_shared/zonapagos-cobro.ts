@@ -32,6 +32,20 @@ export function montoACobrarOFallar(order: PedidoACobrar): number {
   return monto;
 }
 
+/**
+ * Lo que se cobra por un cambio de dirección: la diferencia del domicilio,
+ * leída del cambio guardado (`order_address_changes.difference`). Sin
+ * diferencia a pagar no se abre un pago.
+ */
+export function montoACobrarCambio(cambio: { difference: number | string; status: string }): number {
+  if (cambio.status !== 'pendiente_pago') {
+    throw new Error('Este cambio de dirección ya no espera pago. Revisa tu pedido en «Mis órdenes».');
+  }
+  const monto = Math.round((Number(cambio.difference) || 0) * 100) / 100;
+  if (!(monto > 0)) throw new Error('Este cambio de dirección no tiene nada que pagar.');
+  return monto;
+}
+
 /** Lo que manda el navegador. Su `total` se ignora a propósito. */
 export interface CompraDelNavegador {
   orderId: string;
@@ -45,6 +59,8 @@ export interface CompraDelNavegador {
   apellidoCliente?: string;
   telefonoCliente?: string;
   guardarTarjeta?: boolean;
+  /** Si paga la diferencia de un cambio de dirección (`order_address_changes.id`). */
+  cambioId?: string | null;
   /** Informativo: no se usa para cobrar. */
   total?: unknown;
 }
@@ -97,7 +113,7 @@ export function armarInicioPago(montoACobrarDelPedido: number, compra: CompraDel
       { int_codigo: 101, str_valor: '1' },
       { int_codigo: 102, str_valor: '1' },
       { int_codigo: 103, str_valor: '0' },
-      { int_codigo: 104, str_valor: `${config.appUrl}/orders/payment-status?order_id=${compra.orderId}` },
+      { int_codigo: 104, str_valor: urlDeRegreso(config.appUrl, compra) },
       // Mínimo de cada parte si el pago se divide; no puede pasar de lo que se cobra.
       { int_codigo: 105, str_valor: String(valorMinimoDeFraccion(montoACobrarDelPedido)) },
       { int_codigo: 106, str_valor: '3' },
@@ -108,6 +124,12 @@ export function armarInicioPago(montoACobrarDelPedido: number, compra: CompraDel
       ...(compra.guardarTarjeta ? [{ int_codigo: 200, str_valor: '1' }] : []),
     ],
   };
+}
+
+/** A dónde vuelve el comprador. Con un cambio de dirección, lleva su id para aplicarlo al volver. */
+export function urlDeRegreso(appUrl: string, compra: Pick<CompraDelNavegador, 'orderId' | 'cambioId'>): string {
+  const base = `${appUrl}/orders/payment-status?order_id=${compra.orderId}`;
+  return compra.cambioId ? `${base}&cambio=${encodeURIComponent(compra.cambioId)}` : base;
 }
 
 /** El cuerpo de `PagoAPTC` (tarjeta guardada), con el monto del pedido. */

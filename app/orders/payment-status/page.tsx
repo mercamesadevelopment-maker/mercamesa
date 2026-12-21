@@ -8,8 +8,18 @@ import { useSession } from '@/features/auth/session-context';
 import { useCartState } from '@/features/cart/cart-context';
 import { deleteCartForOrderDb, revertCartDb, fetchCart } from '@/features/cart/services/cart.service';
 import Link from 'next/link';
+import { AddressChangePaymentResult } from '@/features/orders/components/buyer/AddressChangePaymentResult';
 
 function PaymentStatusContent() {
+  const searchParams = useSearchParams();
+  const orderId = searchParams.get('order_id');
+  const cambio = searchParams.get('cambio');
+  // La diferencia del domicilio de un cambio de dirección: el pedido ya estaba pagado.
+  if (orderId && cambio) return <AddressChangePaymentResult orderId={orderId} changeId={cambio} />;
+  return <OrderPaymentStatus />;
+}
+
+function OrderPaymentStatus() {
   const session = useSession();
   const cartState = useCartState();
   const searchParams = useSearchParams();

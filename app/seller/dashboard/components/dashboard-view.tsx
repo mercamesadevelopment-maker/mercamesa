@@ -37,6 +37,7 @@ import { ORDER_STATUS_LABELS, type OrderStatus } from '@/app/orders/types/order.
 import { useSellerDashboard, type Trend } from '../hooks/use-seller-dashboard';
 import { useStockReminder } from '../hooks/use-stock-reminder';
 import { PriceStockReminder } from './price-stock-reminder';
+import { CarolinaCallout } from '@/features/meteor-chat/components/CarolinaCallout';
 
 const LOCAL_COLOR = '#4C7A5E';
 const DIGITAL_COLOR = '#E8734A';
@@ -76,22 +77,22 @@ export function DashboardView() {
   const channelTotal = metrics.localRevenue + metrics.digitalRevenue;
 
   return (
-    <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-12 bg-mm-gbg/10 min-h-screen">
+    <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-6 sm:space-y-12 bg-mm-gbg/10 min-h-screen">
       {reminder.visible && <PriceStockReminder onDismiss={reminder.dismiss} />}
 
       {/* Encabezado */}
-      <div className="relative overflow-hidden bg-mm-g rounded-[48px] p-8 lg:p-12 text-white shadow-2xl shadow-mm-g/20">
+      <div className="relative overflow-hidden bg-mm-g rounded-[32px] sm:rounded-[48px] p-6 sm:p-8 lg:p-12 text-white shadow-2xl shadow-mm-g/20">
         <div className="absolute top-0 right-0 w-64 h-64 bg-mm-oro opacity-10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-white opacity-5 rounded-full translate-y-1/2 -translate-x-1/3 blur-3xl" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
-          <div>
-            <div className="flex items-center gap-3 mb-4 flex-wrap">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 sm:gap-8">
+          <div className="min-w-0">
+            <div data-tour="selector-comercio" className="flex items-center gap-3 mb-4 flex-wrap w-full sm:w-fit max-w-full">
               {stores.length > 1 ? (
                 <select
                   value={storeId || ''}
                   onChange={(e) => selectStore(e.target.value)}
-                  className="bg-white/10 border border-white/20 rounded-2xl px-4 py-2 text-sm font-bold text-white outline-none cursor-pointer backdrop-blur-xl"
+                  className="w-full sm:w-auto max-w-full truncate bg-white/10 border border-white/20 rounded-2xl px-4 py-2 text-sm font-bold text-white outline-none cursor-pointer backdrop-blur-xl"
                 >
                   {stores.map((store) => (
                     <option key={store.id} value={store.id} className="text-mm-g">
@@ -100,15 +101,15 @@ export function DashboardView() {
                   ))}
                 </select>
               ) : (
-                <Badge variant="oro" className="px-4 py-1">
+                <Badge variant="oro" className="px-4 py-1 max-w-full truncate">
                   {storeName || 'Mi comercio'}
                 </Badge>
               )}
             </div>
-            <h1 className="text-5xl lg:text-6xl font-display mb-4 leading-tight">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display mb-3 sm:mb-4 leading-tight break-words">
               ¡Buen día{sellerName ? `, ${sellerName}` : ''}! 🥕
             </h1>
-            <p className="text-mm-gll text-lg max-w-md leading-relaxed opacity-90">
+            <p className="text-mm-gll text-base sm:text-lg max-w-md leading-relaxed opacity-90">
               {metrics.todayRevenue > 0 ? (
                 <>
                   Hoy llevas <span className="font-bold text-white">{formatCOP(metrics.todayRevenue)}</span>{' '}
@@ -125,52 +126,48 @@ export function DashboardView() {
                 'Todavía no registras ventas hoy.'
               )}
             </p>
-            <div className="flex flex-wrap gap-4 mt-10">
+            <div className="flex flex-wrap gap-4 mt-6 sm:mt-10">
               <Button
+                data-tour="ordenes"
                 size="lg"
-                className="rounded-[24px] px-8 h-14 text-lg bg-white text-mm-g hover:bg-mm-gbg shadow-xl shadow-black/10 transition-all active:scale-95 group"
-                onClick={() => router.push('/seller/sales')}
+                className="w-full sm:w-auto rounded-[24px] px-6 sm:px-8 h-12 sm:h-14 text-base sm:text-lg bg-white text-mm-g hover:bg-mm-gbg shadow-xl shadow-black/10 transition-all active:scale-95 group"
+                onClick={() => router.push('/seller/orders')}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-mm-g/10 flex items-center justify-center group-hover:rotate-12 transition-transform">
-                    <ShoppingCart className="w-4 h-4 text-mm-g" />
+                    <Package className="w-4 h-4 text-mm-g" />
                   </div>
-                  <span>Venta rápida en local</span>
+                  <span>Ver mis órdenes</span>
                 </div>
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="rounded-[24px] px-8 h-14 text-lg border-white/30 text-white hover:bg-white/10 transition-all shadow-lg active:scale-95"
-                onClick={() => router.push('/seller/orders')}
-              >
-                Órdenes
               </Button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white/10 backdrop-blur-xl p-6 rounded-3xl border border-white/20">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="min-w-0 bg-white/10 backdrop-blur-xl p-4 sm:p-6 rounded-3xl border border-white/20">
               <p className="text-[10px] font-black tracking-widest uppercase text-mm-gll mb-1">
                 Ventas en local
               </p>
-              <p className="text-2xl font-bold">{formatCOP(metrics.localRevenue)}</p>
+              <p className="text-xl sm:text-2xl font-bold truncate">{formatCOP(metrics.localRevenue)}</p>
             </div>
-            <div className="bg-mm-oro/20 backdrop-blur-xl p-6 rounded-3xl border border-mm-oro/30">
+            <div className="min-w-0 bg-mm-oro/20 backdrop-blur-xl p-4 sm:p-6 rounded-3xl border border-mm-oro/30">
               <p className="text-[10px] font-black tracking-widest uppercase text-mm-gll mb-1">
                 Pedidos digitales
               </p>
-              <p className="text-2xl font-bold">{formatCOP(metrics.digitalRevenue)}</p>
+              <p className="text-xl sm:text-2xl font-bold truncate">{formatCOP(metrics.digitalRevenue)}</p>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Que sepa que puede escribirle a Carolina desde aquí. */}
+      <CarolinaCallout variante="comercio" />
 
       {error && (
         <div className="bg-rl text-r text-sm font-medium px-6 py-4 rounded-3xl">{error}</div>
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div data-tour="metricas" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <KpiCard
           icon={<TrendingUp className="w-6 h-6" />}
           iconClass="bg-okl text-ok"
@@ -216,7 +213,7 @@ export function DashboardView() {
       </div>
 
       {/* Ingresos por día */}
-      <div className="bg-white p-8 lg:p-10 rounded-[48px] border border-mm-crd shadow-sm">
+      <div className="bg-white p-6 sm:p-8 lg:p-10 rounded-[32px] sm:rounded-[48px] border border-mm-crd shadow-sm">
         <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
           <div>
             <h3 className="text-2xl font-display text-mm-g">Ingresos por día</h3>
@@ -272,9 +269,9 @@ export function DashboardView() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
         {/* Comparativo por canal */}
-        <div className="lg:col-span-2 bg-white p-10 rounded-[48px] border border-mm-crd shadow-sm relative overflow-hidden">
+        <div className="lg:col-span-2 bg-white p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-mm-crd shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between mb-10 flex-wrap gap-4">
             <div>
               <h3 className="text-2xl font-display text-mm-g">Comparativo por canal</h3>
@@ -334,7 +331,7 @@ export function DashboardView() {
         </div>
 
         {/* Actividad reciente */}
-        <div className="bg-white p-10 rounded-[48px] border border-mm-crd shadow-sm flex flex-col">
+        <div className="bg-white p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-mm-crd shadow-sm flex flex-col">
           <div className="flex items-center justify-between mb-8">
             <h3 className="text-xl font-display text-mm-g">Actividad reciente</h3>
             <History className="w-5 h-5 text-mm-txw" />
@@ -399,7 +396,7 @@ export function DashboardView() {
       </div>
 
       {/* Menor stock */}
-      <div className="bg-white p-10 rounded-[48px] border border-mm-crd shadow-sm">
+      <div className="bg-white p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-mm-crd shadow-sm">
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-xl font-display text-mm-g">Menor stock</h3>
           {outOfStockCount > 0 ? (
@@ -417,7 +414,7 @@ export function DashboardView() {
             <p className="text-sm font-bold text-mm-g">Aún no tienes productos publicados</p>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {lowestStockProducts.map((product) => {
               const isOut = product.stock <= 0;
               return (
@@ -453,7 +450,7 @@ export function DashboardView() {
       </div>
 
       {/* Reputación */}
-      <div className="bg-white p-10 rounded-[48px] border border-mm-crd shadow-sm flex items-center gap-6 flex-wrap">
+      <div className="bg-white p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-mm-crd shadow-sm flex items-center gap-6 flex-wrap">
         <div className="w-14 h-14 bg-mm-orl rounded-2xl flex items-center justify-center text-mm-oro shrink-0">
           <Star className="w-7 h-7" />
         </div>

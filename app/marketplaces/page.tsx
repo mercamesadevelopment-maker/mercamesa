@@ -9,6 +9,8 @@ import { OfferDetailModal } from './components/OfferDetailModal';
 import { StoreOffer } from '@/features/offers/types/offer.types';
 import { PlazaList } from './components/PlazaList';
 import { ActiveOrdersSection } from '@/features/orders/components/buyer/ActiveOrdersSection';
+import { ProductQuickSearch } from '@/features/products/components/ProductQuickSearch';
+import { CarolinaCallout } from '@/features/meteor-chat/components/CarolinaCallout';
 
 export default function MarketplacesPage() {
   const router = useRouter();
@@ -19,6 +21,12 @@ export default function MarketplacesPage() {
     <div className="pb-24">
       {/* Lo primero al entrar: en qué va su pedido, si tiene uno en curso. */}
       <ActiveOrdersSection />
+
+      {/* Buscar un producto sin ir hasta /products. */}
+      <ProductQuickSearch />
+
+      {/* Que sepa que puede pedirle el mercado a Carolina desde la web. */}
+      <CarolinaCallout variante="comprador" contenedor="px-4 lg:px-8 max-w-7xl mx-auto pt-6" />
 
       {/* Mientras cargan se reserva el espacio de las cuatro tarjetas: si no, al
           llegar las ofertas empujan las plazas hacia abajo de golpe (CLS). */}
@@ -36,7 +44,7 @@ export default function MarketplacesPage() {
       {/* Ofertas del Día Section */}
       {!loading && offers.length > 0 && (
         <div className="px-4 lg:px-8 max-w-7xl mx-auto pt-8">
-          <div className="mb-12">
+          <div data-tour="ofertas" className="mb-12">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-6">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-display text-mm-g leading-tight">Ofertas del día</h2>
@@ -69,7 +77,9 @@ export default function MarketplacesPage() {
       )}
 
       {/* Rest of the original MarketView - now PlazaList */}
-      <PlazaList />
+      <div data-tour="plazas">
+        <PlazaList />
+      </div>
 
       <OfferDetailModal
         offer={selectedOffer}

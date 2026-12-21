@@ -1,6 +1,6 @@
 -- Cancelar una línea de un pedido pagado: saldo a favor, nota crédito, descuento
 -- al comercio, cantidad cancelada y aviso a Meteor. Y que no se abone dos veces.
--- Migración: 20261219090000_cancelar_linea_del_pedido.sql
+-- Migración: 20261221100000_cancelar_linea_del_pedido.sql
 
 begin;
 \ir _helpers/fixtures.inc

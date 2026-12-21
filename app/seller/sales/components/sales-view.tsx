@@ -192,7 +192,7 @@ export function SalesView() {
 
         {/* Right Side: Checkout Sidebar */}
         <div className="lg:col-span-5 space-y-6">
-          <form onSubmit={handleCheckout} className="bg-white rounded-[40px] border border-mm-crd shadow-xl overflow-hidden flex flex-col min-h-[600px]">
+          <form data-tour="ventas-nueva" onSubmit={handleCheckout} className="bg-white rounded-[40px] border border-mm-crd shadow-xl overflow-hidden flex flex-col min-h-[600px]">
             <div className="p-8 border-b border-mm-crd flex items-center justify-between bg-mm-gbg/10">
               <h3 className="text-xl font-display text-mm-g flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5" /> Nueva Venta

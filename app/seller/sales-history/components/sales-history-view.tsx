@@ -146,7 +146,7 @@ export function SalesHistoryView() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-          <div>
+          <div data-tour="historial-ventas">
             <h1 className="text-4xl font-display text-mm-g mb-2">Historial de Ventas</h1>
             <p className="text-mm-txs">Consulta y gestiona todos los registros de ventas directas e indirectas.</p>
           </div>

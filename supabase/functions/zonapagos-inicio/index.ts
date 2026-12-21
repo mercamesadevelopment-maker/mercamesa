@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { resolverPedido, verificarIntentosAbiertos } from '../_shared/zonapagos.ts'
-import { armarInicioPago, montoACobrarOFallar } from '../_shared/zonapagos-cobro.ts'
+import { armarInicioPago, montoACobrarCambio, montoACobrarOFallar } from '../_shared/zonapagos-cobro.ts'
 
 serve(async (req) => {
   const corsHeaders = {
@@ -44,6 +44,14 @@ serve(async (req) => {
 
     if (!user) {
       throw new Error('Usuario no autenticado')
+    }
+
+    // La diferencia del domicilio de un cambio de dirección: el pedido ya está
+    // pagado, así que va por su propio camino (`cobrarCambio`).
+    if (compraData.cambioId) {
+      return await cobrarCambio(supabase, user.id, compraData, {
+        idComercio, usuario, clave, codigoServicio, appUrl,
+      }, corsHeaders)
     }
 
     const { data: order, error: orderError } = await supabase
@@ -137,3 +145,76 @@ serve(async (req) => {
     })
   }
 })
+
+/**
+ * Abre el pago de la diferencia de un cambio de dirección
+ * (`lib/orders/address-change.ts`). El monto sale del cambio guardado. Cuando
+ * el pago se aprueba, el trigger `enqueue_siigo_invoice` lo pasa a
+ * «por aplicar» y le encola su propia factura.
+ */
+async function cobrarCambio(
+  supabase: any,
+  userId: string,
+  compraData: any,
+  config: { idComercio: number; usuario?: string; clave?: string; codigoServicio?: string; appUrl: string },
+  corsHeaders: Record<string, string>,
+) {
+  const leerCambio = async () => {
+    const { data, error } = await supabase
+      .from('order_address_changes')
+      .select('id, order_id, buyer_id, status, difference')
+      .eq('id', compraData.cambioId)
+      .maybeSingle()
+    if (error || !data || data.order_id !== compraData.orderId || data.buyer_id !== userId) {
+      throw new Error('Cambio de dirección no encontrado')
+    }
+    return data
+  }
+
+  // Un intento anterior de esta misma diferencia puede estar ya pagado o en curso.
+  await verificarIntentosAbiertos(supabase, compraData.orderId)
+  const cambio = await leerCambio()
+
+  const { data: enCurso } = await supabase
+    .from('payments')
+    .select('id')
+    .eq('address_change_id', cambio.id)
+    .eq('status', 'processing')
+    .limit(1)
+  if (enCurso && enCurso.length > 0) {
+    throw new Error('Hay un pago de este cambio en proceso con tu banco. Espera unos minutos a que se confirme.')
+  }
+
+  const monto = montoACobrarCambio(cambio)
+  const payload = armarInicioPago(
+    monto,
+    { ...compraData, descripcion: compraData.descripcion || 'Cambio de dirección MercaMesa' },
+    config,
+  )
+
+  const respuesta = await fetch('https://www.zonapagos.com/Apis_CicloPago/api/InicioPago', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const result = await respuesta.json()
+  const paymentUrl = result?.str_url || result?.url_pago || result?.str_url_pago
+
+  if (paymentUrl) {
+    const { error } = await supabase.from('payments').insert({
+      order_id: compraData.orderId,
+      address_change_id: cambio.id,
+      provider: 'zonapagos',
+      str_id_pago: compraData.idPago,
+      status: 'pending',
+      amount: monto,
+      payment_url: paymentUrl,
+    })
+    if (error) console.error('Error inserting address change payment:', error)
+  }
+
+  return new Response(JSON.stringify(result), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    status: 200,
+  })
+}

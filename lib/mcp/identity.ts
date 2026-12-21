@@ -93,29 +93,49 @@ export async function identifyByPhone(service: SupabaseClient<any>, phone: strin
 
   const elegido = pickProfile((data ?? []) as unknown as ProfileRow[]);
   if ('ok' in elegido) return elegido;
+  return { ok: true, user: await cargarUsuario(service, elegido) };
+}
 
+/**
+ * Quién escribe desde el chat de Carolina dentro de MercaMesa: el id lo firmó
+ * MercaMesa y lo comprobó Meteor (`lib/mcp/request-identity.ts`), así que no se
+ * exige teléfono verificado.
+ */
+export async function identifyById(service: SupabaseClient<any>, userId: string): Promise<IdentityResult> {
+  const { data, error } = await service
+    .from('profiles')
+    .select('id, full_name, roles ( name )')
+    .eq('id', userId)
+    .eq('is_active', true)
+    .maybeSingle();
+  if (error) throw new Error(`No se pudo buscar el usuario: ${error.message}`);
+  if (!data) {
+    return { ok: false, code: 'NO_IDENTIFICADO', message: 'No hay ninguna cuenta activa para el usuario del chat.' };
+  }
+  return { ok: true, user: await cargarUsuario(service, data as unknown as ProfileRow) };
+}
+
+/** Las tiendas y plazas del perfil elegido. */
+async function cargarUsuario(service: SupabaseClient<any>, perfil: ProfileRow): Promise<McpUser> {
   const [{ data: tiendas }, { data: plazas }] = await Promise.all([
-    service.from('store_members').select('stores ( id, name )').eq('user_id', elegido.id),
+    service.from('store_members').select('stores ( id, name )').eq('user_id', perfil.id),
     service
       .from('marketplace_staff')
       .select('role, marketplaces ( id, name )')
-      .eq('user_id', elegido.id)
+      .eq('user_id', perfil.id)
       .eq('is_active', true),
   ]);
 
   return {
-    ok: true,
-    user: {
-      userId: elegido.id,
-      fullName: elegido.full_name ?? '',
-      role: elegido.roles?.name ?? 'buyer',
-      stores: (tiendas ?? [])
-        .map((t: any) => t.stores)
-        .filter(Boolean)
-        .map((s: any) => ({ id: s.id, name: s.name })),
-      marketplaces: (plazas ?? [])
-        .filter((p: any) => p.marketplaces)
-        .map((p: any) => ({ id: p.marketplaces.id, name: p.marketplaces.name, role: p.role })),
-    },
+    userId: perfil.id,
+    fullName: perfil.full_name ?? '',
+    role: perfil.roles?.name ?? 'buyer',
+    stores: (tiendas ?? [])
+      .map((t: any) => t.stores)
+      .filter(Boolean)
+      .map((s: any) => ({ id: s.id, name: s.name })),
+    marketplaces: (plazas ?? [])
+      .filter((p: any) => p.marketplaces)
+      .map((p: any) => ({ id: p.marketplaces.id, name: p.marketplaces.name, role: p.role })),
   };
 }

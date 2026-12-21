@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Tag, Plus, Trash2, Edit2, ArrowLeft } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { Tag, Plus, Trash2, Edit2 } from 'lucide-react';
 import { useOffers } from '../hooks/use-offers';
 import { OfferModal } from '@/features/offers/components/OfferModal';
 import { StoreOffer } from '@/features/offers/types/offer.types';
@@ -16,7 +15,6 @@ import {
 } from '@/features/offers/utils/offer-display-status';
 
 export function OffersView() {
-  const router = useRouter();
   const {
     offers,
     saveOffer,
@@ -104,12 +102,6 @@ export function OffersView() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push('/seller/sales')}
-            className="p-2.5 hover:bg-mm-gbg rounded-full text-mm-g transition-colors border border-mm-crd shadow-sm"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
           <div>
             <h1 className="text-4xl font-display text-mm-g mb-2">Ofertas por Comercio</h1>
             <p className="text-mm-txs">Registra y administra ofertas y promociones especiales.</p>
@@ -132,7 +124,7 @@ export function OffersView() {
           )}
         </div>
 
-        <Button onClick={() => { setEditingOffer(null); setIsModalOpen(true); }} className="shadow-lg shadow-mm-g/10">
+        <Button data-tour="ofertas-crear" onClick={() => { setEditingOffer(null); setIsModalOpen(true); }} className="shadow-lg shadow-mm-g/10">
           <Plus className="w-5 h-5 mr-1" /> Crear Oferta
         </Button>
       </div>

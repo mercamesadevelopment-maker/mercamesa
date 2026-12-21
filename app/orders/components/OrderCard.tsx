@@ -36,10 +36,13 @@ import { usePayOrder, isPayable } from '@/features/orders/hooks/use-pay-order';
 import { PqrsFormModal } from '@/features/pqrs/components/PqrsFormModal';
 import { orderItemQtyLabel } from '@/lib/orders/item-image';
 import { ProductThumb } from '@/components/ui/product-thumb';
+import { ChangeAddressLink } from '@/features/orders/components/buyer/ChangeAddressLink';
 
 interface OrderCardProps {
   order: OrderDetail;
   onRate?: (storeId: string) => void;
+  /** Algo del pedido cambió (la dirección): vuelve a cargar la lista. */
+  onChanged?: () => void;
 }
 
 export const ORDER_STATUS_CONFIG: Record<OrderStatus, { color: string; icon: any }> = {
@@ -62,7 +65,13 @@ const FOOTER_BUTTON_CLASS = 'flex-1 sm:flex-none whitespace-nowrap';
 export function OrderCard({
   order,
   onRate,
+  onChanged,
 }: OrderCardProps) {
+  const [avisoCambio, setAvisoCambio] = useState<string | null>(null);
+  const alCambiarDireccion = (mensaje: string) => {
+    setAvisoCambio(mensaje);
+    onChanged?.();
+  };
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
@@ -212,6 +221,12 @@ export function OrderCard({
                 {order.neighborhood},{' '}
                 {order.municipality}
               </p>
+              <ChangeAddressLink
+                orderId={order.order_id}
+                until={order.address_change_until}
+                onChanged={alCambiarDireccion}
+              />
+              {avisoCambio && <p className="mt-1 text-xs font-semibold text-salvia">{avisoCambio}</p>}
             </div>
           </div>
 
@@ -375,6 +390,7 @@ export function OrderCard({
         isOpen={showDetail}
         onClose={() => setShowDetail(false)}
         order={order}
+        onAddressChanged={alCambiarDireccion}
         onReport={() => {
           setShowDetail(false);
           setShowReport(true);

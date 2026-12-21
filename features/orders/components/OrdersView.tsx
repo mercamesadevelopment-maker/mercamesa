@@ -205,7 +205,7 @@ export function OrdersView({
             </div>
           )}
 
-          <div className="flex flex-col gap-1 min-w-[200px]">
+          <div data-tour="ordenes-estados" className="flex flex-col gap-1 min-w-[200px]">
             <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Filtrar por Estado</label>
             <select
               value={filterStatus}

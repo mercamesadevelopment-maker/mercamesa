@@ -217,7 +217,7 @@ export async function obtenerPerfilDePago(): Promise<PerfilDePago> {
  */
 export async function iniciarPagoDeOrden(
   orderId: string,
-  opciones: { perfil?: PerfilDePago; storeName?: string; guardarTarjeta?: boolean } = {}
+  opciones: { perfil?: PerfilDePago; storeName?: string; guardarTarjeta?: boolean; cambioId?: string } = {}
 ): Promise<string> {
   const perfil = opciones.perfil ?? (await obtenerPerfilDePago())
 
@@ -237,6 +237,7 @@ export async function iniciarPagoDeOrden(
     apellidoCliente: perfil.apellido,
     telefonoCliente: perfil.telefono,
     guardarTarjeta: opciones.guardarTarjeta ?? false,
+    ...(opciones.cambioId ? { cambioId: opciones.cambioId } : {}),
   })
 
   const paymentUrl = getPaymentUrl(result)
@@ -251,4 +252,13 @@ export async function iniciarPagoDeOrden(
       ? result.mensaje
       : 'No se obtuvo URL de pago'
   throw new Error(detalle)
+}
+
+/**
+ * Abre el pago de la diferencia del domicilio de un cambio de dirección. El
+ * monto lo lee `zonapagos-inicio` del cambio guardado; al volver, la página del
+ * estado del pago lo aplica (`?cambio=`).
+ */
+export async function iniciarPagoDeCambio(orderId: string, cambioId: string): Promise<string> {
+  return iniciarPagoDeOrden(orderId, { cambioId, storeName: 'Cambio de dirección' })
 }

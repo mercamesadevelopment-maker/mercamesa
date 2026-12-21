@@ -5,4 +5,6 @@ export interface BuyerProfile {
   name: string;
   email: string;
   avatar: string;
+  /** Recorridos guiados ya vistos (`profiles.onboarding_seen`, claves de `lib/onboarding/tours.ts`). */
+  onboardingSeen?: string[];
 }

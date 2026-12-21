@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Search, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import {
   usePublicProducts,
@@ -29,11 +30,22 @@ const ORDEN: Record<Exclude<OrdenUI, ''>, { sort: 'name' | 'price'; dir: 'asc' |
 
 const ITEMS_PER_PAGE = 20;
 
+/** `useSearchParams` pide un límite de Suspense: sin él, Next no puede pre-renderizar la página. */
 export default function ProductsPage() {
+  return (
+    <Suspense fallback={<div className="p-4 sm:p-8"><ProductsPageSkeleton /></div>}>
+      <ProductsPageContent />
+    </Suspense>
+  );
+}
+
+function ProductsPageContent() {
   const { products, total, sugerido, loading, error, fetchProducts } = usePublicProducts();
   const categorias = useVitrinaCategorias();
+  const searchParams = useSearchParams();
 
-  const [search, setSearch] = useState('');
+  // `?q=` llega del buscador de Plazas («Ver los N resultados»).
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
   const [minPrice, setMinPrice] = useState<number | ''>('');
   const [maxPrice, setMaxPrice] = useState<number | ''>('');
   const filtro = useCategoryFilter();
@@ -99,7 +111,7 @@ export default function ProductsPage() {
         <>
 
       <div className="space-y-6">
-        <div className="flex flex-col lg:flex-row gap-6">
+        <div data-tour="productos-buscar" className="flex flex-col lg:flex-row gap-6">
           <div className="relative flex-grow">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-mm-txw" />
             <input
@@ -147,6 +159,7 @@ export default function ProductsPage() {
           </div>
         </div>
 
+        <div data-tour="productos-categorias">
         <CategoryFilter
           categories={categorias}
           category={filtro.category}
@@ -154,6 +167,7 @@ export default function ProductsPage() {
           onCategoryChange={filtro.setCategory}
           onSubcategoryChange={filtro.setSubcategory}
         />
+        </div>
       </div>
 
       {sugerido && search.trim() && <SimilarResultsNotice search={search} />}
