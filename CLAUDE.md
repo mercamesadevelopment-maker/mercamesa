@@ -475,6 +475,11 @@ Detalles:
 - **Listas de compras:** suben la cantidad al mínimo.
 - **MCP:** responde `cantidad_minima`.
 
+**Máximo de comercios por pedido:** `order_store_limit_history` (Parametrización → Reglas del pedido, de 1 a 50; la
+fila más reciente manda), con `loadMaxStoresPerOrder` (`lib/orders/store-limit-settings.ts`). Lo aplica
+`buildOrderDraft`; la canasta lo lee una vez por sesión (`useCartState().maxStores`) para avisar antes, y Carolina lo
+recibe en `reglas_de_compra`.
+
 El mínimo por comercio en valor y peso (`stores.min_order_price`, `min_order_weight_kg` y `order_min_weight_kg`) duró una
 versión. El cliente quería «20 kg de cada producto», no un total por comercio. Esas columnas ya no se usan y se borran
 en una migración aparte.

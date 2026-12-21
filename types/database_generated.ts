@@ -1800,6 +1800,38 @@ export type Database = {
           },
         ]
       }
+      order_store_limit_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          max_stores: number
+          notes: string | null
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          max_stores: number
+          notes?: string | null
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          max_stores?: number
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_store_limit_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           address_change_fee: number

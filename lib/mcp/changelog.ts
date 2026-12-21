@@ -45,6 +45,19 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.7.1',
+    fecha: '2026-12-21',
+    resumen: 'El máximo de comercios por pedido ya no es fijo: lo ajusta MercaMesa en Parametrización.',
+    cambios: [
+      {
+        tipo: 'cambio',
+        donde: 'reglas_de_compra y crear_orden',
+        detalle:
+          '`maximo_tiendas_por_pedido` es el valor vigente de Parametrización → Reglas del pedido (hoy 9, entre 1 y 50) y puede cambiar sin aviso. Léelo de `reglas_de_compra` antes de armar un pedido de varios comercios; no lo des por fijo. `crear_orden` rechaza con el mismo tope.',
+      },
+    ],
+  },
+  {
     version: '3.7.0',
     fecha: '2026-12-19',
     resumen: 'El comercio puede cancelar un producto del pedido o el pedido entero de un solo comercio; aviso `producto_cancelado`.',

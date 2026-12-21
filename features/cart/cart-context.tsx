@@ -1,11 +1,16 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo, useReducer, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useReducer, useState, ReactNode } from 'react';
 import { useSession } from '@/features/auth/session-context';
-import { fetchCart, recoverAbandonedCartDb } from './services/cart.service';
+import { fetchCart, fetchMaxStoresPerOrder, recoverAbandonedCartDb } from './services/cart.service';
+import { DEFAULT_MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
 import { EMPTY_CART, cartReducer, type CartAction, type CartState } from './utils/cart-reducer';
 
-type CartContextValue = CartState & { dispatch: React.Dispatch<CartAction> };
+type CartContextValue = CartState & {
+  dispatch: React.Dispatch<CartAction>;
+  /** Cuántos comercios caben en un pedido (Parametrización → Reglas del pedido). */
+  maxStores: number;
+};
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
@@ -14,6 +19,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(cartReducer, EMPTY_CART);
   const { isLoggedIn, profile } = useSession();
   const userId = isLoggedIn ? profile.id : '';
+  const [maxStores, setMaxStores] = useState(DEFAULT_MAX_STORES_PER_ORDER);
+
+  // El tope se lee una vez por sesión. Si no se puede, queda el respaldo: es un
+  // aviso temprano, y el servidor lo vuelve a comprobar al cotizar.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelado = false;
+    fetchMaxStoresPerOrder()
+      .then((n) => {
+        if (!cancelado) setMaxStores(n);
+      })
+      .catch((e) => console.error('No se pudo leer el máximo de comercios por pedido:', e));
+    return () => {
+      cancelado = true;
+    };
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) {
@@ -48,7 +69,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
-  const value = useMemo(() => ({ ...state, dispatch }), [state]);
+  const value = useMemo(() => ({ ...state, dispatch, maxStores }), [state, maxStores]);
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 

@@ -1,6 +1,7 @@
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { productMinQty } from '@/lib/orders/product-minimum';
 import { loadOrderMinPrice } from '@/lib/pricing/settings';
+import { loadMaxStoresPerOrder } from '@/lib/orders/store-limit-settings';
 import { CartItem } from '@/features/cart/types/cart.types';
 import { getSupabaseImageUrl, PRESET_THUMBNAIL } from '@/lib/supabase/supabase-image';
 
@@ -511,4 +512,9 @@ export async function deleteCartForOrderDb(orderId: string): Promise<void> {
  */
 export async function fetchOrderMinPrice(): Promise<number | null> {
   return loadOrderMinPrice(createSupabaseBrowserClient());
+}
+
+/** El máximo de comercios por pedido. Igual que el mínimo: un aviso; decide el servidor. */
+export async function fetchMaxStoresPerOrder(): Promise<number> {
+  return loadMaxStoresPerOrder(createSupabaseBrowserClient());
 }

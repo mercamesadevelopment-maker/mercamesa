@@ -4,7 +4,7 @@
  * Un renglón es un producto de una tienda (`store_products`) con su cantidad,
  * igual que la canasta. Las comparten el servidor y la interfaz.
  */
-import { MAX_STORES_PER_ORDER, maxQtyFor } from '@/lib/offers/offer-limit';
+import { maxQtyFor } from '@/lib/offers/offer-limit';
 
 export const LIST_NAME_MAX = 80;
 export const LIST_QTY_MAX = 9999;
@@ -76,37 +76,45 @@ export interface PlannableItem {
 
 export type SkipReason = 'no_disponible' | 'sin_stock' | 'bajo_minimo' | 'otro_punto' | 'tope_tiendas';
 
-export const SKIP_REASON_LABELS: Record<SkipReason, string> = {
+const SKIP_REASON_LABELS: Record<Exclude<SkipReason, 'tope_tiendas'>, string> = {
   no_disponible: 'ya no está disponible',
   sin_stock: 'sin existencias',
   bajo_minimo: 'no hay existencias para su cantidad mínima',
   otro_punto: 'es de otra plaza',
-  tope_tiendas: `pasa de ${MAX_STORES_PER_ORDER} comercios`,
 };
+
+/** Por qué no entró un renglón. El tope de comercios es el de Parametrización. */
+export function skipReasonLabel(reason: SkipReason, maxStores: number): string {
+  return reason === 'tope_tiendas' ? `pasa de ${maxStores} comercios` : SKIP_REASON_LABELS[reason];
+}
 
 export interface CartPlan<T extends PlannableItem = PlannableItem> {
   /** Lo que entra, con la cantidad ya ajustada a las existencias y al máximo de la oferta. */
   add: { item: T; qty: number }[];
   skip: { item: T; reason: SkipReason }[];
+  /** El máximo de comercios con que se armó, para decirlo en el resumen. */
+  maxStores: number;
 }
 
 /**
  * Qué renglones de la lista entran a la canasta.
  *
  * Mismas reglas que agregar uno por uno (`useCart().addToCart`): un pedido sale
- * desde un solo punto de recogida y lleva a lo sumo `MAX_STORES_PER_ORDER`
- * tiendas. El punto es el de la canasta; si está vacía, el del primer renglón
+ * desde un solo punto de recogida y lleva a lo sumo `maxStores` comercios
+ * (Parametrización → Reglas del pedido). El punto es el de la canasta; si está vacía, el del primer renglón
  * que se puede agregar.
  *
  * @param cartStores Las tiendas que ya hay en la canasta.
  * @param cartPickupGroup El punto de recogida de la canasta, o `null` si está vacía.
+ * @param maxStores Cuántos comercios caben en un pedido (`loadMaxStoresPerOrder`).
  */
 export function planCartFromList<T extends PlannableItem>(
   items: T[],
   cartStores: string[],
-  cartPickupGroup: string | null
+  cartPickupGroup: string | null,
+  maxStores: number
 ): CartPlan<T> {
-  const plan: CartPlan<T> = { add: [], skip: [] };
+  const plan: CartPlan<T> = { add: [], skip: [], maxStores };
   const tiendas = new Set(cartStores.map(String));
   let punto = cartStores.length > 0 ? cartPickupGroup : null;
   const canastaVacia = cartStores.length === 0;
@@ -139,7 +147,7 @@ export function planCartFromList<T extends PlannableItem>(
     }
 
     const storeId = String(item.storeId);
-    if (!tiendas.has(storeId) && tiendas.size >= MAX_STORES_PER_ORDER) {
+    if (!tiendas.has(storeId) && tiendas.size >= maxStores) {
       plan.skip.push({ item, reason: 'tope_tiendas' });
       continue;
     }
@@ -160,7 +168,7 @@ export function cartPlanSummary(plan: CartPlan): string {
   else partes.push('No se agregó ningún producto.');
 
   if (plan.skip.length > 0) {
-    const detalle = plan.skip.map(({ item, reason }) => `${item.name} (${SKIP_REASON_LABELS[reason]})`).join(', ');
+    const detalle = plan.skip.map(({ item, reason }) => `${item.name} (${skipReasonLabel(reason, plan.maxStores)})`).join(', ');
     partes.push(`No entraron ${plan.skip.length}: ${detalle}.`);
   }
 
