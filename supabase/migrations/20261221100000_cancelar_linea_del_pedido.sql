@@ -11,9 +11,7 @@
 -- ---------------------------------------------------------------------------
 -- La devolución por una línea cancelada
 -- ---------------------------------------------------------------------------
--- `address_change` es de 20261219100000_cambio_de_direccion.sql, que está en
--- `development` y llega a producción después de este arreglo: se deja admitido
--- desde ya para que el orden en que corran no quite ninguno.
+-- Los mismos orígenes de 20261219100000_cambio_de_direccion.sql, más `item_cancel`.
 alter table public.order_refunds drop constraint if exists order_refunds_origin_check;
 alter table public.order_refunds add constraint order_refunds_origin_check
   check (origin in ('pqrs', 'store_cancel', 'item_cancel', 'address_change'));
