@@ -24,12 +24,19 @@ export interface BookingCodes {
  * El único código que lleva un aviso del comprador es el suyo, el de entrega, y
  * solo en `domicilio_recogido`: cuando el mensajero ya va hacia él.
  */
+/** Lo que se canceló de un pedido y lo abonado, para `producto_cancelado`. */
+export interface CancelledItems {
+  productos: { nombre: string; cantidad: number; unidad: string }[];
+  saldo_abonado: number;
+}
+
 export function toAviso(
   ev: EventRow,
   detail: BuyerOrderDetail,
   recipient: Recipient,
   partCode: string | null,
-  booking: BookingCodes | null = null
+  booking: BookingCodes | null = null,
+  cancelled: CancelledItems | null = null
 ) {
   const pedido = toOrderDetailView(detail);
   const partes = pedido.partes.map(({ historial: _historial, ...p }) => p);
@@ -45,10 +52,15 @@ export function toAviso(
     // Desde qué línea de Meteor se escribe.
     linea: lineaFor('comprador'),
     ocurrio_en: ev.created_at,
-    estado_nuevo: ev.status_to ? { estado: ev.status_to, estado_texto: ORDER_STATUS_LABELS[ev.status_to] ?? ev.status_to } : null,
+    // En `producto_cancelado`, `status_to` es la devolución, no un estado.
+    estado_nuevo:
+      ev.status_to && ev.event_type !== 'producto_cancelado'
+        ? { estado: ev.status_to, estado_texto: ORDER_STATUS_LABELS[ev.status_to] ?? ev.status_to }
+        : null,
     parte: parte ? { codigo: parte.codigo, tienda: parte.tienda } : null,
     destinatario: { telefono: recipient.phone, nombre: recipient.full_name ?? '', rol: 'comprador' as const },
     pedido: { ...pedido, partes },
+    ...(ev.event_type === 'producto_cancelado' ? { producto_cancelado: cancelled } : {}),
     domicilio: domicilio
       ? {
           seguimiento: domicilio.seguimiento,

@@ -10,6 +10,7 @@ import {
   toStorePayoutAviso,
   type Aviso,
   type BookingCodes,
+  type CancelledItems,
   type StorePayoutContext,
 } from './build-payload';
 import { pickupRecipients, profilesByIds, type PickupRecipient } from './recipients';
@@ -58,6 +59,33 @@ async function readBookings(service: SupabaseClient<any>, events: EventRow[]): P
     if (!byKey.has(key)) byKey.set(key, r as BookingCodes);
   }
   return byKey;
+}
+
+/** La devolución de cada `producto_cancelado` (su `status_to`): qué se canceló y cuánto se abonó. */
+async function readCancelledItems(service: SupabaseClient<any>, events: EventRow[]): Promise<Map<string, CancelledItems>> {
+  const ids = [
+    ...new Set(events.filter((e) => e.event_type === 'producto_cancelado' && e.status_to).map((e) => e.status_to as string)),
+  ];
+  const byId = new Map<string, CancelledItems>();
+  if (ids.length === 0) return byId;
+
+  const { data, error } = await service
+    .from('order_refunds')
+    .select('id, total_amount, order_refund_items ( quantity, order_items ( catalog_name, unit_name ) )')
+    .in('id', ids);
+  if (error) throw new Error(`No se pudieron leer los productos cancelados: ${error.message}`);
+
+  for (const r of data ?? []) {
+    byId.set((r as any).id, {
+      productos: ((r as any).order_refund_items ?? []).map((i: any) => ({
+        nombre: i.order_items?.catalog_name ?? '',
+        cantidad: Number(i.quantity),
+        unidad: i.order_items?.unit_name ?? '',
+      })),
+      saldo_abonado: Number((r as any).total_amount),
+    });
+  }
+  return byId;
 }
 
 /** Lo marcado como pagado en un clic (`paid_batch`) para un comercio, con los códigos de sus pedidos. */
@@ -161,6 +189,7 @@ export async function readFeed(
   const partCodeById = new Map((parts ?? []).map((p: any) => [p.id, p.code as string]));
 
   const bookings = await readBookings(service, events);
+  const cancelledItems = await readCancelledItems(service, events);
 
   // El pedido nuevo para las tiendas: las partes de los pedidos recién pagados y su equipo.
   const confirmedOrderIds = [...new Set(events.filter((e) => e.event_type === 'pedido_confirmado').map((e) => e.order_id))];
@@ -292,7 +321,8 @@ export async function readFeed(
         detail,
         recipient!,
         ev.store_order_id ? partCodeById.get(ev.store_order_id) ?? null : null,
-        bookings.get(bookingKey(ev.order_id, ev.store_order_id)) ?? null
+        bookings.get(bookingKey(ev.order_id, ev.store_order_id)) ?? null,
+        ev.status_to ? cancelledItems.get(ev.status_to) ?? null : null
       )
     );
   }

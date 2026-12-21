@@ -57,15 +57,22 @@ export function buildCreditNotePayload(ctx: CreditNoteContext): SiigoCreditNoteP
 
   let items: SiigoCreditNoteItem[];
 
-  if (ctx.scope === 'order') {
-    // El pedido completo: se devuelve la factura entera, línea por línea. Sirve
-    // igual para una factura vieja y una nueva.
-    items = ctx.invoiceRequest.items.map((i) => ({
-      code: i.code,
-      description: i.description,
-      quantity: i.quantity,
-      price: money(i.taxed_price ?? i.price ?? 0),
-    }));
+  // El pedido completo: se devuelve la factura entera, línea por línea. Sirve
+  // igual para una factura vieja y una nueva. Pero si antes ya se devolvió una
+  // parte (una línea cancelada, un caso), lo que falta no es la factura entera:
+  // se arma como una parcial, con los productos que quedaban y el resto en
+  // «Domicilio».
+  const facturaEntera = ctx.invoiceRequest.items.map((i) => ({
+    code: i.code,
+    description: i.description,
+    quantity: i.quantity,
+    price: money(i.taxed_price ?? i.price ?? 0),
+  }));
+  const esFacturaEntera =
+    ctx.scope === 'order' && money(facturaEntera.reduce((s, i) => s + i.price * i.quantity, 0)) === money(ctx.total);
+
+  if (esFacturaEntera) {
+    items = facturaEntera;
   } else if (isThirdPartyInvoice(ctx)) {
     items = partialItemsThirdParty(ctx);
   } else {
@@ -90,7 +97,7 @@ export function buildCreditNotePayload(ctx: CreditNoteContext): SiigoCreditNoteP
     ...(SIIGO_NC_USES_COST_CENTER && ctx.invoiceRequest.cost_center
       ? { cost_center: ctx.invoiceRequest.cost_center }
       : {}),
-    reason: ctx.scope === 'order' ? SIIGO_NC_REASON_FULL : SIIGO_NC_REASON_PARTIAL,
+    reason: esFacturaEntera ? SIIGO_NC_REASON_FULL : SIIGO_NC_REASON_PARTIAL,
     observations: `Devolución ${ctx.pqrsCode} del pedido ${ctx.orderCode} - Mercamesa`,
     stamp: { send: SIIGO_STAMP_SEND },
     mail: { send: SIIGO_MAIL_SEND },

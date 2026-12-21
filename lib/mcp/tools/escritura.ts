@@ -156,8 +156,8 @@ export function registerEscritura(server: McpServer) {
       title: 'Cancelar la parte de un comercio',
       description:
         'Lo único que hoy se puede cambiar de un pedido ya hecho: que el comercio de la persona del teléfono cancele SU parte de un pedido ' +
-        'de varios comercios porque no puede cumplir (`accion: cancelar_parte`). El resto del pedido sigue y al comprador se le abona como ' +
-        'saldo a favor lo que pagó por esa parte. El comprador no puede cambiar ni cancelar un pedido por aquí: si ya pagó, se radica un ' +
+        'porque no puede cumplir (`accion: cancelar_parte`). En un pedido de varios comercios el resto sigue; en uno de un solo comercio se ' +
+        'cancela el pedido. Al comprador se le abona como saldo a favor lo que pagó por esa parte (con domicilio, si ya no sale nada). El comprador no puede cambiar ni cancelar un pedido por aquí: si ya pagó, se radica un ' +
         'caso (registrar_caso); si no ha pagado, el pedido vence solo y no se le cobra. Primero sin `confirmar`, para ver qué pasa; luego ' +
         'con `confirmar: true`.',
       inputSchema: z.object({
@@ -189,7 +189,7 @@ export function registerEscritura(server: McpServer) {
                   parte: parte.code,
                   estado_actual: statusLabel(parte.status),
                   que_pasa:
-                    'La parte queda cancelada, el resto del pedido sigue, y al comprador se le abona como saldo a favor lo que pagó por ella. Esta parte no se le paga al comercio.',
+                    'La parte queda cancelada y al comprador se le abona como saldo a favor lo que pagó por ella. Si el pedido es de varios comercios, el resto sigue; si es solo de este, el pedido se cancela. Esta parte no se le paga al comercio.',
                 },
               });
             }

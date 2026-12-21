@@ -20,6 +20,9 @@ import type { StoreEvidencePayload } from '../services/update-order-status.servi
 import { isPaymentApproved, UNPAID_STATUS_CHANGE_WARNING } from '@/features/orders/utils/payment-status';
 import { RevertStatusModal } from './RevertStatusModal';
 import { CancelPartModal } from './CancelPartModal';
+import { CancelItemModal } from './CancelItemModal';
+import { remainingQuantity } from '@/lib/orders/cancel-part-rules';
+import type { OrderItem } from '@/lib/orders/types';
 import { PqrsFormModal } from '@/features/pqrs/components/PqrsFormModal';
 
 interface StoreOption {
@@ -35,8 +38,10 @@ interface OrdersViewProps {
   stats: Record<string, number>;
   updateOrderStatus: (orderId: string, status: OrderStatus, notes?: string, evidence?: StoreEvidencePayload) => Promise<void>;
   revertOrderStatus: (orderId: string, status: OrderStatus, notes: string) => Promise<void>;
-  /** Cancela la parte de la tienda en un pedido de varias tiendas. Lanza si no se pudo. */
+  /** Cancela la parte del comercio (o el pedido, si es solo suyo). Lanza si no se pudo. */
   cancelPart: (orderId: string, reason: string) => Promise<void>;
+  /** Cancela una línea que el comercio no tiene. Lanza si no se pudo. */
+  cancelItem: (orderId: string, input: { orderItemId: string; quantity: number; reason: string }) => Promise<void>;
   /** Guarda cómo va empacada la parte. Solo el tendero: sin ella la nota se lee. */
   savePackingNotes?: (orderId: string, notes: string) => Promise<void>;
   stores: StoreOption[];
@@ -54,6 +59,7 @@ export function OrdersView({
   updateOrderStatus,
   revertOrderStatus,
   cancelPart,
+  cancelItem,
   savePackingNotes,
   stores,
   selectedStoreId,
@@ -71,9 +77,15 @@ export function OrdersView({
   // Pedido cuyo estado se va a corregir hacia atrás (casos extremos).
   const [revertOrderId, setRevertOrderId] = React.useState<string | null>(null);
   const revertOrder = filteredOrders.find(o => o.id === revertOrderId) || null;
-  // Pedido de varias tiendas del que esta tienda va a cancelar su parte.
+  // Pedido del que este comercio va a cancelar su parte (o entero, si es solo suyo).
   const [cancelOrderId, setCancelOrderId] = React.useState<string | null>(null);
   const cancelOrder = filteredOrders.find(o => o.id === cancelOrderId) || null;
+  // Línea que el comercio no tiene.
+  const [cancelItemRequest, setCancelItemRequest] = React.useState<{ orderId: string; item: OrderItem } | null>(null);
+  const cancelItemOrder = cancelItemRequest ? filteredOrders.find(o => o.id === cancelItemRequest.orderId) ?? null : null;
+  const lineasVivas = (cancelItemOrder?.items ?? []).filter(
+    (i) => remainingQuantity({ quantity: i.qty, refunded: i.cancelledQty ?? 0 }) > 0
+  );
   // Pedido sobre el que el tendero radica una PQRS. El admin no radica: resuelve.
   const [reportOrder, setReportOrder] = React.useState<Order | null>(null);
   const [reportedCode, setReportedCode] = React.useState<string | null>(null);
@@ -429,6 +441,10 @@ export function OrdersView({
           setSelectedOrderForDetail(null);
           setCancelOrderId(orderId);
         }}
+        onStartCancelItem={(orderId, item) => {
+          setSelectedOrderForDetail(null);
+          setCancelItemRequest({ orderId, item });
+        }}
         onReportProblem={
           variant === 'seller'
             ? (order) => {
@@ -476,6 +492,19 @@ export function OrdersView({
           setCancelOrderId(null);
         }}
         subtotal={cancelOrder?.subtotal ?? cancelOrder?.total ?? 0}
+        multiStore={cancelOrder?.fulfillment === 'consolidated'}
+      />
+
+      {/* El comercio no tiene un producto del pedido */}
+      <CancelItemModal
+        item={cancelItemRequest?.item ?? null}
+        isLastLine={lineasVivas.length === 1 && lineasVivas[0].id === cancelItemRequest?.item.id}
+        onClose={() => setCancelItemRequest(null)}
+        onConfirm={async ({ quantity, reason }) => {
+          if (!cancelItemRequest) return;
+          await cancelItem(cancelItemRequest.orderId, { orderItemId: String(cancelItemRequest.item.id), quantity, reason });
+          setCancelItemRequest(null);
+        }}
       />
 
       {/* Corrección a un estado anterior */}

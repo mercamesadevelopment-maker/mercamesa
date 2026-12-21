@@ -61,3 +61,16 @@ export function decideCourierOnRevert(input: { target: OrderStatus; booking: Rev
   // Terminada (4) o ya cerrada: no hay a quién avisar.
   return { action: 'keep' };
 }
+
+export const COURIER_HAS_PACKAGE_ON_CANCEL_MESSAGE =
+  'El domiciliario ya tiene el paquete: el pedido no se puede cancelar.';
+
+/**
+ * Qué pasa con el mensajero cuando se cancela el pedido (o la última parte que
+ * quedaba): lo mismo que al regresarlo a antes de «Listo Recogida». Si sigue sin
+ * el paquete se cancela; si ya lo tiene, no se deja cancelar.
+ */
+export function decideCourierOnCancel(booking: RevertBooking | null): CourierDecision {
+  const decision = decideCourierOnRevert({ target: 'confirmed', booking });
+  return decision.action === 'block' ? { action: 'block', message: COURIER_HAS_PACKAGE_ON_CANCEL_MESSAGE } : decision;
+}

@@ -135,7 +135,8 @@ export interface BuyerOrderDetail extends BuyerOrderSummary {
   storeDelivery: StoreDelivery | null;
   deliveryAddress: { municipality: string | null; neighborhood: string | null; addressLine: string | null } | null;
   parts: (BuyerOrderPart & {
-    products: { name: string; quantity: number; unit: string | null; unitPrice: number; total: number }[];
+    /** `cancelledQuantity`: lo que el comercio canceló porque no lo tenía (ya devuelto como saldo). */
+    products: { name: string; quantity: number; cancelledQuantity: number; unit: string | null; unitPrice: number; total: number }[];
     history: { status: string; statusLabel: string | null; at: string }[];
     delivery: {
       statusLabel: string;
@@ -170,7 +171,7 @@ export interface DetailRows {
     store_delivery_collection?: string | null;
   };
   parts: PartRow[];
-  items: { catalog_name: string; unit_name: string | null; quantity: number; unit_price: number; total_price: number; store_products: { store_id: string } | null }[];
+  items: { catalog_name: string; unit_name: string | null; quantity: number; cancelled_quantity?: number | null; unit_price: number; total_price: number; store_products: { store_id: string } | null }[];
   history: { store_order_id: string; status: string; created_at: string }[];
   bookings: Partial<PiboxBookingRow>[];
 }
@@ -225,6 +226,7 @@ export function toOrderDetail(rows: DetailRows): BuyerOrderDetail {
           .map((i) => ({
             name: i.catalog_name,
             quantity: Number(i.quantity),
+            cancelledQuantity: Number(i.cancelled_quantity ?? 0),
             unit: i.unit_name ?? null,
             unitPrice: Number(i.unit_price),
             total: Number(i.total_price),
@@ -278,7 +280,7 @@ export async function getBuyerOrder(
     service.from('store_orders').select(PART_COLUMNS).eq('order_id', order.id),
     service
       .from('order_items')
-      .select('catalog_name, unit_name, quantity, unit_price, total_price, store_products ( store_id )')
+      .select('catalog_name, unit_name, quantity, cancelled_quantity, unit_price, total_price, store_products ( store_id )')
       .eq('order_id', order.id),
   ]);
   for (const r of [parts, items]) {

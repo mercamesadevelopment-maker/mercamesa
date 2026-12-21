@@ -121,6 +121,7 @@ export function toOrderDetailView(o: OrderDetail) {
       productos: p.products.map((i) => ({
         nombre: i.name,
         cantidad: i.quantity,
+        cantidad_cancelada: i.cancelledQuantity,
         unidad: i.unit,
         precio_unitario: i.unitPrice,
         total: i.total,
@@ -230,6 +231,7 @@ export function toStoreQueueView(p: StoreQueuePart) {
     productos: p.products.map((i) => ({
       nombre: i.name,
       cantidad: i.quantity,
+      cantidad_cancelada: i.cancelledQuantity,
       unidad: i.unit,
       precio_unitario: i.unitPrice,
       total: i.total,

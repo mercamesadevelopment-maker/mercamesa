@@ -8,6 +8,8 @@ export interface OrderItem {
   emoji: string;
   image?: string;
   notes?: string;
+  /** Lo que el comercio canceló porque no lo tenía (`order_items.cancelled_quantity`). */
+  cancelledQty?: number;
 }
 
 /** Cuerpo de `POST /api/orders`: lo arma el carrito y lo valida el servidor. */

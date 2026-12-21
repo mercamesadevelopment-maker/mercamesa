@@ -23,7 +23,9 @@ export type AvisoTipo =
   /** La parte quedó entregada: para su comercio. */
   | 'entrega_registrada'
   /** MercaMesa marcó como pagadas órdenes de una dispersión: para el comercio. No es de un pedido. */
-  | 'pago_al_comercio';
+  | 'pago_al_comercio'
+  /** El comercio no tenía un producto y lo canceló: al comprador, con el saldo que se le abonó. `status_to` es la devolución. */
+  | 'producto_cancelado';
 
 /** A quién va el aviso, en el lenguaje de Meteor. */
 export type RolDestinatario = 'comprador' | 'tendero' | 'logistica' | 'patinador';
