@@ -1,4 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  MENSAJE_ELIMINACION_EN_CURSO,
+  SELF_DELETION_DEACTIVATION_REASON,
+} from '@/lib/accounts/self-deletion-rules';
 
 /**
  * Si una cuenta inactiva puede entrar o no.
@@ -49,7 +53,7 @@ export async function bloqueoPorInactividad(
 
   const { data: vigente } = await service
     .from('user_deactivations')
-    .select('id, until')
+    .select('id, until, reason')
     .eq('user_id', userId)
     .is('lifted_at', null)
     .order('created_at', { ascending: false })
@@ -59,6 +63,10 @@ export async function bloqueoPorInactividad(
   // `is_active` en falso sin fila de inactivación: pasa con las cuentas
   // anonimizadas, que se desactivan por otra vía. No se reactiva nada.
   if (!vigente) return MENSAJE_CUENTA_INACTIVA;
+
+  // Pidió eliminar su cuenta y se le está devolviendo el saldo: se le dice eso,
+  // no que alguien la inactivó.
+  if (vigente.reason === SELF_DELETION_DEACTIVATION_REASON) return MENSAJE_ELIMINACION_EN_CURSO;
 
   const vencida = vigente.until !== null && new Date(vigente.until) <= new Date();
   if (!vencida) return MENSAJE_CUENTA_INACTIVA;

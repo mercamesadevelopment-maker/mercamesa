@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { storesLeftWithoutOwner } from './inactivity';
+import { creditBlock, ESTADOS_TERMINADOS, pendingOrderCount } from './self-deletion-rules';
 
 /**
  * Suprime los datos personales de una cuenta y la deja inservible.
@@ -17,12 +18,9 @@ import { storesLeftWithoutOwner } from './inactivity';
  * dispersiones se conservan.
  */
 
-/** Un pedido en estos estados ya terminó su ciclo. */
-const ESTADOS_TERMINADOS = ['delivered', 'cancelled', 'returned'];
-
 export type AnonymizeResult =
   | { ok: true; deactivatedStores: string[] }
-  | { ok: false; status: number; message: string };
+  | { ok: false; status: number; message: string; code?: 'tiene_saldo'; balance?: number };
 
 const falla = (status: number, message: string): AnonymizeResult => ({ ok: false, status, message });
 
@@ -50,16 +48,24 @@ export async function anonymizeAccount(service: SupabaseClient<any>, userId: str
     .select('id, status, payment_status')
     .eq('buyer_id', userId);
 
-  const pendientes = (comoComprador ?? []).filter(
-    (o) => !ESTADOS_TERMINADOS.includes(o.status) || o.payment_status === 'processing'
-  );
-  if (pendientes.length > 0) {
+  const pendientes = pendingOrderCount(comoComprador ?? []);
+  if (pendientes > 0) {
     return falla(
       409,
-      `Este usuario tiene ${pendientes.length} pedido(s) sin terminar. ` +
+      `Este usuario tiene ${pendientes} pedido(s) sin terminar. ` +
         'No se pueden suprimir sus datos todavía: el operador logístico necesita ' +
         'su nombre y teléfono para entregar. Inténtalo cuando se hayan entregado o cancelado.'
     );
+  }
+
+  // El saldo a favor es dinero del comprador: suprimir la cuenta lo dejaría sin
+  // dueño. Primero se le devuelve y se registra (`registrar_devolucion_de_saldo`),
+  // que deja el saldo en 0.
+  const { data: saldo, error: saldoError } = await service.rpc('buyer_credit_balance', { p_buyer: userId });
+  if (saldoError) return falla(500, 'No se pudo revisar el saldo a favor. No se modificó nada.');
+  const bloqueoSaldo = creditBlock(Number(saldo ?? 0));
+  if (bloqueoSaldo) {
+    return { ok: false, status: 409, message: bloqueoSaldo.message, code: 'tiene_saldo', balance: Number(saldo) };
   }
 
   // Las tiendas que se quedarían sin dueño. Si alguna tiene pedidos en curso,

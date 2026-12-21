@@ -4,6 +4,7 @@ import { createSupabaseServiceClient } from '@/lib/supabase/service';
 import { requirePermission } from '@/lib/auth/require-permission';
 import { getClientIp } from '@/lib/auth/verification-codes';
 import { anonymizeAccount } from '@/lib/accounts/anonymize-account';
+import { createDeletionRequest, registerCreditRefundAndDelete } from '@/lib/accounts/deletion-requests';
 
 /**
  * Atiende una solicitud de supresión de datos personales. Lo que se suprime y lo
@@ -33,10 +34,28 @@ export async function POST(
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     }
 
+    const body = await request.json().catch(() => ({}));
+    const reference = typeof body.reference === 'string' ? body.reference.trim().slice(0, 120) : '';
+
     const service = createSupabaseServiceClient();
     const result = await anonymizeAccount(service, id);
     if ('message' in result) {
-      return NextResponse.json({ error: result.message }, { status: result.status });
+      // Con saldo a favor, primero se registra la devolución del dinero: con la
+      // referencia, queda en Contabilidad → Devoluciones y la cuenta se suprime.
+      if (result.code === 'tiene_saldo' && reference) {
+        const { id: requestId } = await createDeletionRequest(service, {
+          buyerId: id,
+          origin: 'superadmin',
+          requestedBy: actor.id,
+        });
+        const hecho = await registerCreditRefundAndDelete(service, { requestId, actorId: actor.id, reference });
+        if (!hecho.deleted) return NextResponse.json({ error: hecho.message }, { status: 409 });
+        return NextResponse.json({ anonymized: true }, { status: 200 });
+      }
+      return NextResponse.json(
+        { error: result.message, code: result.code, balance: result.balance },
+        { status: result.status }
+      );
     }
 
     await service.from('admin_user_actions').insert({

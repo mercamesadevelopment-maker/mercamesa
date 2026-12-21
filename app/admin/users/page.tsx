@@ -18,6 +18,8 @@ import { LegalAcceptanceModal } from './components/LegalAcceptanceModal';
 import { timeAgo, fechaCorta, fechaCompleta } from '@/lib/dates/relative-time';
 import type { PeriodoInactivacion } from '@/lib/auth/deactivation';
 import { formatPhone } from '@/lib/phone/phone';
+import { formatCOP } from '@/lib/utils/format';
+import { cn } from '@/lib/utils/cn';
 import { matchesPhoneFilter, PHONE_FILTERS, PHONE_FILTER_LABEL, type PhoneFilter } from '@/lib/users/user-filters';
 import { exportUsersWorkbook } from './services/users-export.service';
 
@@ -57,7 +59,7 @@ function FechaAuditoria({
 export default function AdminUsersPage() {
   const {
     users, documentosPublicados, loading, error, fetchUsers,
-    sendPasswordReset, revokeSessions, anonymizeUser, deactivateUser, reactivateUser,
+    sendPasswordReset, revokeSessions, anonymizeUser, getUserCredit, deactivateUser, reactivateUser,
   } = useAdminUsers();
 
   const { invitations, fetchInvitations, inviteAdmin, cancelInvitation } = useAdminInvitations();
@@ -73,6 +75,10 @@ export default function AdminUsersPage() {
   const [soloPendientes, setSoloPendientes] = useState(false);
   const [viendoConstancia, setViendoConstancia] = useState<AdminUser | null>(null);
   const [exportando, setExportando] = useState(false);
+  // Suprimir con saldo a favor: primero se registra la devolución del dinero.
+  const [anonSaldo, setAnonSaldo] = useState<number | null>(null);
+  const [anonRef, setAnonRef] = useState('');
+  const [anonRefError, setAnonRefError] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -131,8 +137,29 @@ export default function AdminUsersPage() {
     }
   };
 
+  useEffect(() => {
+    if (pending?.kind !== 'anonymize') return;
+    let vigente = true;
+    setAnonSaldo(null);
+    setAnonRef('');
+    setAnonRefError(false);
+    getUserCredit(pending.user.id)
+      .then((saldo) => vigente && setAnonSaldo(saldo))
+      // Si no se pudo leer, el servidor igual frena la supresión con saldo.
+      .catch(() => vigente && setAnonSaldo(0));
+    return () => {
+      vigente = false;
+    };
+  }, [pending, getUserCredit]);
+
   const handleConfirm = async () => {
     if (!pending) return;
+    // Sin saber todavía si tiene saldo, no se suprime.
+    if (pending.kind === 'anonymize' && anonSaldo === null) return;
+    if (pending.kind === 'anonymize' && (anonSaldo ?? 0) > 0 && !anonRef.trim()) {
+      setAnonRefError(true);
+      return;
+    }
     setWorking(true);
     try {
       if (pending.kind === 'reset') {
@@ -146,10 +173,13 @@ export default function AdminUsersPage() {
         });
         await fetchUsers();
       } else if (pending.kind === 'anonymize') {
-        await anonymizeUser(pending.user.id);
+        await anonymizeUser(pending.user.id, (anonSaldo ?? 0) > 0 ? anonRef.trim() : undefined);
         setNotice({
           title: 'Datos suprimidos',
           message:
+            ((anonSaldo ?? 0) > 0
+              ? `Se registró la devolución de ${formatCOP(anonSaldo ?? 0)} y su saldo quedó en cero. `
+              : '') +
             'Se borraron sus datos personales y su cuenta de acceso. Sus pedidos siguen ahí, ' +
             'sin nombre y con la dirección reducida a municipio y departamento.',
         });
@@ -234,7 +264,8 @@ export default function AdminUsersPage() {
     anonymize: {
       variant: 'danger',
       title: 'Suprimir sus datos personales',
-      confirmText: 'Sí, suprimir sus datos',
+      confirmText:
+        anonSaldo === null ? 'Revisando saldo…' : anonSaldo > 0 ? 'Registrar devolución y suprimir' : 'Sí, suprimir sus datos',
       message: (u) => (
         <>
           Vas a atender una solicitud de supresión de datos de{' '}
@@ -249,6 +280,35 @@ export default function AdminUsersPage() {
           {'\n\n'}
           No se puede deshacer, y la persona no podrá volver a entrar con ese correo (sí
           registrarse de cero). Queda registrado que lo hiciste tú.
+          {(anonSaldo ?? 0) > 0 && (
+            <>
+              {'\n\n'}
+              <span className="font-bold text-warn">
+                Tiene {formatCOP(anonSaldo ?? 0)} de saldo a favor.
+              </span>{' '}
+              Antes de suprimir sus datos, devuélvele ese dinero y registra aquí la referencia de la transferencia:
+              queda en Contabilidad → Devoluciones y su saldo pasa a cero.
+              <label className="mt-3 block text-left">
+                <span className="mb-1 block text-xs font-bold text-mm-g">Referencia de la devolución</span>
+                <input
+                  value={anonRef}
+                  onChange={(e) => {
+                    setAnonRef(e.target.value);
+                    setAnonRefError(false);
+                  }}
+                  maxLength={120}
+                  placeholder="Número o comprobante"
+                  className={cn(
+                    'w-full rounded-xl border bg-white px-3 py-2 text-sm text-mm-g outline-none focus:ring-2 focus:ring-mm-gll',
+                    anonRefError ? 'border-r' : 'border-mm-crd'
+                  )}
+                />
+                {anonRefError && (
+                  <span className="mt-1 block text-xs font-medium text-r">Escribe la referencia de la devolución.</span>
+                )}
+              </label>
+            </>
+          )}
         </>
       ),
     },

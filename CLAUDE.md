@@ -547,6 +547,24 @@ siga en el local y pagada (`CANCELABLE_PART_STATUSES`, `lib/orders/cancel-part-r
 - **Siempre:** toda devolución encola su nota crédito. Si antes ya se devolvió algo, la de «pedido completo» va como
   parcial y cuadrada con lo que faltaba (`refund-to-credit-note.ts`).
 
+## Eliminar la cuenta
+
+El comprador (minorista o mayorista) elimina su cuenta en Perfil → Mi Cuenta, con contraseña y un código al correo
+(`DeleteAccountModal`, `POST /api/profile/account-deletion`). Comerciantes y equipo siguen por PQRS. Se suprime con
+`anonymizeAccount`: pedidos y facturas se conservan.
+
+- **Bloquea:** un pedido sin terminar o una solicitud ya abierta (`lib/accounts/self-deletion-rules.ts`).
+- **Con saldo a favor no se suprime nunca**, por ningún camino: `anonymizeAccount` responde `tiene_saldo`. Al comprador
+  no se le pide cuenta bancaria; el dinero se le devuelve por fuera.
+  - **El comprador:** queda una solicitud `pendiente_pago` en `account_deletion_requests` (con su contacto copiado) y la
+    cuenta inactiva (`user_deactivations`) para que no gaste el saldo. Contabilidad recibe aviso en la campana.
+  - **Contabilidad → Devoluciones:** «Registrar devolución» con la referencia del pago. `registrar_devolucion_de_saldo`
+    descuenta el saldo entero (`buyer_credit_movements.kind = 'withdrawal'`) y después se suprime la cuenta
+    (`lib/accounts/deletion-requests.ts`). «Cancelar» reactiva la cuenta con su saldo.
+  - **Superadmin** (Usuarios → «Suprimir datos»): con saldo pide la referencia y hace lo mismo en un paso.
+  - **Cierre por inactividad:** con saldo no cierra; abre la solicitud con `origin = 'inactividad'`.
+- La solicitud se conserva después de la supresión como constancia contable.
+
 ## Listas de compras
 
 `shopping_lists` y `shopping_list_items`: listas del comprador. Cada renglón es un producto de una tienda

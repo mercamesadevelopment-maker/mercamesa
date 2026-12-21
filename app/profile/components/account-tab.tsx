@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { BellRing, KeyRound, LogOut, MessageCircle } from 'lucide-react';
+import { BellRing, KeyRound, LogOut, MessageCircle, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,9 @@ import { PhoneInput } from '@/components/ui/phone-input/PhoneInput';
 import { useAccount } from '../hooks/use-account';
 import { EmailChangeModal } from './email-change-modal';
 import { PasswordChangeModal } from './password-change-modal';
+import { DeleteAccountModal } from './delete-account-modal';
+import { useSession } from '@/features/auth/session-context';
+import { canSelfDelete } from '@/lib/accounts/self-deletion-rules';
 import { PhoneVerificationModal } from '@/features/phone-verification/components/PhoneVerificationModal';
 import { uploadImageDirect } from '@/lib/supabase/client-upload';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -56,6 +59,9 @@ function AccountTabContent() {
   const [signingOutAll, setSigningOutAll] = useState(false);
   const [showPhoneVerification, setShowPhoneVerification] = useState(false);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  // Solo el comprador elimina su cuenta desde aquí; los demás, por PQRS.
+  const { role } = useSession();
   const router = useRouter();
 
   const savedPhone = profile?.phone || '';
@@ -387,6 +393,35 @@ function AccountTabContent() {
           </div>
         </div>
       </div>
+
+      {canSelfDelete(role) && (
+        <div className="mt-8 sm:mt-10 max-w-xl border-t border-mm-crd pt-6 sm:pt-8">
+          <h3 className="mb-1 text-xl font-display text-mm-g">Eliminar cuenta</h3>
+          <p className="mb-4 sm:mb-6 text-sm text-mm-txs">
+            Borra tus datos personales de MercaMesa. Si tienes saldo a favor, primero te lo devolvemos.
+          </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-mm-crd p-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <Trash2 className="mt-0.5 h-5 w-5 shrink-0 text-r" />
+              <div>
+                <p className="text-sm font-bold text-mm-g">Eliminar mi cuenta</p>
+                <p className="text-xs text-mm-txs">No se puede deshacer. Tus pedidos y facturas se conservan sin tus datos.</p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              className="w-full sm:w-auto shrink-0 whitespace-nowrap border-r text-r"
+              onClick={() => setShowDeleteAccount(true)}
+            >
+              Eliminar cuenta
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <DeleteAccountModal isOpen={showDeleteAccount} onClose={() => setShowDeleteAccount(false)} />
 
       <EmailChangeModal
         isOpen={showEmailChange}
