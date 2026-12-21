@@ -9,6 +9,95 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          buyer_email: string | null
+          buyer_id: string
+          buyer_name: string | null
+          buyer_phone: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          credit_amount: number | null
+          deleted_at: string | null
+          id: string
+          origin: string
+          paid_at: string | null
+          paid_by: string | null
+          reference: string | null
+          requested_at: string
+          requested_by: string | null
+          status: string
+        }
+        Insert: {
+          buyer_email?: string | null
+          buyer_id: string
+          buyer_name?: string | null
+          buyer_phone?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          credit_amount?: number | null
+          deleted_at?: string | null
+          id?: string
+          origin: string
+          paid_at?: string | null
+          paid_by?: string | null
+          reference?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+        }
+        Update: {
+          buyer_email?: string | null
+          buyer_id?: string
+          buyer_name?: string | null
+          buyer_phone?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          credit_amount?: number | null
+          deleted_at?: string | null
+          id?: string
+          origin?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          reference?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_deletion_requests_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_requests_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       account_inactivity_notices: {
         Row: {
           closes_at: string
@@ -5264,6 +5353,10 @@ export type Database = {
       refund_to_money: {
         Args: { p_by: string; p_refund: string }
         Returns: undefined
+      }
+      registrar_devolucion_de_saldo: {
+        Args: { p_by: string; p_reference: string; p_request: string }
+        Returns: number
       }
       reserve_order_credit: {
         Args: { p_buyer: string; p_order: string }

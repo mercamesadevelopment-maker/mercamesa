@@ -107,10 +107,21 @@ export function useAdminUsers() {
     return revoked;
   }, []);
 
-  const anonymizeUser = useCallback(async (userId: string) => {
+  /** Con saldo a favor, `reference` es la de la devolución del dinero, que se registra antes de suprimir. */
+  const anonymizeUser = useCallback(async (userId: string, reference?: string) => {
     await handle(
-      await fetch(`/api/admin/users/${userId}/anonymize`, { method: 'POST' })
+      await fetch(`/api/admin/users/${userId}/anonymize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reference ? { reference } : {}),
+      })
     );
+  }, []);
+
+  /** El saldo a favor, para saber si antes de suprimir hay que registrar su devolución. */
+  const getUserCredit = useCallback(async (userId: string) => {
+    const data = await handle<{ balance: number }>(await fetch(`/api/admin/users/${userId}/credit`));
+    return data.balance;
   }, []);
 
   const deactivateUser = useCallback(
@@ -141,6 +152,7 @@ export function useAdminUsers() {
     sendPasswordReset,
     revokeSessions,
     anonymizeUser,
+    getUserCredit,
     deactivateUser,
     reactivateUser,
   };
