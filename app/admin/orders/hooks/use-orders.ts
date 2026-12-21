@@ -4,6 +4,7 @@ import { Order, OrderStatus } from '@/features/orders/types/order.types';
 import { updateStoreOrderStatus, type StoreEvidencePayload } from '@/features/orders/services/update-order-status.service';
 import { revertStoreOrderStatus } from '@/features/orders/services/revert-order-status.service';
 import { cancelStorePart } from '@/features/orders/services/cancel-store-part.service';
+import { cancelOrderItem } from '@/features/orders/services/cancel-order-item.service';
 import { toStoreOrderCard } from '@/features/orders/utils/store-order-card';
 
 export function useOrders() {
@@ -205,6 +206,16 @@ export function useOrders() {
     await fetchStoreOrders();
   };
 
+  // El comercio no tiene un producto (o no todo lo pedido). El error se propaga:
+  // el modal muestra por qué no se pudo.
+  const cancelItem = async (orderId: string, input: { orderItemId: string; quantity: number; reason: string }) => {
+    const order = myOrders.find(o => o.id === orderId);
+    if (!order?.storeOrderId) throw new Error('No se encontró el pedido.');
+
+    await cancelOrderItem(String(order.storeOrderId), input);
+    await fetchStoreOrders();
+  };
+
   return {
     filteredOrders,
     filterStatus,
@@ -213,6 +224,7 @@ export function useOrders() {
     updateOrderStatus,
     revertOrderStatus,
     cancelPart,
+    cancelItem,
     deliveryError,
     dismissDeliveryError: () => setDeliveryError(null),
     loading,

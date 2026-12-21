@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { COURIER_HAS_PACKAGE_MESSAGE, decideCourierOnRevert, type RevertBooking } from './revert-courier';
+import {
+  COURIER_HAS_PACKAGE_MESSAGE,
+  COURIER_HAS_PACKAGE_ON_CANCEL_MESSAGE,
+  decideCourierOnCancel,
+  decideCourierOnRevert,
+  type RevertBooking,
+} from './revert-courier';
 
 const reserva = (status_cd: number | null, relaunched_to_booking_id: string | null = null): RevertBooking => ({
   booking_id: 'original',
@@ -52,5 +58,21 @@ describe('decideCourierOnRevert', () => {
     for (const status of [4, 100, 101, 102]) {
       expect(decideCourierOnRevert({ target: 'packing', booking: reserva(status) })).toEqual({ action: 'keep' });
     }
+  });
+});
+
+describe('decideCourierOnCancel', () => {
+  it('sin reserva no hay nada que cancelar', () => {
+    expect(decideCourierOnCancel(null)).toEqual({ action: 'keep' });
+  });
+
+  it('buscando o en camino a recoger: se cancela, el id relanzado si lo hay', () => {
+    expect(decideCourierOnCancel(reserva(0))).toEqual({ action: 'cancel', bookingId: 'original' });
+    expect(decideCourierOnCancel(reserva(1))).toEqual({ action: 'cancel', bookingId: 'original' });
+    expect(decideCourierOnCancel(reserva(100, 'relanzada'))).toEqual({ action: 'cancel', bookingId: 'relanzada' });
+  });
+
+  it('con el paquete no deja cancelar el pedido', () => {
+    expect(decideCourierOnCancel(reserva(6))).toEqual({ action: 'block', message: COURIER_HAS_PACKAGE_ON_CANCEL_MESSAGE });
   });
 });
