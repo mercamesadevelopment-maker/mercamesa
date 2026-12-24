@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buyerCancelNotice,
+  buyerCancelOptions,
+  canCancelPaidPart,
+  canCancelUnpaid,
+  canCancelWholeOrder,
+  cancelHistoryNote,
+  cancelRefundOrigin,
+  storeCancelNotice,
+  type CancelableOrder,
   cancelQuantityError,
   cancelsWholePart,
   isCancelablePartStatus,
@@ -54,5 +63,128 @@ describe('isCancelablePartStatus', () => {
     expect(isCancelablePartStatus('at_collection')).toBe(true);
     expect(isCancelablePartStatus('dispatched')).toBe(false);
     expect(isCancelablePartStatus('cancelled')).toBe(false);
+  });
+});
+
+const parte = (status: string, leftStore = false) => ({ status, leftStore });
+const pedido = (paymentStatus: string, ...parts: ReturnType<typeof parte>[]): CancelableOrder => ({
+  paymentStatus,
+  bayReady: false,
+  parts,
+});
+
+describe('cancelar un pedido sin pagar', () => {
+  it('se puede mientras todas las partes sigan pendientes', () => {
+    expect(canCancelUnpaid(pedido('pending', parte('pending'), parte('pending')))).toBe(true);
+    expect(canCancelUnpaid(pedido('rejected', parte('pending')))).toBe(true);
+  });
+
+  it('no, si ya se pagó, si una parte avanzó o si ya estaba cancelado', () => {
+    expect(canCancelUnpaid(pedido('approved', parte('pending')))).toBe(false);
+    expect(canCancelUnpaid(pedido('pending', parte('pending'), parte('packing')))).toBe(false);
+    expect(canCancelUnpaid(pedido('pending', parte('cancelled')))).toBe(false);
+  });
+});
+
+describe('cancelar una parte pagada', () => {
+  const pagado = pedido('approved', parte('paid'));
+
+  it('el comprador, solo antes de empacar', () => {
+    expect(canCancelPaidPart(pagado, parte('confirmed'), 'buyer')).toBe(true);
+    expect(canCancelPaidPart(pagado, parte('paid'), 'buyer')).toBe(true);
+    expect(canCancelPaidPart(pagado, parte('packing'), 'buyer')).toBe(false);
+    expect(canCancelPaidPart(pagado, parte('at_collection'), 'buyer')).toBe(false);
+  });
+
+  it('el comercio y MercaMesa, hasta «Listo Recogida»', () => {
+    expect(canCancelPaidPart(pagado, parte('packing'), 'admin')).toBe(true);
+    expect(canCancelPaidPart(pagado, parte('at_collection'), 'store')).toBe(true);
+    expect(canCancelPaidPart(pagado, parte('dispatched'), 'admin')).toBe(false);
+  });
+
+  it('nadie, si ya salió del comercio o de la bahía', () => {
+    expect(canCancelPaidPart(pagado, parte('paid', true), 'buyer')).toBe(false);
+    expect(canCancelPaidPart({ ...pagado, bayReady: true }, parte('paid'), 'admin')).toBe(false);
+  });
+
+  it('el pedido entero, solo si cada parte en pie se puede', () => {
+    expect(canCancelWholeOrder(pedido('approved', parte('paid'), parte('cancelled')), 'buyer')).toBe(true);
+    expect(canCancelWholeOrder(pedido('approved', parte('paid'), parte('packing')), 'buyer')).toBe(false);
+    expect(canCancelWholeOrder(pedido('approved', parte('paid'), parte('packing')), 'admin')).toBe(true);
+  });
+});
+
+describe('lo que ofrece la tarjeta del comprador', () => {
+  // El botón «Cancelar» de «Mis órdenes» salía en los pedidos sin pagar y no
+  // hacía nada. Ahora sale solo con alguna de estas opciones, y siempre con acción.
+  it('sin pagar: el pedido entero, nunca una parte', () => {
+    expect(buyerCancelOptions(pedido('pending', parte('pending'), parte('pending')), parte('pending'))).toEqual({
+      part: false,
+      whole: true,
+    });
+  });
+
+  it('pagado de un solo comercio: el pedido', () => {
+    expect(buyerCancelOptions(pedido('approved', parte('paid')), parte('paid'))).toEqual({ part: false, whole: true });
+  });
+
+  it('pagado de varios: lo de este comercio o todo, mientras se pueda', () => {
+    expect(buyerCancelOptions(pedido('approved', parte('paid'), parte('confirmed')), parte('paid'))).toEqual({
+      part: true,
+      whole: true,
+    });
+    // Otro comercio ya empezó a empacar: solo lo de este.
+    expect(buyerCancelOptions(pedido('approved', parte('paid'), parte('packing')), parte('paid'))).toEqual({
+      part: true,
+      whole: false,
+    });
+    // Este ya empezó: nada desde su tarjeta.
+    expect(buyerCancelOptions(pedido('approved', parte('packing'), parte('paid')), parte('packing'))).toEqual({
+      part: false,
+      whole: false,
+    });
+  });
+
+  it('entregado o cancelado: nada', () => {
+    expect(buyerCancelOptions(pedido('approved', parte('delivered')), parte('delivered'))).toEqual({
+      part: false,
+      whole: false,
+    });
+  });
+});
+
+describe('quién canceló', () => {
+  it('el origen de la devolución', () => {
+    expect(cancelRefundOrigin('buyer')).toBe('buyer_cancel');
+    expect(cancelRefundOrigin('admin')).toBe('store_cancel');
+    expect(cancelRefundOrigin('store')).toBe('store_cancel');
+  });
+
+  it('la nota del historial', () => {
+    expect(cancelHistoryNote('buyer', '')).toBe('El comprador canceló.');
+    expect(cancelHistoryNote('buyer', 'Me equivoqué')).toBe('El comprador canceló: Me equivoqué');
+    expect(cancelHistoryNote('admin', 'Lo pidió por WhatsApp')).toBe('MercaMesa canceló: Lo pidió por WhatsApp');
+    expect(cancelHistoryNote('store', 'Sin tomate')).toBe('El comercio no pudo cumplir su parte: Sin tomate');
+  });
+
+  const aviso = { storeName: 'Arepa Paisa', orderCode: 'MM-2026-001113', reason: 'Me equivoqué.', amount: '$17.500' };
+
+  it('al comprador que cancela se le confirma el saldo, no se le culpa al comercio', () => {
+    const n = buyerCancelNotice({ ...aviso, by: 'buyer', wholeOrder: false });
+    expect(n.title).toBe('Cancelaste lo de Arepa Paisa');
+    expect(n.message).toMatch(/\$17\.500 como saldo a favor/);
+    expect(n.message).not.toMatch(/no pudo cumplir/);
+  });
+
+  it('el comercio se entera si cancela el comprador o MercaMesa, no si canceló él', () => {
+    expect(storeCancelNotice({ ...aviso, by: 'buyer', wholeOrder: true })?.title).toBe('El comprador canceló su pedido');
+    expect(storeCancelNotice({ ...aviso, by: 'admin', wholeOrder: true })?.message).toMatch(/^MercaMesa canceló/);
+    expect(storeCancelNotice({ ...aviso, by: 'store', wholeOrder: true })).toBeNull();
+  });
+
+  it('cuando cancela el comercio, el texto de siempre', () => {
+    expect(buyerCancelNotice({ ...aviso, by: 'store', wholeOrder: true }).message).toBe(
+      'Arepa Paisa no pudo cumplir el pedido MM-2026-001113: Me equivoqué. Te abonamos $17.500 como saldo a favor.'
+    );
   });
 });

@@ -45,6 +45,11 @@ interface OrderDetailModalProps {
   onReportProblem?: (order: Order) => void;
   /** El comercio no puede cumplir su parte (o el pedido, si es solo suyo). */
   onStartCancelPart?: (orderId: string) => void;
+  /**
+   * Solo MercaMesa (admin y superadmin): cancela el pedido entero, también uno
+   * sin pagar. Con esta prop, los textos son los de MercaMesa, no los del comercio.
+   */
+  onStartCancelOrder?: (orderId: string) => void;
   /** El comercio no tiene un producto: abre la cancelación de esa línea. */
   onStartCancelItem?: (orderId: string, item: OrderItem) => void;
   /** Guarda cómo va empacada la parte. Sin esta prop la nota solo se lee. */
@@ -59,6 +64,7 @@ export function OrderDetailModal({
   onStartRevert,
   onReportProblem,
   onStartCancelPart,
+  onStartCancelOrder,
   onStartCancelItem,
   onSavePackingNotes,
 }: OrderDetailModalProps) {
@@ -112,6 +118,21 @@ export function OrderDetailModal({
     isCancelablePartStatus(order.status) &&
     !order.collectedAt &&
     !order.bayReceivedAt;
+
+  // MercaMesa también cancela un pedido sin pagar (el comercio no: no es suyo
+  // decidirlo), y uno pagado de varios comercios, entero.
+  const comoMercaMesa = !!onStartCancelOrder;
+  const variasEnPie = (order.activePartCount ?? 1) > 1;
+  const puedeCancelarSinPago =
+    comoMercaMesa && !isPaymentApproved(order.paymentStatus) && order.status === 'pending';
+  const puedeCancelarTodo = comoMercaMesa && puedeCancelarParte && variasEnPie;
+  const textoCancelarParte = comoMercaMesa
+    ? variasEnPie
+      ? 'Cancelar esta parte'
+      : 'Cancelar pedido'
+    : compartido
+      ? 'No puedo cumplir mi parte'
+      : 'Cancelar pedido';
 
   const notasEditables =
     !!onSavePackingNotes &&
@@ -502,7 +523,18 @@ export function OrderDetailModal({
               onClick={() => onStartCancelPart?.(order.id)}
               className="w-full sm:w-auto rounded-2xl h-12 text-sm border-red-200 text-red-700 hover:bg-red-50 transition-colors font-bold"
             >
-              {compartido ? 'No puedo cumplir mi parte' : 'Cancelar pedido'}
+              {textoCancelarParte}
+            </Button>
+          )}
+
+          {(puedeCancelarSinPago || puedeCancelarTodo) && (
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => onStartCancelOrder?.(order.id)}
+              className="w-full sm:w-auto rounded-2xl h-12 text-sm border-red-200 text-red-700 hover:bg-red-50 transition-colors font-bold"
+            >
+              {puedeCancelarSinPago ? 'Cancelar pedido' : 'Cancelar todo el pedido'}
             </Button>
           )}
 

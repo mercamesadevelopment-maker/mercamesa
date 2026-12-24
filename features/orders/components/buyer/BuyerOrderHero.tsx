@@ -36,7 +36,7 @@ export function BuyerOrderHero({ progress, meta }: BuyerOrderHeroProps) {
           )}
         >
           <IconoEstado className="h-4 w-4 shrink-0" />
-          {tone === 'action' ? 'Págalo desde «Mis órdenes» con el botón «Pagar».' : 'Este pedido ya no avanza.'}
+          {tone === 'action' ? 'Págalo desde «Mis pedidos» con el botón «Pagar».' : 'Este pedido ya no avanza.'}
         </div>
       ) : (
         <ol className="flex items-center" aria-label="Progreso del pedido">

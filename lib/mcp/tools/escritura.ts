@@ -75,7 +75,7 @@ export function registerEscritura(server: McpServer) {
         'Arma un pedido del comprador del teléfono con productos de buscar_productos (`id`) y una de sus direcciones (`direccion_id` de ' +
         'listar_direcciones). Primero llámala sin `confirmar`: devuelve el resumen (productos con su precio, productos de terceros, ' +
         'domicilio y total) sin crear nada. Muéstraselo y, solo si dice que sí, llama de nuevo con `confirmar: true` y la misma ' +
-        '`clave_idempotencia`. El pedido queda pendiente de pago y se paga en MercaMesa con el botón «Pagar» de Mis órdenes (`enlace_pago`); ' +
+        '`clave_idempotencia`. El pedido queda pendiente de pago y se paga en MercaMesa con el botón «Pagar» de Mis pedidos (`enlace_pago`); ' +
         'tú nunca cobras. Si usa su saldo a favor y alcanza, queda pagado. Aplican las reglas de reglas_de_compra.',
       inputSchema: z.object({
         telefono,
@@ -141,7 +141,7 @@ export function registerEscritura(server: McpServer) {
             enlace_pago: pagado ? null : `${getPublicAppUrl()}/orders`,
             que_sigue: pagado
               ? 'El saldo a favor cubrió todo: el pedido quedó pagado y los comercios lo empiezan a preparar.'
-              : 'El pedido quedó pendiente de pago. El comprador lo paga en MercaMesa, en Mis órdenes, con el botón «Pagar», antes de que venza.',
+              : 'El pedido quedó pendiente de pago. El comprador lo paga en MercaMesa, en Mis pedidos, con el botón «Pagar», antes de que venza.',
           });
         } catch (error) {
           return orderFailure(error);

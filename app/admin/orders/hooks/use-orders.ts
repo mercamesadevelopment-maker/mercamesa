@@ -3,7 +3,7 @@ import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { Order, OrderStatus } from '@/features/orders/types/order.types';
 import { updateStoreOrderStatus, type StoreEvidencePayload } from '@/features/orders/services/update-order-status.service';
 import { revertStoreOrderStatus } from '@/features/orders/services/revert-order-status.service';
-import { cancelStorePart } from '@/features/orders/services/cancel-store-part.service';
+import { cancelOrderAsAdmin } from '@/features/orders/services/cancel-order.service';
 import { cancelOrderItem } from '@/features/orders/services/cancel-order-item.service';
 import { toStoreOrderCard } from '@/features/orders/utils/store-order-card';
 
@@ -52,6 +52,7 @@ export function useOrders() {
           ),
           orders (
             *,
+            store_orders ( id, status ),
             profiles (
               id,
               full_name,
@@ -200,9 +201,20 @@ export function useOrders() {
   // se propaga: el modal muestra por qué no se pudo.
   const cancelPart = async (orderId: string, reason: string) => {
     const order = myOrders.find(o => o.id === orderId);
-    if (!order?.storeOrderId) throw new Error('No se encontró el pedido.');
+    if (!order?.storeOrderId || !order.orderId) throw new Error('No se encontró el pedido.');
 
-    await cancelStorePart(order.storeOrderId, reason);
+    // Por la ruta de MercaMesa, no la del comercio: el aviso dice que canceló
+    // MercaMesa, y un pedido sin pagar también se puede.
+    await cancelOrderAsAdmin({ orderId: order.orderId, storeOrderId: order.storeOrderId, reason });
+    await fetchStoreOrders();
+  };
+
+  // MercaMesa cancela el pedido entero: todas sus partes, o uno sin pagar.
+  const cancelWholeOrder = async (orderId: string, reason: string) => {
+    const order = myOrders.find(o => o.id === orderId);
+    if (!order?.orderId) throw new Error('No se encontró el pedido.');
+
+    await cancelOrderAsAdmin({ orderId: order.orderId, reason });
     await fetchStoreOrders();
   };
 
@@ -224,6 +236,7 @@ export function useOrders() {
     updateOrderStatus,
     revertOrderStatus,
     cancelPart,
+    cancelWholeOrder,
     cancelItem,
     deliveryError,
     dismissDeliveryError: () => setDeliveryError(null),

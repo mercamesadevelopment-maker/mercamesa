@@ -137,7 +137,7 @@ export function DashboardView() {
                   <div className="w-8 h-8 rounded-full bg-mm-g/10 flex items-center justify-center group-hover:rotate-12 transition-transform">
                     <Package className="w-4 h-4 text-mm-g" />
                   </div>
-                  <span>Ver mis órdenes</span>
+                  <span>Ver mis pedidos</span>
                 </div>
               </Button>
             </div>

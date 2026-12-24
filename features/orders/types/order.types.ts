@@ -20,6 +20,11 @@ export interface Order {
    */
   id: string;
   storeOrderId?: string;
+  /** `orders.id`: el pedido completo, para cancelarlo entero. */
+  orderId?: string;
+  /** Cuántas partes (comercios) tiene el pedido, y cuántas siguen en pie. */
+  partCount?: number;
+  activePartCount?: number;
   /** Código visible del pedido de esta tienda: MM-2026-001017-1 */
   code?: string;
   /** Código de la compra completa, comun a todas las tiendas del carrito: MM-2026-001017 */

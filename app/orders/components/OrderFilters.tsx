@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Filter, X } from 'lucide-react';
 import { ORDER_STATUS_LABELS, OrderStatus } from '../types/order.types';
 import { cn } from '@/lib/utils/cn';
+import { OrderCodeSearch } from '@/features/orders/components/OrderCodeSearch';
 
 interface Store {
   id: string;
@@ -14,6 +15,8 @@ interface OrderFiltersProps {
   selectedStatus: OrderStatus | null;
   onStatusChange: (status: OrderStatus | null) => void;
   onClear: () => void;
+  search: string;
+  onSearch: (term: string) => void;
 }
 
 // text-base en móvil: iOS hace zoom al enfocar campos de menos de 16px.
@@ -26,6 +29,8 @@ export function OrderFilters({
   selectedStatus,
   onStatusChange,
   onClear,
+  search,
+  onSearch,
 }: OrderFiltersProps) {
   const [stores, setStores] = useState<Store[]>([]);
 
@@ -44,7 +49,7 @@ export function OrderFilters({
       label,
     }));
 
-  const hasFilters = selectedStoreId || selectedStatus;
+  const hasFilters = selectedStoreId || selectedStatus || search;
 
   const renderClearButton = (className: string) =>
     hasFilters ? (
@@ -72,7 +77,8 @@ export function OrderFilters({
         {renderClearButton('flex sm:hidden -my-1')}
       </div>
 
-      <div className="flex-grow grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+      <div className="flex-grow grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <OrderCodeSearch value={search} onSearch={onSearch} tone="filled" />
         <select
           value={selectedStoreId || ''}
           onChange={(e) => onStoreChange(e.target.value || null)}

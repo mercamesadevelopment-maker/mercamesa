@@ -1,11 +1,22 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { computeCancellationRefund, type RefundLine } from '@/lib/pqrs/refund-amount';
 import { createNotification } from '@/lib/notifications/create-notification';
+import { storeTeamIds } from '@/lib/notifications/recipients';
 import { notifyMarketplaceStaffOfOrder } from '@/lib/marketplace-staff/notify';
 import { cancelBooking } from '@/lib/pibox/services/booking.service';
 import { persistBookingSnapshot } from '@/lib/pibox/services/sync.service';
 import { requestCourierIfReady } from './consolidated-order';
-import { CANCELABLE_PART_STATUSES, MIN_CANCEL_REASON, isCancelablePartStatus, remainingQuantity } from './cancel-part-rules';
+import {
+  BUYER_CANCELABLE_PART_STATUSES,
+  CANCELABLE_PART_STATUSES,
+  MIN_CANCEL_REASON,
+  buyerCancelNotice,
+  cancelHistoryNote,
+  cancelRefundOrigin,
+  remainingQuantity,
+  storeCancelNotice,
+  type CancelActor,
+} from './cancel-part-rules';
 import { activeBookingOfPart } from './part-booking';
 import { decideCourierOnCancel } from './revert-courier';
 
@@ -50,10 +61,19 @@ export interface CancelPartResult {
 
 export async function cancelStorePart(
   service: SupabaseClient<any>,
-  params: { storeOrderId: string; actorId: string; reason: string }
+  params: {
+    storeOrderId: string;
+    actorId: string;
+    reason: string;
+    /** Quién cancela: el comercio (por defecto), el comprador o MercaMesa. */
+    by?: CancelActor;
+  }
 ): Promise<CancelPartResult> {
+  const by: CancelActor = params.by ?? 'store';
   const reason = params.reason.trim();
-  if (reason.length < MIN_CANCEL_REASON) {
+  // Al comprador no se le exige motivo: es su pedido. Al comercio y a MercaMesa
+  // sí, porque lo lee el comprador.
+  if (by !== 'buyer' && reason.length < MIN_CANCEL_REASON) {
     throw new CancelPartError(
       `Cuéntale al comprador por qué no puedes cumplir (mínimo ${MIN_CANCEL_REASON} caracteres).`,
       400
@@ -88,13 +108,25 @@ export async function cancelStorePart(
   );
   const lastActivePart = otrasEnPie.length === 0;
 
+  // El comprador solo cancela antes de que el comercio empiece a empacar.
+  const estadosCancelables: string[] =
+    by === 'buyer' ? [...BUYER_CANCELABLE_PART_STATUSES] : [...CANCELABLE_PART_STATUSES];
+
   const yaCancelada = parte.status === 'cancelled';
   if (!yaCancelada) {
     if (order.bay_ready_at || (parte as any).collected_at || (parte as any).bay_received_at) {
-      throw new CancelPartError('Tu parte ya salió del comercio: se la entregaste al patinador o a la bahía.');
+      throw new CancelPartError(
+        by === 'store'
+          ? 'Tu parte ya salió del comercio: se la entregaste al patinador o a la bahía.'
+          : 'Esta parte ya salió del comercio: ya no se puede cancelar.'
+      );
     }
-    if (!isCancelablePartStatus(parte.status)) {
-      throw new CancelPartError('En el estado en que está, este pedido ya no se puede cancelar.');
+    if (!estadosCancelables.includes(parte.status)) {
+      throw new CancelPartError(
+        by === 'buyer'
+          ? 'El comercio ya empezó a preparar tu pedido: ya no se puede cancelar. Si hay un problema, repórtalo.'
+          : 'En el estado en que está, este pedido ya no se puede cancelar.'
+      );
     }
 
     // Si ya no sale nada, el domiciliario pedido viene por un paquete que no
@@ -110,14 +142,14 @@ export async function cancelStorePart(
       .from('store_orders')
       .update({ status: 'cancelled' })
       .eq('id', parte.id)
-      .in('status', [...CANCELABLE_PART_STATUSES]);
+      .in('status', estadosCancelables);
     if (cancelError) throw new Error(`No se pudo cancelar la parte: ${cancelError.message}`);
 
     await service.from('store_order_status_history').insert({
       store_order_id: parte.id,
       status: 'cancelled',
       notes:
-        `El comercio no pudo cumplir su parte: ${reason}` +
+        cancelHistoryNote(by, reason) +
         (sinDomiciliario ? ' Se canceló el domiciliario en Pibox.' : ''),
       changed_by: params.actorId,
     });
@@ -144,7 +176,8 @@ export async function cancelStorePart(
     .select('total_amount, store_order_id, origin')
     .eq('order_id', order.id);
 
-  const propia = (previas ?? []).find((r: any) => r.store_order_id === parte.id && r.origin === 'store_cancel');
+  const propia = (previas ?? []).find((r: any) => r.store_order_id === parte.id && (r.origin === 'store_cancel' || r.origin === 'buyer_cancel')
+  );
   const alreadyRefunded = (previas ?? [])
     .filter((r: any) => r !== propia)
     .reduce((sum: number, r: any) => sum + Number(r.total_amount), 0);
@@ -166,6 +199,7 @@ export async function cancelStorePart(
     const { error: refundError } = await service.rpc('create_order_refund', {
       p: {
         pqrs_id: '',
+        origin: cancelRefundOrigin(by),
         order_id: order.id,
         store_order_id: parte.id,
         store_id: parte.store_id,
@@ -208,18 +242,41 @@ export async function cancelStorePart(
 
   // Los avisos van solo la primera vez, no en un reintento.
   if (!yaCancelada) {
-    const monto = `$${refunded.toLocaleString('es-CO')}`;
+    const aviso = {
+      by,
+      storeName,
+      orderCode: order.code,
+      reason,
+      amount: `$${refunded.toLocaleString('es-CO')}`,
+      wholeOrder: lastActivePart,
+    };
+    const alComprador = buyerCancelNotice(aviso);
     await createNotification({
       type: 'order_part_cancelled',
-      title: lastActivePart ? 'Tu pedido se canceló' : 'Un comercio no pudo cumplir tu pedido',
-      message: lastActivePart
-        ? `${storeName} no pudo cumplir el pedido ${order.code}: ${reason} Te abonamos ${monto} como saldo a favor.`
-        : `${storeName} no pudo cumplir su parte del pedido ${order.code}: ${reason} El resto sigue en camino y te abonamos ${monto} como saldo a favor.`,
+      title: alComprador.title,
+      message: alComprador.message,
       entityType: 'order',
       entityId: order.id,
       createdBy: params.actorId,
       recipientUserIds: [order.buyer_id],
     });
+
+    // Si no fue el comercio, su equipo se entera de que ya no tiene que preparar.
+    const alComercio = storeCancelNotice({ ...aviso, orderCode: parte.code ?? order.code });
+    if (alComercio) {
+      const equipo = await storeTeamIds(service, parte.store_id);
+      if (equipo.length > 0) {
+        await createNotification({
+          type: 'order_part_cancelled',
+          title: alComercio.title,
+          message: alComercio.message,
+          entityType: 'order',
+          entityId: order.id,
+          createdBy: params.actorId,
+          recipientUserIds: equipo,
+        });
+      }
+    }
 
     if (order.fulfillment === 'consolidated') await notifyMarketplaceStaffOfOrder(
       order.id,

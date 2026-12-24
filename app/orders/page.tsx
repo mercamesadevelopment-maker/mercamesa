@@ -18,12 +18,14 @@ export default function OrdersPage() {
   const [page, setPage] = useState(1);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [status, setStatus] = useState<OrderStatus | null>(null);
+  const [search, setSearch] = useState('');
 
   const { orders, meta, loading, error, stats, fetchOrders } = useOrders({
     page,
     limit: 5,
     storeId,
     status,
+    q: search,
   });
 
   const [ratingStoreId, setRatingStoreId] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export default function OrdersPage() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [storeId, status]);
+  }, [storeId, status, search]);
 
   const handleOpenRating = (storeId: string) => {
     setRatingStoreId(storeId);
@@ -43,6 +45,7 @@ export default function OrdersPage() {
   const handleClearFilters = () => {
     setStoreId(null);
     setStatus(null);
+    setSearch('');
   };
 
   if (error) {
@@ -53,7 +56,7 @@ export default function OrdersPage() {
     <div className="p-4 sm:p-6 lg:p-10 max-w-5xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6 sm:mb-10">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-display text-mm-g mb-1 sm:mb-2">Mis Órdenes</h1>
+          <h1 className="text-3xl sm:text-4xl font-display text-mm-g mb-1 sm:mb-2">Mis pedidos</h1>
           <p className="text-sm sm:text-base text-mm-txs">Sigue el estado de tus compras en tiempo real.</p>
         </div>
 
@@ -73,6 +76,8 @@ export default function OrdersPage() {
         selectedStatus={status}
         onStatusChange={setStatus}
         onClear={handleClearFilters}
+        search={search}
+        onSearch={setSearch}
       />
       </div>
 
@@ -87,7 +92,9 @@ export default function OrdersPage() {
           <div className="bg-white p-8 sm:p-12 rounded-3xl sm:rounded-[32px] border border-mm-crd text-center opacity-40 flex flex-col items-center">
             <ClipboardList className="w-14 h-14 sm:w-20 sm:h-20 text-mm-txw mb-4" />
             <p className="text-lg sm:text-xl font-display">
-              No se encontraron pedidos con los filtros seleccionados
+              {search
+                ? `No encontramos un pedido con «${search}»`
+                : 'No se encontraron pedidos con los filtros seleccionados'}
             </p>
           </div>
         ) : (

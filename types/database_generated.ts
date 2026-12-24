@@ -1839,6 +1839,9 @@ export type Database = {
           bay_ready_by: string | null
           buyer_id: string | null
           buyer_type: Database["public"]["Enums"]["buyer_type"]
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           client_id: string | null
           client_idempotency_key: string | null
           code: string
@@ -1881,6 +1884,9 @@ export type Database = {
           bay_ready_by?: string | null
           buyer_id?: string | null
           buyer_type?: Database["public"]["Enums"]["buyer_type"]
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           client_id?: string | null
           client_idempotency_key?: string | null
           code?: string
@@ -1923,6 +1929,9 @@ export type Database = {
           bay_ready_by?: string | null
           buyer_id?: string | null
           buyer_type?: Database["public"]["Enums"]["buyer_type"]
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           client_id?: string | null
           client_idempotency_key?: string | null
           code?: string
@@ -5291,6 +5300,10 @@ export type Database = {
       buyer_credit_balance: { Args: { p_buyer: string }; Returns: number }
       call_app_cron: { Args: { path: string }; Returns: number }
       call_edge_cron: { Args: { fn: string }; Returns: number }
+      cancelar_pedido_sin_pagar: {
+        Args: { p_actor: string; p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
       clave_fonetica: { Args: { texto: string }; Returns: string }
       copiar_precio_minimo_al_historial: { Args: never; Returns: undefined }
       corregir_cuenta_bancaria: {
