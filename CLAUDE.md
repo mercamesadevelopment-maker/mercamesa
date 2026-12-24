@@ -553,7 +553,8 @@ siga en el local y pagada (`CANCELABLE_PART_STATUSES`, `lib/orders/cancel-part-r
   parcial y cuadrada con lo que faltaba (`refund-to-credit-note.ts`).
 
 **El comprador y MercaMesa** cancelan por `cancelOrder` (`lib/orders/cancel-order.ts`): el comprador desde «⋯ Más» de su
-tarjeta en Mis pedidos (`POST /api/orders/[id]/cancel`, `BuyerCancelOrderModal`), el admin y el superadmin desde el
+tarjeta en Mis pedidos (`POST /api/orders/[id]/cancel`, `BuyerCancelOrderModal`) o con Carolina (`cancelar_pedido` del
+MCP, que decide el alcance con `planBuyerCancel`: código del pedido, entero; de una parte, solo ese comercio), el admin y el superadmin desde el
 detalle (`POST /api/admin/orders/[id]/cancel`, con motivo). Qué se puede lo deciden `buyerCancelOptions`,
 `canCancelUnpaid`, `canCancelPaidPart` y `canCancelWholeOrder` (`cancel-part-rules.ts`).
 
