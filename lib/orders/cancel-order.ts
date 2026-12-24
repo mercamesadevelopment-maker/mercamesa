@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CancelPartError, cancelStorePart } from './cancel-store-part';
-import { canCancelPaidPart, canCancelUnpaid, canCancelWholeOrder, type CancelActor, type CancelableOrder } from './cancel-part-rules';
+import { canCancelPaidPart, canCancelUnpaid, canCancelWholeOrder, POR_WHATSAPP, type CancelActor, type CancelableOrder } from './cancel-part-rules';
+import { recordWholeOrderCancelAviso } from '@/lib/whatsapp-events/order-cancel-aviso';
 
 /**
  * Cancela un pedido, o una parte, desde el comprador o desde MercaMesa.
@@ -34,7 +35,15 @@ const MENSAJES_SQL: Record<string, string> = {
 
 export async function cancelOrder(
   service: SupabaseClient<any>,
-  params: { orderId: string; storeOrderId?: string | null; actorId: string; by: Exclude<CancelActor, 'store'>; reason: string }
+  params: {
+    orderId: string;
+    storeOrderId?: string | null;
+    actorId: string;
+    by: Exclude<CancelActor, 'store'>;
+    reason: string;
+    /** Por dónde llegó: solo para la nota del historial. */
+    via?: 'whatsapp';
+  }
 ): Promise<CancelOrderResult> {
   const { data: order } = await service
     .from('orders')
@@ -72,6 +81,8 @@ export async function cancelOrder(
       p_order_id: params.orderId,
       p_actor: params.actorId,
       p_reason: params.reason.trim(),
+      p_actor_kind: params.by,
+      p_canal: params.via === 'whatsapp' ? POR_WHATSAPP : null,
     });
     if (error) {
       const codigo = Object.keys(MENSAJES_SQL).find((c) => error.message.includes(c));
@@ -101,12 +112,38 @@ export async function cancelOrder(
     );
   }
 
+  // Una cancelación, un aviso: las partes no avisan solas (`groupedAviso`) y al
+  // final sale uno del pedido. Si el recorrido falla a la mitad, igual se
+  // registra lo que alcanzó a cancelarse.
+  const inicio = new Date().toISOString();
   let refunded = 0;
   let orderCancelled = false;
-  for (const parte of partes.filter((p) => p.status !== 'cancelled' && p.status !== 'returned')) {
-    const r = await cancelStorePart(service, { ...params, storeOrderId: parte.id });
-    refunded += r.refunded;
-    orderCancelled = r.orderCancelled;
+  try {
+    for (const parte of partes.filter((p) => p.status !== 'cancelled' && p.status !== 'returned')) {
+      const r = await cancelStorePart(service, { ...params, storeOrderId: parte.id, groupedAviso: true });
+      refunded += r.refunded;
+      orderCancelled = r.orderCancelled;
+    }
+  } finally {
+    // Se mira en la base: una parte puede quedar cancelada aunque su llamada
+    // falle después (la devolución no se abonó).
+    const { count } = await service
+      .from('store_orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('order_id', params.orderId)
+      .gte('cancelled_at', inicio);
+    if ((count ?? 0) > 0) {
+      await service
+        .from('orders')
+        .update({
+          cancelled_at: inicio,
+          cancelled_by: params.actorId,
+          cancel_actor: params.by,
+          cancel_reason: params.reason.trim() || null,
+        })
+        .eq('id', params.orderId);
+      await recordWholeOrderCancelAviso(service, params.orderId);
+    }
   }
   return { refunded, orderCancelled };
 }

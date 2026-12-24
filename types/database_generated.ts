@@ -1839,6 +1839,7 @@ export type Database = {
           bay_ready_by: string | null
           buyer_id: string | null
           buyer_type: Database["public"]["Enums"]["buyer_type"]
+          cancel_actor: string | null
           cancel_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
@@ -1884,6 +1885,7 @@ export type Database = {
           bay_ready_by?: string | null
           buyer_id?: string | null
           buyer_type?: Database["public"]["Enums"]["buyer_type"]
+          cancel_actor?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -1929,6 +1931,7 @@ export type Database = {
           bay_ready_by?: string | null
           buyer_id?: string | null
           buyer_type?: Database["public"]["Enums"]["buyer_type"]
+          cancel_actor?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -4415,6 +4418,7 @@ export type Database = {
       }
       store_order_status_history: {
         Row: {
+          aviso_del_pedido: boolean
           changed_by: string | null
           created_at: string
           id: string
@@ -4424,6 +4428,7 @@ export type Database = {
           store_order_id: string
         }
         Insert: {
+          aviso_del_pedido?: boolean
           changed_by?: string | null
           created_at?: string
           id?: string
@@ -4433,6 +4438,7 @@ export type Database = {
           store_order_id: string
         }
         Update: {
+          aviso_del_pedido?: boolean
           changed_by?: string | null
           created_at?: string
           id?: string
@@ -4472,6 +4478,10 @@ export type Database = {
           bay_observation: string | null
           bay_received_at: string | null
           bay_received_by: string | null
+          cancel_actor: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           code: string
           collected_at: string | null
           collected_by: string | null
@@ -4496,6 +4506,10 @@ export type Database = {
           bay_observation?: string | null
           bay_received_at?: string | null
           bay_received_by?: string | null
+          cancel_actor?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           code?: string
           collected_at?: string | null
           collected_by?: string | null
@@ -4520,6 +4534,10 @@ export type Database = {
           bay_observation?: string | null
           bay_received_at?: string | null
           bay_received_by?: string | null
+          cancel_actor?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           code?: string
           collected_at?: string | null
           collected_by?: string | null
@@ -5301,7 +5319,13 @@ export type Database = {
       call_app_cron: { Args: { path: string }; Returns: number }
       call_edge_cron: { Args: { fn: string }; Returns: number }
       cancelar_pedido_sin_pagar: {
-        Args: { p_actor: string; p_order_id: string; p_reason: string }
+        Args: {
+          p_actor: string
+          p_actor_kind: string
+          p_canal?: string
+          p_order_id: string
+          p_reason: string
+        }
         Returns: undefined
       }
       clave_fonetica: { Args: { texto: string }; Returns: string }

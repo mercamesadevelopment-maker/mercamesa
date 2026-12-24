@@ -565,6 +565,12 @@ detalle (`POST /api/admin/orders/[id]/cancel`, con motivo). Qué se puede lo dec
   admin, como el comercio. Pasa por `cancelStorePart` con `by`: lo del comprador queda como `origin = 'buyer_cancel'`
   (`estado_pago`: `cancelado_por_comprador`). Lo pagado va a saldo a favor, no a la tarjeta, y se le dice antes.
 - El equipo del comercio recibe aviso en la campana cuando cancela el comprador o MercaMesa (`storeCancelNotice`).
+- **Quién y por qué** quedan en la parte (`store_orders.cancelled_at/by`, `cancel_actor` y `cancel_reason`, el motivo
+  limpio; «Por WhatsApp» va solo en la nota del historial con `via`) y, si se cancela todo de una vez, en el pedido
+  (`orders.cancel_actor`). Lo lee el aviso `parte_estado` de Meteor (`cancelacion`).
+- **Una cancelación, un aviso:** al cancelar todo el pedido de una vez, las partes dejan su historial con
+  `aviso_del_pedido` y no avisan solas; sale uno del pedido (`store_order_id` nulo): `cancelar_pedido_sin_pagar` en la
+  base, o `recordWholeOrderCancelAviso` al final de `cancelOrder`.
 
 ## Eliminar la cuenta
 
@@ -889,6 +895,9 @@ está en `development`; producción, lo que está en `main`.
   - los traspasos (`traspaso_registrado`: recogida y recepción en bahía), la novedad (parte recibida en mal estado), la
     salida de bahía y la entrega registrada van a personas puntuales del pedido (`handoffTargets`); al domiciliario de
     Pibox no se le escribe. Los disparan triggers sobre `store_orders` y `orders` (`20261214100000_avisos_de_traspaso`).
+  - `parte_estado` con `cancelled` lleva `cancelacion` (`quien`, `motivo`, `saldo_abonado`, `pedido_completo`), que arma
+    `cancelacionView` (`rules.ts`) con lo de la parte o, en el aviso del pedido completo, con lo del pedido.
+    `pedido_completo` mira las partes canceladas hasta esa cancelación, no las de después.
   - `pago_al_comercio` no es de un pedido: `whatsapp_events` lleva `payout_id` y `store_id` en vez de `order_id`.
   - Las herramientas del MCP nunca dan códigos.
 - **Historial de precios:** `historial_de_precios` (`loadStorePriceHistory`) lee `store_product_price_changes` del

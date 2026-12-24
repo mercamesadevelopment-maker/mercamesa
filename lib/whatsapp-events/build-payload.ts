@@ -2,7 +2,7 @@ import type { BuyerOrderDetail } from '@/lib/orders/buyer-orders';
 import type { StoreQueuePart } from '@/lib/orders/store-queue';
 import { ORDER_STATUS_LABELS } from '@/lib/orders/status-labels';
 import { toOrderDetailView } from '@/lib/mcp/views';
-import { avisoId, lineaFor, type EventRow, type Recipient, type RolDestinatario } from './rules';
+import { avisoId, lineaFor, type CancelacionAviso, type EventRow, type Recipient, type RolDestinatario } from './rules';
 import type { PickupRecipient } from './recipients';
 
 /** Lo que se lee de la reserva de Pibox para los avisos con código. */
@@ -36,7 +36,8 @@ export function toAviso(
   recipient: Recipient,
   partCode: string | null,
   booking: BookingCodes | null = null,
-  cancelled: CancelledItems | null = null
+  cancelled: CancelledItems | null = null,
+  cancelacion: CancelacionAviso | null = null
 ) {
   const pedido = toOrderDetailView(detail);
   const partes = pedido.partes.map(({ historial: _historial, ...p }) => p);
@@ -61,6 +62,9 @@ export function toAviso(
     destinatario: { telefono: recipient.phone, nombre: recipient.full_name ?? '', rol: 'comprador' as const },
     pedido: { ...pedido, partes },
     ...(ev.event_type === 'producto_cancelado' ? { producto_cancelado: cancelled } : {}),
+    // Quién canceló, por qué y cuánto se abonó. Sin `parte`, es el pedido
+    // completo cancelado de una vez: un solo aviso con el total.
+    ...(ev.event_type === 'parte_estado' && ev.status_to === 'cancelled' ? { cancelacion } : {}),
     domicilio: domicilio
       ? {
           seguimiento: domicilio.seguimiento,
