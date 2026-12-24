@@ -182,6 +182,58 @@ export function storeCancelNotice(i: CancelNoticeInput): CancelNotice | null {
       };
 }
 
+/**
+ * Qué se cancela cuando el comprador lo pide por el chat (`cancelar_pedido` del
+ * MCP), con las mismas reglas de la app. `part` es la parte que nombró, o `null`
+ * si nombró el pedido.
+ *
+ * - Sin pagar: siempre el pedido entero.
+ * - Pagado, con una parte y quedan otras en pie: solo esa parte.
+ * - Pagado, sin parte o con una sola en pie: el pedido entero.
+ *
+ * Desde «Empacando» en adelante, o si ya salió del comercio, no se puede.
+ */
+export type BuyerCancelPlan =
+  | { ok: true; scope: 'order' | 'part'; paid: boolean }
+  | { ok: false; reason: 'ya_cancelado' | 'en_preparacion'; message: string };
+
+const isLive = (p: CancelablePart) => p.status !== 'cancelled' && p.status !== 'returned';
+
+export function planBuyerCancel(order: CancelableOrder, part: CancelablePart | null): BuyerCancelPlan {
+  const vivas = order.parts.filter(isLive);
+  if (vivas.length === 0) return { ok: false, reason: 'ya_cancelado', message: 'Este pedido ya está cancelado.' };
+
+  if (!isPaid(order.paymentStatus)) {
+    return canCancelUnpaid(order)
+      ? { ok: true, scope: 'order', paid: false }
+      : { ok: false, reason: 'en_preparacion', message: 'Este pedido ya empezó a prepararse: ya no se puede cancelar.' };
+  }
+
+  if (part && !isLive(part)) {
+    return { ok: false, reason: 'ya_cancelado', message: 'Esa parte del pedido ya está cancelada.' };
+  }
+
+  if (part && vivas.length > 1) {
+    return canCancelPaidPart(order, part, 'buyer')
+      ? { ok: true, scope: 'part', paid: true }
+      : {
+          ok: false,
+          reason: 'en_preparacion',
+          message: 'El comercio ya empezó a preparar esta parte: ya no se puede cancelar. Si hay un problema, se radica un caso.',
+        };
+  }
+
+  if (canCancelWholeOrder(order, 'buyer')) return { ok: true, scope: 'order', paid: true };
+  const algunaSe = vivas.length > 1 && vivas.some((p) => canCancelPaidPart(order, p, 'buyer'));
+  return {
+    ok: false,
+    reason: 'en_preparacion',
+    message: algunaSe
+      ? 'Algún comercio ya empezó a preparar el pedido: ya no se puede cancelar completo. Se puede cancelar lo de los comercios que no han empezado, con el código de su parte.'
+      : 'Los comercios ya empezaron a preparar el pedido: ya no se puede cancelar. Si hay un problema, se radica un caso.',
+  };
+}
+
 /** Qué puede cancelar el comprador desde la tarjeta de una parte. */
 export interface BuyerCancelOptions {
   /** Solo lo de este comercio (pedido pagado de varios comercios). */

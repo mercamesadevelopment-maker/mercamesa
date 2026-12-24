@@ -12,6 +12,7 @@ import {
   cancelQuantityError,
   cancelsWholePart,
   isCancelablePartStatus,
+  planBuyerCancel,
   remainingQuantity,
 } from './cancel-part-rules';
 
@@ -111,6 +112,54 @@ describe('cancelar una parte pagada', () => {
     expect(canCancelWholeOrder(pedido('approved', parte('paid'), parte('cancelled')), 'buyer')).toBe(true);
     expect(canCancelWholeOrder(pedido('approved', parte('paid'), parte('packing')), 'buyer')).toBe(false);
     expect(canCancelWholeOrder(pedido('approved', parte('paid'), parte('packing')), 'admin')).toBe(true);
+  });
+});
+
+describe('el comprador cancela por el chat (cancelar_pedido)', () => {
+  it('sin pagar: el pedido entero, aunque nombre una parte', () => {
+    const sinPagar = pedido('pending', parte('pending'), parte('pending'));
+    expect(planBuyerCancel(sinPagar, null)).toEqual({ ok: true, scope: 'order', paid: false });
+    expect(planBuyerCancel(sinPagar, parte('pending'))).toEqual({ ok: true, scope: 'order', paid: false });
+  });
+
+  it('pagado de varios: la parte que nombró, o todo si nombró el pedido', () => {
+    const pagado = pedido('approved', parte('paid'), parte('confirmed'));
+    expect(planBuyerCancel(pagado, parte('paid'))).toEqual({ ok: true, scope: 'part', paid: true });
+    expect(planBuyerCancel(pagado, null)).toEqual({ ok: true, scope: 'order', paid: true });
+  });
+
+  it('pagado con una sola parte en pie: la parte es el pedido', () => {
+    expect(planBuyerCancel(pedido('approved', parte('paid'), parte('cancelled')), parte('paid'))).toEqual({
+      ok: true,
+      scope: 'order',
+      paid: true,
+    });
+  });
+
+  it('desde «Empacando» en adelante, o fuera del comercio, no deja', () => {
+    for (const estado of ['packing', 'at_collection', 'dispatched', 'in_transit', 'delivered']) {
+      expect(planBuyerCancel(pedido('approved', parte(estado)), null)).toMatchObject({ ok: false, reason: 'en_preparacion' });
+      expect(planBuyerCancel(pedido('approved', parte(estado), parte('paid')), parte(estado))).toMatchObject({
+        ok: false,
+        reason: 'en_preparacion',
+      });
+    }
+    expect(planBuyerCancel(pedido('approved', parte('paid', true)), null)).toMatchObject({ ok: false });
+    expect(planBuyerCancel(pedido('pending', parte('packing')), null)).toMatchObject({ ok: false, reason: 'en_preparacion' });
+  });
+
+  it('el pedido entero no, si un comercio ya empaca: dice que se cancela lo de los otros', () => {
+    const r = planBuyerCancel(pedido('approved', parte('paid'), parte('packing')), null);
+    expect(r).toMatchObject({ ok: false, reason: 'en_preparacion' });
+    expect('message' in r && r.message).toMatch(/código de su parte/);
+  });
+
+  it('lo ya cancelado responde como tal', () => {
+    expect(planBuyerCancel(pedido('pending', parte('cancelled')), null)).toMatchObject({ ok: false, reason: 'ya_cancelado' });
+    expect(planBuyerCancel(pedido('approved', parte('paid'), parte('cancelled')), parte('cancelled'))).toMatchObject({
+      ok: false,
+      reason: 'ya_cancelado',
+    });
   });
 });
 

@@ -48,13 +48,25 @@ export const MCP_RELEASES: McpRelease[] = [
     version: '3.8.0',
     fecha: '2026-12-24',
     resumen:
-      'El comprador puede cancelar su pedido desde la app; MercaMesa también cancela pedidos sin pagar. «Mis órdenes» pasa a llamarse «Mis pedidos».',
+      'El comprador puede cancelar su pedido, desde la app o con Carolina (cancelar_pedido); MercaMesa también cancela pedidos sin pagar. «Mis órdenes» pasa a llamarse «Mis pedidos».',
     cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'cancelar_pedido',
+        detalle:
+          'El comprador del teléfono cancela su pedido, con las mismas reglas de la app. `codigo` del pedido lo cancela entero; el de una parte (MM-2026-001091-2), solo lo de ese comercio, y el resto sigue. Sin pagar, siempre entero y sin cobro. Pagado, solo mientras la parte siga en «Confirmado» o «Pagado»: desde «Empacando» en adelante, o si ya salió del comercio, responde `NO_PERMITIDO` con qué hacer. Lo pagado queda como saldo a favor, no vuelve a la tarjeta: díselo en el resumen. `motivo` es opcional. Va en dos pasos como las demás que escriben: sin `confirmar` devuelve `resumen` (`alcance`, `se_cancela`, `siguen`, `pagado`, `que_pasa`); con `confirmar: true` y la misma `clave_idempotencia` cancela y responde `abonado_como_saldo` y `pedido_cancelado_completo`. Un reintento después de cancelar responde lo mismo con `repetido: true`.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'modificar_orden',
+        detalle:
+          'Sigue siendo solo del comercio. A un comprador ya no le dice que el pedido vence solo o que radique un caso: lo manda a cancelar_pedido.',
+      },
       {
         tipo: 'nuevo',
         donde: 'estado_pago',
         detalle:
-          'Las devoluciones traen un `reason` nuevo, `cancelado_por_comprador`: el comprador canceló su pedido pagado (o lo de un comercio) antes de que el comercio empezara a empacar. Va a saldo a favor. Lo hace en la app, desde «Mis pedidos»; Carolina no cancela.',
+          'Las devoluciones traen un `reason` nuevo, `cancelado_por_comprador`: el comprador canceló su pedido pagado (o lo de un comercio) antes de que el comercio empezara a empacar. Va a saldo a favor. Lo hace en la app, desde «Mis pedidos», o con Carolina por cancelar_pedido.',
       },
       {
         tipo: 'corregido',
