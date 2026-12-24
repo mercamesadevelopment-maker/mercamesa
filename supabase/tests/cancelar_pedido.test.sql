@@ -3,7 +3,7 @@
 
 begin;
 \ir _helpers/fixtures.inc
-select plan(15);
+select plan(23);
 
 -- Un pedido sin pagar de dos comercios, con saldo apartado; otro con una parte
 -- que ya avanzó; uno pagado; y uno con un pago en curso.
@@ -35,12 +35,12 @@ select is(
 
 -- 1. Solo el servidor la ejecuta.
 select ok(
-  not has_function_privilege('authenticated', 'public.cancelar_pedido_sin_pagar(uuid, uuid, text)', 'execute'),
+  not has_function_privilege('authenticated', 'public.cancelar_pedido_sin_pagar(uuid, uuid, text, text, text)', 'execute'),
   'una sesión no puede cancelar con la función: lo decide el servidor');
 
 -- 2. Cancela el pedido sin pagar con sus dos partes y libera el saldo apartado.
 select lives_ok(
-  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000900', '00000000-0000-0000-0000-000000000001', 'Me equivoqué') $$,
+  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000900', '00000000-0000-0000-0000-000000000001', 'Me equivoqué', 'buyer', 'Por WhatsApp (Carolina)') $$,
   'cancela un pedido sin pagar');
 select is((select status::text from public.orders where id = '00000000-0000-0000-0000-000000000900'),
   'cancelled', 'el pedido queda cancelado');
@@ -56,23 +56,63 @@ select is((select count(*)::int from public.store_order_status_history
              and status = 'cancelled'),
   2, 'y queda en el historial de cada parte');
 
+-- 2b. Quién y por qué, también en cada parte, para el aviso de Meteor.
+select is((select cancel_actor from public.orders where id = '00000000-0000-0000-0000-000000000900'),
+  'buyer', 'el pedido sabe que lo canceló el comprador');
+select is((select count(*)::int from public.store_orders
+            where order_id = '00000000-0000-0000-0000-000000000900'
+              and cancel_actor = 'buyer' and cancel_reason = 'Me equivoqué'
+              and cancelled_by = '00000000-0000-0000-0000-000000000001' and cancelled_at is not null),
+  2, 'cada parte tiene quién, cuándo y el motivo limpio, sin la nota del canal');
+select ok((select bool_and(notes like '%(Por WhatsApp (Carolina))%') from public.store_order_status_history
+            where store_order_id = '00000000-0000-0000-0000-000000000901' and status = 'cancelled'),
+  'el canal queda solo en la nota del historial');
+
+-- 2c. Una cancelación, un aviso: uno solo del pedido, ninguno por parte.
+select is((select count(*)::int from public.whatsapp_events
+            where order_id = '00000000-0000-0000-0000-000000000900' and event_type = 'parte_estado' and status_to = 'cancelled'),
+  1, 'cancelar el pedido completo deja un solo aviso');
+select is((select count(*)::int from public.whatsapp_events
+            where order_id = '00000000-0000-0000-0000-000000000900' and event_type = 'parte_estado'
+              and status_to = 'cancelled' and store_order_id is null),
+  1, 'y es del pedido, no de una parte');
+
+-- 2d. Una parte cancelada sola sigue avisando por su cuenta (lo de siempre); con
+-- la marca del pedido completo, no.
+insert into public.store_order_status_history (store_order_id, status, notes)
+values ('00000000-0000-0000-0000-000000000911', 'cancelled', 'El comercio no pudo cumplir su parte');
+select is((select count(*)::int from public.whatsapp_events
+            where store_order_id = '00000000-0000-0000-0000-000000000911' and status_to = 'cancelled'),
+  1, 'una parte cancelada sola tiene su aviso');
+insert into public.store_order_status_history (store_order_id, status, notes, aviso_del_pedido)
+values ('00000000-0000-0000-0000-000000000931', 'cancelled', 'Dentro del pedido completo', true);
+select is((select count(*)::int from public.whatsapp_events
+            where store_order_id = '00000000-0000-0000-0000-000000000931' and status_to = 'cancelled'),
+  0, 'con aviso_del_pedido, la parte no avisa sola');
+
+-- 2e. `cancelled_by` de la parte tampoco tiene llave foránea (misma razón que en orders).
+select is((select count(*)::int from pg_constraint c
+            join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
+           where c.conrelid = 'public.store_orders'::regclass and c.contype = 'f' and a.attname = 'cancelled_by'),
+  0, 'store_orders.cancelled_by va sin llave foránea');
+
 -- 3. Lo que no se puede.
 select throws_ok(
-  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000900', null, null) $$,
+  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000900', null, null, 'admin') $$,
   'P0001', 'PEDIDO_YA_CANCELADO', 'dos veces no');
 select throws_ok(
-  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000910', null, null) $$,
+  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000910', null, null, 'admin') $$,
   'P0001', 'PEDIDO_EN_PROCESO', 'una parte que ya avanzó no deja');
 
 insert into public.payments (order_id, provider, str_id_pago, status, amount)
 values ('00000000-0000-0000-0000-000000000930', 'zonapagos', 'prueba-930', 'processing', 30000);
 select throws_ok(
-  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000930', null, null) $$,
+  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000930', null, null, 'admin') $$,
   'P0001', 'PAGO_EN_CURSO', 'con un pago en curso en la pasarela no deja');
 
 update public.orders set payment_status = 'approved' where id = '00000000-0000-0000-0000-000000000920';
 select throws_ok(
-  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000920', null, null) $$,
+  $$ select public.cancelar_pedido_sin_pagar('00000000-0000-0000-0000-000000000920', null, null, 'admin') $$,
   'P0001', 'PEDIDO_PAGADO', 'un pedido pagado no se cancela por acá: tiene devolución');
 
 -- 4. Si el pago se aprueba después, las partes vuelven: la plata no queda en un

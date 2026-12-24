@@ -9,7 +9,7 @@ import { assertCourierAllowsStep, changeStoreOrderStatus, StoreOrderStatusError 
 import { checkTransition } from '@/lib/orders/status-transitions';
 import { STORE_STATUS_LABELS } from '@/lib/orders/status-labels';
 import { cancelStorePart, CancelPartError } from '@/lib/orders/cancel-store-part';
-import { MIN_CANCEL_REASON, planBuyerCancel, type CancelableOrder } from '@/lib/orders/cancel-part-rules';
+import { MIN_CANCEL_REASON, POR_WHATSAPP, planBuyerCancel, type CancelableOrder } from '@/lib/orders/cancel-part-rules';
 import { cancelOrder } from '@/lib/orders/cancel-order';
 import { orderCodeFrom } from '@/lib/orders/buyer-orders';
 import { isPiboxEnabled, PiboxDataError } from '@/lib/pibox';
@@ -31,8 +31,6 @@ const confirmar = z
       'vuelve a llamar con true y la misma clave_idempotencia.'
   );
 
-/** «Por WhatsApp», en el historial: así se sabe que el cambio no salió del panel. */
-const POR_WHATSAPP = 'Por WhatsApp (Carolina)';
 
 const statusLabel = (s: string) => STORE_STATUS_LABELS[s as keyof typeof STORE_STATUS_LABELS] ?? s;
 
@@ -291,13 +289,13 @@ export function registerEscritura(server: McpServer) {
             });
           }
 
-          const motivo = args.motivo?.trim();
           const r = await cancelOrder(service, {
             orderId: order.id,
             storeOrderId: soloParte ? part.id : null,
             actorId: user.userId,
             by: 'buyer',
-            reason: motivo ? `${motivo} (${POR_WHATSAPP})` : POR_WHATSAPP,
+            reason: args.motivo?.trim() ?? '',
+            via: 'whatsapp',
           });
           return ok({
             confirmado: true,
@@ -361,7 +359,7 @@ export function registerEscritura(server: McpServer) {
                 },
               });
             }
-            const r = await cancelStorePart(service, { storeOrderId: parte.id, actorId: user.userId, reason: `${args.motivo} (${POR_WHATSAPP})` });
+            const r = await cancelStorePart(service, { storeOrderId: parte.id, actorId: user.userId, reason: args.motivo, via: 'whatsapp' });
             return ok({ confirmado: true, parte: parte.code, abonado_al_comprador: r.refunded, pedido_cancelado_completo: r.orderCancelled });
           } catch (error) {
             if (error instanceof CancelPartError) return fail(error.status === 404 ? 'NO_EXISTE' : 'NO_PERMITIDO', error.message);

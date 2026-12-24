@@ -15,6 +15,7 @@ import {
 } from './build-payload';
 import { pickupRecipients, profilesByIds, type PickupRecipient } from './recipients';
 import {
+  cancelacionView,
   feedWindow,
   handoffSides,
   handoffTargets,
@@ -25,6 +26,7 @@ import {
   pickupHandlerRole,
   PICKUP_AVISOS,
   skipReason,
+  type CancelacionAviso,
   type EventRow,
   type FeedQuery,
   type Recipient,
@@ -86,6 +88,74 @@ async function readCancelledItems(service: SupabaseClient<any>, events: EventRow
     });
   }
   return byId;
+}
+
+const ORIGEN_CANCELACION = ['store_cancel', 'buyer_cancel'];
+const esCancelacion = (e: EventRow) => e.event_type === 'parte_estado' && e.status_to === 'cancelled';
+/** La llave de `cancelacion` de un evento: su parte o, si es del pedido completo, el pedido. */
+const cancelKey = (e: Pick<EventRow, 'order_id' | 'store_order_id'>) => e.store_order_id ?? `pedido:${e.order_id}`;
+
+/**
+ * Quién canceló, por qué y cuánto se abonó, para cada `parte_estado` con
+ * `cancelled`. De una parte: lo de esa parte y su devolución. Del pedido
+ * completo (`store_order_id` nulo): lo del pedido y las devoluciones de las
+ * partes canceladas en esa misma cancelación (`cancelled_at` desde la del
+ * pedido), no las de un comercio cancelado antes, que ya tuvo su aviso.
+ */
+async function readCancellations(service: SupabaseClient<any>, events: EventRow[]): Promise<Map<string, CancelacionAviso>> {
+  const byKey = new Map<string, CancelacionAviso>();
+  const cancels = events.filter(esCancelacion);
+  if (cancels.length === 0) return byKey;
+
+  const orderIds = [...new Set(cancels.map((e) => e.order_id).filter(Boolean))] as string[];
+  const [orders, parts, refunds] = await Promise.all([
+    service.from('orders').select('id, cancelled_at, cancel_actor, cancel_reason').in('id', orderIds),
+    service
+      .from('store_orders')
+      .select('id, order_id, status, cancelled_at, cancel_actor, cancel_reason')
+      .in('order_id', orderIds),
+    service
+      .from('order_refunds')
+      .select('store_order_id, total_amount')
+      .in('order_id', orderIds)
+      .in('origin', ORIGEN_CANCELACION),
+  ]);
+  for (const r of [orders, parts, refunds]) {
+    if (r.error) throw new Error(`No se pudieron leer las cancelaciones: ${r.error.message}`);
+  }
+  const orderById = new Map((orders.data ?? []).map((o: any) => [o.id, o]));
+  const partsOf = (orderId: string) => (parts.data ?? []).filter((p: any) => p.order_id === orderId);
+  const refundsOf = (partIds: string[]) =>
+    (refunds.data ?? []).filter((r: any) => partIds.includes(r.store_order_id)).map((r: any) => r.total_amount);
+
+  for (const ev of cancels) {
+    const delPedido = partsOf(ev.order_id as string);
+    const estados = delPedido.map((p: any) => ({ status: p.status as string, cancelled_at: p.cancelled_at as string | null }));
+    if (ev.store_order_id) {
+      const parte = delPedido.find((p: any) => p.id === ev.store_order_id);
+      byKey.set(
+        cancelKey(ev),
+        cancelacionView({
+          actor: parte?.cancel_actor,
+          reason: parte?.cancel_reason,
+          refunds: refundsOf([ev.store_order_id]),
+          parts: estados,
+          at: parte?.cancelled_at ?? null,
+        })
+      );
+    } else {
+      const pedido = orderById.get(ev.order_id as string);
+      const desde = pedido?.cancelled_at ? new Date(pedido.cancelled_at).getTime() : null;
+      const deEsta = delPedido
+        .filter((p: any) => desde !== null && p.cancelled_at && new Date(p.cancelled_at).getTime() >= desde)
+        .map((p: any) => p.id as string);
+      byKey.set(
+        cancelKey(ev),
+        cancelacionView({ actor: pedido?.cancel_actor, reason: pedido?.cancel_reason, refunds: refundsOf(deEsta), parts: estados, at: null })
+      );
+    }
+  }
+  return byKey;
 }
 
 /** Lo marcado como pagado en un clic (`paid_batch`) para un comercio, con los códigos de sus pedidos. */
@@ -190,6 +260,7 @@ export async function readFeed(
 
   const bookings = await readBookings(service, events);
   const cancelledItems = await readCancelledItems(service, events);
+  const cancellations = await readCancellations(service, events);
 
   // El pedido nuevo para las tiendas: las partes de los pedidos recién pagados y su equipo.
   const confirmedOrderIds = [...new Set(events.filter((e) => e.event_type === 'pedido_confirmado').map((e) => e.order_id))];
@@ -322,7 +393,8 @@ export async function readFeed(
         recipient!,
         ev.store_order_id ? partCodeById.get(ev.store_order_id) ?? null : null,
         bookings.get(bookingKey(ev.order_id, ev.store_order_id)) ?? null,
-        ev.status_to ? cancelledItems.get(ev.status_to) ?? null : null
+        ev.status_to ? cancelledItems.get(ev.status_to) ?? null : null,
+        esCancelacion(ev) ? cancellations.get(cancelKey(ev)) ?? null : null
       )
     );
   }

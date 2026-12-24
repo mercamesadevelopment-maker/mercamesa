@@ -10,6 +10,7 @@ import {
   BUYER_CANCELABLE_PART_STATUSES,
   CANCELABLE_PART_STATUSES,
   MIN_CANCEL_REASON,
+  POR_WHATSAPP,
   buyerCancelNotice,
   cancelHistoryNote,
   cancelRefundOrigin,
@@ -67,6 +68,13 @@ export async function cancelStorePart(
     reason: string;
     /** Quién cancela: el comercio (por defecto), el comprador o MercaMesa. */
     by?: CancelActor;
+    /**
+     * La parte se cancela dentro de una cancelación del pedido completo: no
+     * genera aviso propio para Meteor, sale uno solo del pedido (`cancelOrder`).
+     */
+    groupedAviso?: boolean;
+    /** Por dónde llegó. Va solo en la nota del historial, no en el motivo que lee el comprador. */
+    via?: 'whatsapp';
   }
 ): Promise<CancelPartResult> {
   const by: CancelActor = params.by ?? 'store';
@@ -140,7 +148,13 @@ export async function cancelStorePart(
     // cambian el estado una.
     const { error: cancelError } = await service
       .from('store_orders')
-      .update({ status: 'cancelled' })
+      .update({
+        status: 'cancelled',
+        cancelled_at: new Date().toISOString(),
+        cancelled_by: params.actorId,
+        cancel_actor: by,
+        cancel_reason: reason || null,
+      })
       .eq('id', parte.id)
       .in('status', estadosCancelables);
     if (cancelError) throw new Error(`No se pudo cancelar la parte: ${cancelError.message}`);
@@ -150,8 +164,10 @@ export async function cancelStorePart(
       status: 'cancelled',
       notes:
         cancelHistoryNote(by, reason) +
+        (params.via === 'whatsapp' ? ` (${POR_WHATSAPP})` : '') +
         (sinDomiciliario ? ' Se canceló el domiciliario en Pibox.' : ''),
       changed_by: params.actorId,
+      aviso_del_pedido: !!params.groupedAviso,
     });
   }
 

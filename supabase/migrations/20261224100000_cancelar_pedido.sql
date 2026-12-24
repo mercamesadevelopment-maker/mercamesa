@@ -30,6 +30,92 @@ comment on column public.orders.cancelled_by is
   'Quién lo canceló (profiles.id). Sin llave foránea: una segunda relación con profiles rompe los embeds de PostgREST.';
 comment on column public.orders.cancel_reason is 'Por qué lo canceló, si lo dijo.';
 
+-- Quién canceló, para el aviso de Meteor: el comercio, el comprador o MercaMesa.
+alter table public.orders
+  add column cancel_actor text check (cancel_actor in ('store', 'buyer', 'admin'));
+comment on column public.orders.cancel_actor is
+  'Quién canceló el pedido completo de una vez: store, buyer o admin. Nulo si se venció o se canceló antes de esta columna.';
+
+-- Lo mismo por parte: el aviso de una parte cancelada dice quién y por qué.
+alter table public.store_orders
+  add column cancelled_at timestamptz,
+  add column cancelled_by uuid,
+  add column cancel_actor text check (cancel_actor in ('store', 'buyer', 'admin')),
+  add column cancel_reason text;
+comment on column public.store_orders.cancelled_at is 'Cuándo se canceló la parte.';
+comment on column public.store_orders.cancelled_by is
+  'Quién la canceló (profiles.id). Sin llave foránea, como orders.cancelled_by.';
+comment on column public.store_orders.cancel_actor is 'Quién la canceló: store, buyer o admin.';
+comment on column public.store_orders.cancel_reason is
+  'El motivo tal cual lo dijo quien canceló, sin notas del sistema. Lo lee el comprador en el aviso.';
+
+-- ---------------------------------------------------------------------------
+-- Una cancelación, un aviso
+-- ---------------------------------------------------------------------------
+-- Al cancelar todo un pedido de varios comercios de una vez, cada parte deja su
+-- historial con `aviso_del_pedido` y no genera aviso propio: sale uno solo, del
+-- pedido (`store_order_id` nulo). Si no, el comprador recibía un mensaje por
+-- comercio por una sola cancelación.
+alter table public.store_order_status_history
+  add column aviso_del_pedido boolean not null default false;
+comment on column public.store_order_status_history.aviso_del_pedido is
+  'La parte se canceló dentro de una cancelación del pedido completo: su aviso va con el del pedido.';
+
+-- Igual que en 20261214100000_avisos_de_traspaso.sql, más `aviso_del_pedido`.
+create or replace function public.whatsapp_aviso_estado() returns trigger
+    language plpgsql
+    security definer
+    set search_path to 'public'
+    as $$
+declare
+  v_order uuid;
+  v_fulfillment text;
+begin
+  if new.is_reversal
+     or new.status not in ('packing', 'at_collection', 'dispatched', 'delivered', 'cancelled', 'returned') then
+    return new;
+  end if;
+
+  if new.status = 'cancelled' and new.aviso_del_pedido then
+    return new;
+  end if;
+
+  select so.order_id, o.fulfillment into v_order, v_fulfillment
+  from store_orders so join orders o on o.id = so.order_id
+  where so.id = new.store_order_id;
+
+  if v_order is null then
+    return new;
+  end if;
+
+  if new.status = 'delivered' then
+    insert into whatsapp_events (event_type, order_id, store_order_id)
+    values ('entrega_registrada', v_order, new.store_order_id)
+    on conflict do nothing;
+  end if;
+
+  if v_fulfillment = 'consolidated' and new.status = 'delivered' then
+    if exists (
+      select 1 from store_orders
+      where order_id = v_order and status not in ('delivered', 'cancelled', 'returned')
+    ) then
+      return new;
+    end if;
+    insert into whatsapp_events (event_type, order_id, status_to)
+    values ('parte_estado', v_order, 'delivered')
+    on conflict do nothing;
+    return new;
+  end if;
+
+  insert into whatsapp_events (event_type, order_id, store_order_id, status_to)
+  values ('parte_estado', v_order, new.store_order_id, new.status::text)
+  on conflict do nothing;
+  return new;
+end;
+$$;
+
+revoke all on function public.whatsapp_aviso_estado() from public, anon, authenticated;
+
 -- ---------------------------------------------------------------------------
 -- La devolución cuando cancela el comprador
 -- ---------------------------------------------------------------------------
@@ -184,7 +270,13 @@ grant execute on function public.create_order_refund(jsonb) to service_role;
 -- vuelve (`fn_confirm_store_orders_on_payment`, abajo), como uno vencido.
 --
 -- Quién puede (el dueño, un admin) lo decide el servidor antes de llamarla.
-create or replace function public.cancelar_pedido_sin_pagar(p_order_id uuid, p_actor uuid, p_reason text)
+create or replace function public.cancelar_pedido_sin_pagar(
+  p_order_id uuid,
+  p_actor uuid,
+  p_reason text,
+  p_actor_kind text,
+  p_canal text default null
+)
 returns void
 language plpgsql
 security definer
@@ -197,6 +289,10 @@ begin
   select * into v_order from public.orders where id = p_order_id for update;
   if not found then
     raise exception 'PEDIDO_NO_EXISTE' using errcode = 'P0001';
+  end if;
+
+  if p_actor_kind not in ('buyer', 'admin') then
+    raise exception 'ACTOR_INVALIDO' using errcode = 'P0001';
   end if;
 
   if v_order.payment_status = 'approved' then
@@ -226,25 +322,37 @@ begin
          cancelled_at = now(),
          cancelled_by = p_actor,
          cancel_reason = nullif(btrim(coalesce(p_reason, '')), ''),
+         cancel_actor = p_actor_kind,
          updated_at = now()
    where id = p_order_id;
 
   v_nota := 'Pedido sin pagar cancelado'
-    || coalesce(': ' || nullif(btrim(coalesce(p_reason, '')), ''), '.');
+    || coalesce(': ' || nullif(btrim(coalesce(p_reason, '')), ''), '.')
+    || coalesce(' (' || nullif(btrim(coalesce(p_canal, '')), '') || ')', '');
 
-  insert into public.store_order_status_history (store_order_id, status, notes, changed_by)
-  select so.id, 'cancelled', v_nota, p_actor
+  -- Con `aviso_del_pedido`: el aviso es uno solo, del pedido, abajo.
+  insert into public.store_order_status_history (store_order_id, status, notes, changed_by, aviso_del_pedido)
+  select so.id, 'cancelled', v_nota, p_actor, true
     from public.store_orders so
    where so.order_id = p_order_id and so.status = 'pending';
 
   update public.store_orders
-     set status = 'cancelled', updated_at = now()
+     set status = 'cancelled',
+         cancelled_at = now(),
+         cancelled_by = p_actor,
+         cancel_actor = p_actor_kind,
+         cancel_reason = nullif(btrim(coalesce(p_reason, '')), ''),
+         updated_at = now()
    where order_id = p_order_id and status = 'pending';
+
+  insert into public.whatsapp_events (event_type, order_id, status_to)
+  values ('parte_estado', p_order_id, 'cancelled')
+  on conflict do nothing;
 end;
 $$;
 
-revoke all on function public.cancelar_pedido_sin_pagar(uuid, uuid, text) from public, anon, authenticated;
-grant execute on function public.cancelar_pedido_sin_pagar(uuid, uuid, text) to service_role;
+revoke all on function public.cancelar_pedido_sin_pagar(uuid, uuid, text, text, text) from public, anon, authenticated;
+grant execute on function public.cancelar_pedido_sin_pagar(uuid, uuid, text, text, text) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Un pago que se aprueba tarde revive el pedido

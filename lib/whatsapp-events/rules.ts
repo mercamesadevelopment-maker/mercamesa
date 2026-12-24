@@ -235,3 +235,54 @@ export function handoffSides(
   if (statusTo === 'recogida') return { momento: 'recogida', entrega: 'tendero', recibe: 'patinador' };
   return { momento: 'recepcion_bahia', entrega: hasRunner ? 'patinador' : 'tendero', recibe: 'logistica' };
 }
+
+/** Quién canceló, en el lenguaje de Meteor. */
+export type QuienCancelo = 'comercio' | 'comprador' | 'mercamesa';
+
+const QUIEN: Record<string, QuienCancelo> = { store: 'comercio', buyer: 'comprador', admin: 'mercamesa' };
+
+/** Lo que trae el aviso `parte_estado` con `cancelled`. */
+export interface CancelacionAviso {
+  /** `null` si la cancelación es anterior a que se guardara quién canceló. */
+  quien: QuienCancelo | null;
+  motivo: string | null;
+  /** Lo abonado como saldo a favor por esta cancelación (0 si no estaba pagado). */
+  saldo_abonado: number;
+  /** Con esta cancelación ya no quedó ninguna parte en pie. */
+  pedido_completo: boolean;
+}
+
+/** Una parte del pedido, para saber si una cancelación fue la que lo dejó sin nada en pie. */
+export interface PartCancelState {
+  status: string;
+  cancelled_at: string | null;
+}
+
+/**
+ * El bloque `cancelacion` del aviso. `actor` es `cancel_actor` de la parte o del
+ * pedido; `refunds`, las devoluciones de esta cancelación.
+ */
+export function cancelacionView(f: {
+  actor: string | null | undefined;
+  reason: string | null | undefined;
+  refunds: (number | string)[];
+  parts: PartCancelState[];
+  /**
+   * Cuándo fue esta cancelación (la de la parte). Una parte cancelada después
+   * no cuenta: Meteor puede leer el aviso cuando ya se canceló otra, y el de la
+   * primera no debe decir que se canceló todo. `null` en el aviso del pedido
+   * completo, o si no se sabe: se mira cómo está ahora.
+   */
+  at: string | null;
+}): CancelacionAviso {
+  const hasta = f.at ? new Date(f.at).getTime() : null;
+  const fuera = (p: PartCancelState) =>
+    (p.status === 'cancelled' || p.status === 'returned') &&
+    (hasta === null || !p.cancelled_at || new Date(p.cancelled_at).getTime() <= hasta);
+  return {
+    quien: (f.actor && QUIEN[f.actor]) || null,
+    motivo: f.reason?.trim() || null,
+    saldo_abonado: f.refunds.reduce<number>((s, r) => s + Number(r), 0),
+    pedido_completo: f.parts.length > 0 && f.parts.every(fuera),
+  };
+}

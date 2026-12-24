@@ -48,7 +48,7 @@ export const MCP_RELEASES: McpRelease[] = [
     version: '3.8.0',
     fecha: '2026-12-24',
     resumen:
-      'El comprador puede cancelar su pedido, desde la app o con Carolina (cancelar_pedido); MercaMesa también cancela pedidos sin pagar. «Mis órdenes» pasa a llamarse «Mis pedidos».',
+      'El comprador puede cancelar su pedido, desde la app o con Carolina (cancelar_pedido); MercaMesa también cancela pedidos sin pagar. El aviso de cancelación dice quién canceló, por qué y cuánto se abonó. «Mis órdenes» pasa a llamarse «Mis pedidos».',
     cambios: [
       {
         tipo: 'nuevo',
@@ -61,6 +61,18 @@ export const MCP_RELEASES: McpRelease[] = [
         donde: 'modificar_orden',
         detalle:
           'Sigue siendo solo del comercio. A un comprador ya no le dice que el pedido vence solo o que radique un caso: lo manda a cancelar_pedido.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`parte_estado` con `cancelled` trae `cancelacion`: `quien` (`comercio`, `comprador` o `mercamesa`; `null` si la cancelación es anterior a este cambio), `motivo` (`null` si no lo dio), `saldo_abonado` (lo que se le abonó como saldo a favor por esa cancelación; 0 si no estaba pagado) y `pedido_completo` (con esa cancelación ya no quedó nada en pie). Con `quien` se sabe si al comprador hay que decirle que canceló él mismo o que fue el comercio o MercaMesa.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'Avisos',
+        detalle:
+          'Cuando se cancela todo un pedido de una vez (uno sin pagar, o «toda la compra» del comprador o de MercaMesa), llega un solo `parte_estado` con `cancelled`, del pedido: `parte: null` y en `cancelacion.saldo_abonado` el total abonado. Antes llegaba uno por comercio. Si se cancela un solo comercio, sigue llegando el aviso de esa parte.',
       },
       {
         tipo: 'nuevo',

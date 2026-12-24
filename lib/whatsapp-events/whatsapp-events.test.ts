@@ -12,6 +12,7 @@ import {
 import { toStoreQueue } from '@/lib/orders/store-queue';
 import {
   avisoId,
+  cancelacionView,
   FEED_MAX_LIMIT,
   handoffSides,
   handoffTargets,
@@ -140,6 +141,19 @@ describe('el aviso', () => {
     });
     // Los demás avisos no traen ese bloque.
     expect(aviso).not.toHaveProperty('producto_cancelado');
+  });
+
+  it('una parte cancelada dice quién canceló, por qué y cuánto se abonó', () => {
+    const cancelacion = { quien: 'comprador' as const, motivo: 'Ya no lo necesito', saldo_abonado: 23688, pedido_completo: false };
+    const cancelada = toAviso({ ...ev, event_type: 'parte_estado', status_to: 'cancelled' }, toOrderDetail(rows), r, 'MM-2026-000100-1', null, null, cancelacion);
+    expect(cancelada).toMatchObject({ estado_nuevo: { estado: 'cancelled' }, parte: { codigo: 'MM-2026-000100-1' }, cancelacion });
+    // El pedido completo cancelado de una vez: un aviso sin parte.
+    const delPedido = toAviso({ ...ev, event_type: 'parte_estado', status_to: 'cancelled', store_order_id: null }, toOrderDetail(rows), r, null, null, null, { ...cancelacion, pedido_completo: true });
+    expect(delPedido.parte).toBeNull();
+    expect(delPedido).toMatchObject({ cancelacion: { pedido_completo: true } });
+    // Solo en la cancelación: no en otro estado ni en «producto cancelado».
+    expect(toAviso({ ...ev, event_type: 'parte_estado', status_to: 'delivered' }, toOrderDetail(rows), r, 'MM-2026-000100-1', null, null, cancelacion)).not.toHaveProperty('cancelacion');
+    expect(toAviso({ ...ev, event_type: 'producto_cancelado', status_to: 'refund-1' }, toOrderDetail(rows), r, 'MM-2026-000100-1', null, null, cancelacion)).not.toHaveProperty('cancelacion');
   });
 
   it('«domicilio recogido» le lleva al comprador su código de entrega, y no el de recogida', () => {
@@ -407,5 +421,49 @@ describe('aviso de pago al comercio', () => {
       total_pagado: 4500,
     });
     expect(JSON.stringify(aviso)).not.toMatch(/cuenta|account|breb/i);
+  });
+});
+
+describe('la cancelación en el aviso', () => {
+  // Meteor le decía «el comercio canceló» a un comprador que canceló él mismo:
+  // el aviso no traía quién, ni el motivo, ni lo abonado.
+  const cancelada = (cancelled_at: string | null = '2026-12-24T10:00:00Z') => ({ status: 'cancelled', cancelled_at });
+
+  it('quién canceló, en el lenguaje de Meteor', () => {
+    const base = { reason: null, refunds: [], parts: [cancelada()], at: null };
+    expect(cancelacionView({ ...base, actor: 'store' }).quien).toBe('comercio');
+    expect(cancelacionView({ ...base, actor: 'buyer' }).quien).toBe('comprador');
+    expect(cancelacionView({ ...base, actor: 'admin' }).quien).toBe('mercamesa');
+    // Anterior a que se guardara: no se adivina.
+    expect(cancelacionView({ ...base, actor: null }).quien).toBeNull();
+  });
+
+  it('el motivo vacío llega en null, y el saldo suma las devoluciones de esta cancelación', () => {
+    expect(
+      cancelacionView({
+        actor: 'buyer',
+        reason: '  ',
+        refunds: ['10659.00', 13029],
+        parts: [cancelada(), { status: 'confirmed', cancelled_at: null }],
+        at: '2026-12-24T10:00:00Z',
+      })
+    ).toEqual({ quien: 'comprador', motivo: null, saldo_abonado: 23688, pedido_completo: false });
+  });
+
+  it('pedido completo cuando con esta cancelación no quedó nada en pie', () => {
+    const v = (parts: { status: string; cancelled_at: string | null }[], at: string | null = null) =>
+      cancelacionView({ actor: 'admin', reason: 'Sin cobertura', refunds: [], parts, at }).pedido_completo;
+    expect(v([cancelada(), { status: 'returned', cancelled_at: null }])).toBe(true);
+    expect(v([cancelada(), { status: 'packing', cancelled_at: null }])).toBe(false);
+    expect(v([])).toBe(false);
+  });
+
+  it('una parte cancelada después no cambia el aviso de la primera', () => {
+    // El comprador canceló una parte a las 10:00 y el comercio la otra a las 10:05;
+    // Meteor lee el primer aviso después de las 10:05.
+    const partes = [cancelada('2026-12-24T10:00:00Z'), cancelada('2026-12-24T10:05:00Z')];
+    const v = (at: string) => cancelacionView({ actor: 'buyer', reason: null, refunds: [], parts: partes, at }).pedido_completo;
+    expect(v('2026-12-24T10:00:00Z')).toBe(false);
+    expect(v('2026-12-24T10:05:00Z')).toBe(true);
   });
 });

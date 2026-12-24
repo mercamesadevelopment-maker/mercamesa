@@ -59,6 +59,9 @@ export function cancelsWholePart(lines: LineQuantities[], orderItemId: string, q
  */
 export const BUYER_CANCELABLE_PART_STATUSES = ['confirmed', 'paid'] as const;
 
+/** «Por WhatsApp», en el historial: así se sabe que el cambio no salió del panel. */
+export const POR_WHATSAPP = 'Por WhatsApp (Carolina)';
+
 /** Quién cancela. Cambia el origen de la devolución, los textos y hasta dónde se puede. */
 export type CancelActor = 'store' | 'buyer' | 'admin';
 
