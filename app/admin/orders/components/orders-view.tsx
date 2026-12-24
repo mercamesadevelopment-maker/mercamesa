@@ -11,6 +11,7 @@ export function OrdersView() {
     updateOrderStatus,
     revertOrderStatus,
     cancelPart,
+    cancelWholeOrder,
     cancelItem,
     stores,
     selectedStoreId,
@@ -31,6 +32,7 @@ export function OrdersView() {
         updateOrderStatus={updateOrderStatus}
         revertOrderStatus={revertOrderStatus}
         cancelPart={cancelPart}
+        cancelWholeOrder={cancelWholeOrder}
         cancelItem={cancelItem}
         stores={stores}
         selectedStoreId={selectedStoreId}

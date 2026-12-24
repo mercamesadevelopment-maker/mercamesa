@@ -34,7 +34,7 @@ export async function markPayoutPaid(
   if (error) {
     if (error.message.includes('dispersion_no_existe')) throw new MarkPaidError('La dispersión no existe.', 404);
     if (error.message.includes('dispersion_no_aprobada')) {
-      throw new MarkPaidError('Solo se marcan como pagadas las órdenes de una dispersión aprobada.', 409);
+      throw new MarkPaidError('Solo se marcan como pagados los pedidos de una dispersión aprobada.', 409);
     }
     throw new Error(`No se pudo marcar como pagado: ${error.message}`);
   }

@@ -291,7 +291,7 @@ export function ClientsView() {
             <div className="p-8 overflow-y-auto space-y-4 flex-grow max-h-[50vh] scrollbar-thin">
               <div className="flex items-center gap-2 text-mm-txw mb-1">
                 <Receipt className="w-4 h-4" />
-                <span className="text-[10px] font-black uppercase tracking-widest">Órdenes Realizadas ({selectedClient.orders.length})</span>
+                <span className="text-[10px] font-black uppercase tracking-widest">Pedidos realizados ({selectedClient.orders.length})</span>
               </div>
 
               {selectedClient.orders.length === 0 ? (

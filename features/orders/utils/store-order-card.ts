@@ -59,6 +59,11 @@ export function toStoreOrderCard(so: any, itemsData: any[]): Order {
   return {
     id: so.id,
     storeOrderId: so.id,
+    orderId: so.order_id ?? parentOrder?.id,
+    partCount: parentOrder?.store_orders?.length ?? 1,
+    activePartCount:
+      (parentOrder?.store_orders ?? []).filter((p: any) => p.status !== 'cancelled' && p.status !== 'returned').length ||
+      1,
     code: so.code,
     parentCode: parentOrder?.code,
     fulfillment: parentOrder?.fulfillment === 'consolidated' ? 'consolidated' : 'store',

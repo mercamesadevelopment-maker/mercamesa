@@ -45,6 +45,38 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.8.0',
+    fecha: '2026-12-24',
+    resumen:
+      'El comprador puede cancelar su pedido desde la app; MercaMesa también cancela pedidos sin pagar. «Mis órdenes» pasa a llamarse «Mis pedidos».',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'estado_pago',
+        detalle:
+          'Las devoluciones traen un `reason` nuevo, `cancelado_por_comprador`: el comprador canceló su pedido pagado (o lo de un comercio) antes de que el comercio empezara a empacar. Va a saldo a favor. Lo hace en la app, desde «Mis pedidos»; Carolina no cancela.',
+      },
+      {
+        tipo: 'corregido',
+        donde: 'estado_pago',
+        detalle:
+          'La devolución de un producto que el comercio canceló porque no lo tenía venía con `reason: caso` y sin código de caso. Ahora viene con `cancelacion`.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'detalle_pedido, listar_pedidos y Avisos',
+        detalle:
+          'Un pedido sin pagar ya no solo se vence: también puede quedar `cancelled` porque lo canceló el comprador o MercaMesa. Si después se aprueba un pago de ese pedido, sus partes vuelven a `confirmed`, como pasa con uno vencido. Una parte pagada cancelada por el comprador sale igual que hoy, con `parte_estado` y `cancelled`.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'crear_orden',
+        detalle:
+          'La pantalla donde se paga se llama ahora «Mis pedidos» (antes «Mis órdenes»). `enlace_pago` no cambia. Si Carolina la nombra, que diga «Mis pedidos».',
+      },
+    ],
+  },
+  {
     version: '3.7.1',
     fecha: '2026-12-21',
     resumen: 'El máximo de comercios por pedido ya no es fijo: lo ajusta MercaMesa en Parametrización.',

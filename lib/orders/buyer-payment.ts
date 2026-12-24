@@ -14,7 +14,7 @@ import { PAYMENT_STATUS_LABELS } from './status-labels';
 /** Qué hacer con cada estado del pago, dicho para el comprador. */
 export const PAYMENT_STATUS_HELP: Record<string, string> = {
   pending:
-    'El pago no se ha completado. Si el comprador ya pagó, la confirmación puede tardar unos minutos; si no, puede pagarlo con el botón «Pagar» de Mis órdenes en MercaMesa antes de que el pedido venza.',
+    'El pago no se ha completado. Si el comprador ya pagó, la confirmación puede tardar unos minutos; si no, puede pagarlo con el botón «Pagar» de Mis pedidos en MercaMesa antes de que el pedido venza.',
   processing: 'El banco está confirmando el pago. Suele resolverse en minutos; no hay que volver a pagar.',
   approved: 'El pago está aprobado: el pedido sigue su curso.',
   rejected:
@@ -77,10 +77,13 @@ export interface BuyerPaymentStatus {
   refundInProgress: boolean;
 }
 
-export type RefundReason = 'caso' | 'cancelacion' | 'cambio_direccion';
+export type RefundReason = 'caso' | 'cancelacion' | 'cancelado_por_comprador' | 'cambio_direccion';
 
-function refundReason(origin: string): RefundReason {
-  if (origin === 'store_cancel') return 'cancelacion';
+/** Exportada para probarla. */
+export function refundReason(origin: string): RefundReason {
+  // El comercio canceló la parte o un producto que no tenía (o MercaMesa la parte).
+  if (origin === 'store_cancel' || origin === 'item_cancel') return 'cancelacion';
+  if (origin === 'buyer_cancel') return 'cancelado_por_comprador';
   if (origin === 'address_change') return 'cambio_direccion';
   return 'caso';
 }

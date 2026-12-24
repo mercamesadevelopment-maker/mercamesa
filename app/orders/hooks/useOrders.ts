@@ -6,6 +6,8 @@ interface UseOrdersOptions {
   limit?: number;
   storeId?: string | null;
   status?: string | null;
+  /** Número de pedido, o parte de él. */
+  q?: string | null;
 }
 
 export function useOrders(options: UseOrdersOptions = {}) {
@@ -24,6 +26,7 @@ export function useOrders(options: UseOrdersOptions = {}) {
       if (options.limit) params.set('limit', options.limit.toString());
       if (options.storeId) params.set('store_id', options.storeId);
       if (options.status) params.set('status', options.status);
+      if (options.q) params.set('q', options.q);
 
       const response = await fetch(`/api/orders/my-orders?${params.toString()}`);
       const result = await response.json();
@@ -37,7 +40,7 @@ export function useOrders(options: UseOrdersOptions = {}) {
     } finally {
       setLoading(false);
     }
-  }, [options.page, options.limit, options.storeId, options.status]);
+  }, [options.page, options.limit, options.storeId, options.status, options.q]);
 
   // Re-fetch when options change
   useEffect(() => {

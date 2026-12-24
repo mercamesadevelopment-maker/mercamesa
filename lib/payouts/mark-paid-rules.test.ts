@@ -17,8 +17,8 @@ describe('marcar órdenes de una dispersión como pagadas', () => {
   });
 
   it('el aviso dice cuánto, por cuántas órdenes y de qué dispersión', () => {
-    expect(paidNotificationMessage(14, 1, 2500)).toMatch(/^Te pagamos .*2\.500 por 1 orden de la dispersión #14\.$/);
-    expect(paidNotificationMessage(null, 3, 1000)).toMatch(/por 3 órdenes\.$/);
+    expect(paidNotificationMessage(14, 1, 2500)).toMatch(/^Te pagamos .*2\.500 por 1 pedido de la dispersión #14\.$/);
+    expect(paidNotificationMessage(null, 3, 1000)).toMatch(/por 3 pedidos\.$/);
   });
 
   it('el pago de prueba avisa que la cuenta quedó validada', () => {

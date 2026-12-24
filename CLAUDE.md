@@ -552,6 +552,19 @@ siga en el local y pagada (`CANCELABLE_PART_STATUSES`, `lib/orders/cancel-part-r
 - **Siempre:** toda devolución encola su nota crédito. Si antes ya se devolvió algo, la de «pedido completo» va como
   parcial y cuadrada con lo que faltaba (`refund-to-credit-note.ts`).
 
+**El comprador y MercaMesa** cancelan por `cancelOrder` (`lib/orders/cancel-order.ts`): el comprador desde «⋯ Más» de su
+tarjeta en Mis pedidos (`POST /api/orders/[id]/cancel`, `BuyerCancelOrderModal`), el admin y el superadmin desde el
+detalle (`POST /api/admin/orders/[id]/cancel`, con motivo). Qué se puede lo deciden `buyerCancelOptions`,
+`canCancelUnpaid`, `canCancelPaidPart` y `canCancelWholeOrder` (`cancel-part-rules.ts`).
+
+- **Sin pagar:** siempre el pedido entero, con `cancelar_pedido_sin_pagar` (`orders.cancelled_at/by` y `cancel_reason`).
+  No deja con un pago `processing` en curso. El saldo apartado vuelve solo (`fn_order_credit_guard`), y si el pago se
+  aprueba después, las partes vuelven a `confirmed`, como en uno vencido. El comercio no cancela un pedido sin pagar.
+- **Pagado:** el comprador, mientras la parte siga en «Confirmado» o «Pagado» (`BUYER_CANCELABLE_PART_STATUSES`); el
+  admin, como el comercio. Pasa por `cancelStorePart` con `by`: lo del comprador queda como `origin = 'buyer_cancel'`
+  (`estado_pago`: `cancelado_por_comprador`). Lo pagado va a saldo a favor, no a la tarjeta, y se le dice antes.
+- El equipo del comercio recibe aviso en la campana cuando cancela el comprador o MercaMesa (`storeCancelNotice`).
+
 ## Eliminar la cuenta
 
 El comprador (minorista o mayorista) elimina su cuenta en Perfil → Mi Cuenta, con contraseña y un código al correo
