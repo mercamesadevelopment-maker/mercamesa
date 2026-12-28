@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { MapPin, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { Stamp } from '@/components/ui/stamp';
 import { formatCOP } from '@/lib/utils/format';
@@ -56,6 +56,7 @@ export function ProductCard({ product, highlighted }: ProductCardProps) {
   };
 
   const productName = product.catalog_products?.name || 'Producto';
+  const plaza = product.stores?.marketplaces?.name;
 
   return (
     // Caso de marca, lámina 16: foto sobre fondo hueso, nombre, unidad en mono,
@@ -125,6 +126,14 @@ export function ProductCard({ product, highlighted }: ProductCardProps) {
         <p className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-mm-txw">{unit}</p>
         {product.stores?.name && (
           <p className="mt-0.5 line-clamp-1 text-[11px] text-mm-txs">{product.stores.name}</p>
+        )}
+        {/* La plaza va debajo del comercio y más tenue: es contexto, no compite con
+            el nombre ni con el precio. Una sola línea, cortada si es larga. */}
+        {plaza && (
+          <p className="mt-0.5 flex max-w-full items-center justify-center gap-0.5 text-[10px] text-mm-txw">
+            <MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden />
+            <span className="truncate">{plaza}</span>
+          </p>
         )}
 
         <div className="mt-auto flex items-baseline justify-center gap-1.5 pt-2">

@@ -54,7 +54,7 @@ export const RECORRIDOS: Recorrido[] = [
       {
         objetivo: 'menu',
         titulo: 'El menú',
-        texto: 'Desde aquí vas a las plazas, los comercios, los productos, las promociones y tus órdenes.',
+        texto: 'Desde aquí vas a las plazas, los comercios, los productos, las promociones y tus pedidos.',
       },
       {
         objetivo: 'canasta',
@@ -148,7 +148,7 @@ export const RECORRIDOS: Recorrido[] = [
     pasos: [
       {
         objetivo: 'ordenes-filtros',
-        titulo: 'Tus órdenes',
+        titulo: 'Tus pedidos',
         texto: 'Aquí sigues cada pedido en tiempo real. Filtra por comercio o por estado.',
       },
       {
@@ -204,7 +204,7 @@ export const RECORRIDOS: Recorrido[] = [
       {
         objetivo: 'menu',
         titulo: 'El menú',
-        texto: 'Órdenes, productos, historial de ventas, ofertas, PQRSF y los datos de tu comercio.',
+        texto: 'Pedidos, productos, historial de ventas, ofertas, PQRSF y los datos de tu comercio.',
       },
       {
         objetivo: 'campana',
@@ -231,7 +231,7 @@ export const RECORRIDOS: Recorrido[] = [
       },
       {
         objetivo: 'ordenes',
-        titulo: 'Tus órdenes',
+        titulo: 'Tus pedidos',
         texto: 'Los pedidos que te llegan por la app. La campana te avisa de cada uno nuevo.',
       },
       {

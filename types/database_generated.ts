@@ -9,6 +9,95 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          buyer_email: string | null
+          buyer_id: string
+          buyer_name: string | null
+          buyer_phone: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          credit_amount: number | null
+          deleted_at: string | null
+          id: string
+          origin: string
+          paid_at: string | null
+          paid_by: string | null
+          reference: string | null
+          requested_at: string
+          requested_by: string | null
+          status: string
+        }
+        Insert: {
+          buyer_email?: string | null
+          buyer_id: string
+          buyer_name?: string | null
+          buyer_phone?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          credit_amount?: number | null
+          deleted_at?: string | null
+          id?: string
+          origin: string
+          paid_at?: string | null
+          paid_by?: string | null
+          reference?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+        }
+        Update: {
+          buyer_email?: string | null
+          buyer_id?: string
+          buyer_name?: string | null
+          buyer_phone?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          credit_amount?: number | null
+          deleted_at?: string | null
+          id?: string
+          origin?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          reference?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_deletion_requests_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_requests_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_requests_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_deletion_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       account_inactivity_notices: {
         Row: {
           closes_at: string
@@ -1711,6 +1800,38 @@ export type Database = {
           },
         ]
       }
+      order_store_limit_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          max_stores: number
+          notes: string | null
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          max_stores: number
+          notes?: string | null
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          max_stores?: number
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_store_limit_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           address_change_fee: number
@@ -1718,6 +1839,10 @@ export type Database = {
           bay_ready_by: string | null
           buyer_id: string | null
           buyer_type: Database["public"]["Enums"]["buyer_type"]
+          cancel_actor: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           client_id: string | null
           client_idempotency_key: string | null
           code: string
@@ -1760,6 +1885,10 @@ export type Database = {
           bay_ready_by?: string | null
           buyer_id?: string | null
           buyer_type?: Database["public"]["Enums"]["buyer_type"]
+          cancel_actor?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           client_id?: string | null
           client_idempotency_key?: string | null
           code?: string
@@ -1802,6 +1931,10 @@ export type Database = {
           bay_ready_by?: string | null
           buyer_id?: string | null
           buyer_type?: Database["public"]["Enums"]["buyer_type"]
+          cancel_actor?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           client_id?: string | null
           client_idempotency_key?: string | null
           code?: string
@@ -4285,6 +4418,7 @@ export type Database = {
       }
       store_order_status_history: {
         Row: {
+          aviso_del_pedido: boolean
           changed_by: string | null
           created_at: string
           id: string
@@ -4294,6 +4428,7 @@ export type Database = {
           store_order_id: string
         }
         Insert: {
+          aviso_del_pedido?: boolean
           changed_by?: string | null
           created_at?: string
           id?: string
@@ -4303,6 +4438,7 @@ export type Database = {
           store_order_id: string
         }
         Update: {
+          aviso_del_pedido?: boolean
           changed_by?: string | null
           created_at?: string
           id?: string
@@ -4342,6 +4478,10 @@ export type Database = {
           bay_observation: string | null
           bay_received_at: string | null
           bay_received_by: string | null
+          cancel_actor: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           code: string
           collected_at: string | null
           collected_by: string | null
@@ -4366,6 +4506,10 @@ export type Database = {
           bay_observation?: string | null
           bay_received_at?: string | null
           bay_received_by?: string | null
+          cancel_actor?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           code?: string
           collected_at?: string | null
           collected_by?: string | null
@@ -4390,6 +4534,10 @@ export type Database = {
           bay_observation?: string | null
           bay_received_at?: string | null
           bay_received_by?: string | null
+          cancel_actor?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           code?: string
           collected_at?: string | null
           collected_by?: string | null
@@ -5170,6 +5318,16 @@ export type Database = {
       buyer_credit_balance: { Args: { p_buyer: string }; Returns: number }
       call_app_cron: { Args: { path: string }; Returns: number }
       call_edge_cron: { Args: { fn: string }; Returns: number }
+      cancelar_pedido_sin_pagar: {
+        Args: {
+          p_actor: string
+          p_actor_kind: string
+          p_canal?: string
+          p_order_id: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       clave_fonetica: { Args: { texto: string }; Returns: string }
       copiar_precio_minimo_al_historial: { Args: never; Returns: undefined }
       corregir_cuenta_bancaria: {
@@ -5264,6 +5422,10 @@ export type Database = {
       refund_to_money: {
         Args: { p_by: string; p_refund: string }
         Returns: undefined
+      }
+      registrar_devolucion_de_saldo: {
+        Args: { p_by: string; p_reference: string; p_request: string }
+        Returns: number
       }
       reserve_order_credit: {
         Args: { p_buyer: string; p_order: string }

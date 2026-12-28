@@ -107,8 +107,8 @@ export function PayoutDetailModal({
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-mm-crd p-4">
               <p className="text-sm text-mm-txs">
                 {pendientes.length === 0
-                  ? 'Todas las órdenes están marcadas como pagadas.'
-                  : `${pendientes.length} ${pendientes.length === 1 ? 'orden sin marcar' : 'órdenes sin marcar'} como pagadas.`}
+                  ? 'Todos los pedidos están marcados como pagados.'
+                  : `${pendientes.length} ${pendientes.length === 1 ? 'pedido sin marcar' : 'pedidos sin marcar'} como pagados.`}
               </p>
               {pendientes.length > 0 && (
                 <div className="flex flex-wrap gap-2">
@@ -222,7 +222,7 @@ export function PayoutDetailModal({
         message={
           detalle?.kind === 'test'
             ? `Vas a marcar ${cuantas === 1 ? '1 pago de prueba' : `${cuantas} pagos de prueba`} como recibidos. Esas cuentas quedan validadas y sus pedidos entran en la siguiente dispersión.`
-            : `Vas a marcar ${cuantas === 1 ? '1 orden' : `${cuantas} órdenes`} como pagadas. Cada comercio recibe un aviso de que le pagamos, y el archivo de esta dispersión ya no se podrá regenerar.`
+            : `Vas a marcar ${cuantas === 1 ? '1 pedido' : `${cuantas} pedidos`} como pagados. Cada comercio recibe un aviso de que le pagamos, y el archivo de esta dispersión ya no se podrá regenerar.`
         }
       />
 

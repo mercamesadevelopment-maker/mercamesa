@@ -10,7 +10,8 @@ import { cn } from '@/lib/utils/cn';
 import { formatCOP } from '@/lib/utils/format';
 import { Order, OrderStatus } from '@/features/orders/types/order.types';
 import { OrderDetailModal } from '@/features/orders/components/OrderDetailModal';
-import { formatOrderCode } from '@/lib/orders/order-code';
+import { formatOrderCode, matchesOrderCode } from '@/lib/orders/order-code';
+import { OrderCodeSearch } from './OrderCodeSearch';
 import { getStatusConfig, getRevertTargets } from '@/features/orders/utils/order-status';
 import { StatusNoteModal } from './StatusNoteModal';
 import { StoreEvidenceModal, type StoreEvidenceForm } from './StoreEvidenceModal';
@@ -42,6 +43,11 @@ interface OrdersViewProps {
   cancelPart: (orderId: string, reason: string) => Promise<void>;
   /** Cancela una línea que el comercio no tiene. Lanza si no se pudo. */
   cancelItem: (orderId: string, input: { orderItemId: string; quantity: number; reason: string }) => Promise<void>;
+  /**
+   * Solo MercaMesa: cancela el pedido entero (también uno sin pagar). Sin esta
+   * prop, en el detalle solo se ofrece cancelar la parte del comercio.
+   */
+  cancelWholeOrder?: (orderId: string, reason: string) => Promise<void>;
   /** Guarda cómo va empacada la parte. Solo el tendero: sin ella la nota se lee. */
   savePackingNotes?: (orderId: string, notes: string) => Promise<void>;
   stores: StoreOption[];
@@ -52,7 +58,7 @@ interface OrdersViewProps {
 
 export function OrdersView({
   variant,
-  filteredOrders,
+  filteredOrders: loadedOrders,
   filterStatus,
   setFilterStatus,
   stats,
@@ -60,6 +66,7 @@ export function OrdersView({
   revertOrderStatus,
   cancelPart,
   cancelItem,
+  cancelWholeOrder,
   savePackingNotes,
   stores,
   selectedStoreId,
@@ -67,6 +74,17 @@ export function OrdersView({
   loading = false,
 }: OrdersViewProps) {
   const [currentPage, setCurrentPage] = React.useState(1);
+  const [search, setSearch] = React.useState('');
+  // Por número de pedido (el de la parte o el de la compra), y el más reciente
+  // arriba. Se ordena acá y no solo en la consulta: un cambio en tiempo real no
+  // debe desordenar la lista.
+  const filteredOrders = React.useMemo(
+    () =>
+      loadedOrders
+        .filter((o) => matchesOrderCode(search, o.code, o.parentCode))
+        .sort((a, b) => b.date.localeCompare(a.date) || (a.code ?? '').localeCompare(b.code ?? '')),
+    [loadedOrders, search]
+  );
   const [selectedOrderForDetail, setSelectedOrderForDetail] = React.useState<Order | null>(null);
   const [statusChangeRequest, setStatusChangeRequest] = React.useState<{
     orderId: string;
@@ -79,6 +97,8 @@ export function OrdersView({
   const revertOrder = filteredOrders.find(o => o.id === revertOrderId) || null;
   // Pedido del que este comercio va a cancelar su parte (o entero, si es solo suyo).
   const [cancelOrderId, setCancelOrderId] = React.useState<string | null>(null);
+  // MercaMesa cancela el pedido entero.
+  const [cancelWhole, setCancelWhole] = React.useState(false);
   const cancelOrder = filteredOrders.find(o => o.id === cancelOrderId) || null;
   // Línea que el comercio no tiene.
   const [cancelItemRequest, setCancelItemRequest] = React.useState<{ orderId: string; item: OrderItem } | null>(null);
@@ -125,7 +145,7 @@ export function OrdersView({
   // Reset page to 1 if filter or store changes
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [filterStatus, selectedStoreId]);
+  }, [filterStatus, selectedStoreId, search]);
 
   const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
   const startIndex = (currentPage - 1) * ordersPerPage;
@@ -177,7 +197,7 @@ export function OrdersView({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-4xl font-display text-mm-g mb-2">
-            {variant === 'admin' ? 'Órdenes' : 'Órdenes'}
+            Pedidos
           </h1>
           <p className="text-mm-txs">
             {variant === 'admin'
@@ -186,7 +206,11 @@ export function OrdersView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="flex flex-col gap-1 min-w-[220px]">
+            <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Número de pedido</label>
+            <OrderCodeSearch value={search} onSearch={setSearch} />
+          </div>
           {stores.length > storeFilterThreshold && (
             <div className="flex flex-col gap-1 min-w-[200px]">
               <label className="text-[10px] font-black uppercase tracking-widest text-mm-txw">Filtrar por Comercio</label>
@@ -382,7 +406,7 @@ export function OrdersView({
         {!loading && filteredOrders.length === 0 && (
           <div className="col-span-full py-32 text-center opacity-30">
             <ClipboardList className="w-32 h-32 mx-auto mb-6" />
-            <h3 className="text-2xl font-display">Bandeja de Entrada Vacía</h3>
+            <h3 className="text-2xl font-display">{search ? `Ningún pedido con «${search}»` : 'Bandeja de Entrada Vacía'}</h3>
             <p className="max-w-xs mx-auto mt-2 italic font-medium">Los nuevos pedidos aparecerán aquí automáticamente.</p>
           </div>
         )}
@@ -439,8 +463,18 @@ export function OrdersView({
         }
         onStartCancelPart={(orderId) => {
           setSelectedOrderForDetail(null);
+          setCancelWhole(false);
           setCancelOrderId(orderId);
         }}
+        onStartCancelOrder={
+          cancelWholeOrder
+            ? (orderId) => {
+                setSelectedOrderForDetail(null);
+                setCancelWhole(true);
+                setCancelOrderId(orderId);
+              }
+            : undefined
+        }
         onStartCancelItem={(orderId, item) => {
           setSelectedOrderForDetail(null);
           setCancelItemRequest({ orderId, item });
@@ -488,11 +522,21 @@ export function OrdersView({
         onConfirm={async (reason) => {
           if (!cancelOrderId) return;
           // Si falla, el error sube al modal; solo se cierra al lograrlo.
-          await cancelPart(cancelOrderId, reason);
+          if (cancelWhole && cancelWholeOrder) await cancelWholeOrder(cancelOrderId, reason);
+          else await cancelPart(cancelOrderId, reason);
           setCancelOrderId(null);
         }}
         subtotal={cancelOrder?.subtotal ?? cancelOrder?.total ?? 0}
-        multiStore={cancelOrder?.fulfillment === 'consolidated'}
+        // Para MercaMesa cuenta si quedan otros comercios en pie; para el
+        // comercio, si el pedido es de varios (sus textos no cambian).
+        multiStore={
+          variant === 'admin'
+            ? (cancelOrder?.activePartCount ?? 1) > 1
+            : cancelOrder?.fulfillment === 'consolidated'
+        }
+        actor={variant === 'admin' ? 'admin' : 'store'}
+        wholeOrder={cancelWhole}
+        paid={isPaymentApproved(cancelOrder?.paymentStatus)}
       />
 
       {/* El comercio no tiene un producto del pedido */}

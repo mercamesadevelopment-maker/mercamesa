@@ -289,7 +289,7 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                   <ShoppingBag className="w-16 h-16 mb-4" />
                   <p className="font-medium text-lg">Tu canasta está vacía</p>
                 </div>
-                {/* Un pedido sin pagar se retoma desde «Mis órdenes». */}
+                {/* Un pedido sin pagar se retoma desde «Mis pedidos». */}
                 {hasPendingPayment && (
                   <div className="w-full rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center text-sm text-amber-900">
                     <p className="font-medium">Tienes un pedido pendiente de pago.</p>
@@ -298,7 +298,7 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                       onClick={onClose}
                       className="mt-2 inline-block font-semibold text-mm-g underline"
                     >
-                      Ir a Mis órdenes para pagarlo
+                      Ir a Mis pedidos para pagarlo
                     </Link>
                   </div>
                 )}
@@ -328,7 +328,7 @@ export function CartPanel({ isOpen, onClose }: CartPanelProps) {
                             onClick={onClose}
                             className="font-semibold text-mm-g underline"
                           >
-                            Ver Mis órdenes
+                            Ver Mis pedidos
                           </Link>
                         </p>
                       </div>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_STORES_PER_ORDER,
+  DEFAULT_MAX_STORES_PER_ORDER,
+  storeLimitReachedMessage,
+  validarMaximoDeComercios,
   maxQtyFor,
   offerLimitLabel,
   offerLimitMessage,
@@ -45,10 +47,25 @@ describe('máximo por pedido de una oferta', () => {
   });
 });
 
-describe('tope de tiendas', () => {
-  it('son 9, y el mensaje dice cuántas tiene el pedido', () => {
-    expect(MAX_STORES_PER_ORDER).toBe(9);
-    expect(tooManyStoresMessage(10)).toContain('hasta 9 comercios, y el tuyo tiene 10');
+describe('tope de comercios', () => {
+  it('el respaldo es 9, el valor que estaba fijo', () => {
+    expect(DEFAULT_MAX_STORES_PER_ORDER).toBe(9);
+  });
+
+  it('los mensajes dicen el tope que reciben', () => {
+    expect(tooManyStoresMessage(10, 9)).toContain('hasta 9 comercios, y el tuyo tiene 10');
+    expect(tooManyStoresMessage(3, 1)).toContain('hasta 1 comercio,');
+    expect(storeLimitReachedMessage(2)).toContain('productos de 2 comercios, el máximo');
+    expect(storeLimitReachedMessage(2)).not.toMatch(/tienda/i);
+  });
+
+  it('el máximo va de 1 a 50, entero', () => {
+    expect(validarMaximoDeComercios(1)).toBeNull();
+    expect(validarMaximoDeComercios(50)).toBeNull();
+    expect(validarMaximoDeComercios(0)).not.toBeNull();
+    expect(validarMaximoDeComercios(51)).not.toBeNull();
+    expect(validarMaximoDeComercios(2.5)).not.toBeNull();
+    expect(validarMaximoDeComercios(Number.NaN)).not.toBeNull();
   });
 });
 

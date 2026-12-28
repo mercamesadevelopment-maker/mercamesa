@@ -46,6 +46,7 @@ describe('/api/mcp', () => {
       'liquidacion_del_tendero',
       'inventario_del_tendero',
       'crear_orden',
+      'cancelar_pedido',
       'modificar_orden',
       'cambiar_estado_subpedido',
       'actualizar_precio',

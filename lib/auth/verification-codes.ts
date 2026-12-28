@@ -25,7 +25,9 @@ export type CodePurpose =
   | 'password_reset'
   | 'signup_email'
   /** El usuario lo manda por WhatsApp a Carolina (Meteor); ver `lib/phone/verification.ts`. */
-  | 'phone_verification';
+  | 'phone_verification'
+  /** Confirmar que es la persona quien elimina su cuenta (`app/api/profile/account-deletion`). */
+  | 'account_deletion';
 
 export type CodeKey = { column: 'user_id' | 'email' | 'phone'; value: string };
 

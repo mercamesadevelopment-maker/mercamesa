@@ -7,15 +7,35 @@
  * así el comprador no se entera recién al pagar.
  */
 
-/** Cuántas tiendas de una plaza caben en un pedido. */
-export const MAX_STORES_PER_ORDER = 9;
+/**
+ * Cuántos comercios de una plaza caben en un pedido. El vigente se ajusta en
+ * Parametrización → Reglas del pedido (`order_store_limit_history`, lo lee
+ * `loadMaxStoresPerOrder`); este es el respaldo si no se puede leer.
+ */
+export const DEFAULT_MAX_STORES_PER_ORDER = 9;
+export const MAX_STORES_MIN = 1;
+export const MAX_STORES_MAX = 50;
 
-export function tooManyStoresMessage(count: number): string {
-  return `Un pedido puede tener productos de hasta ${MAX_STORES_PER_ORDER} comercios, y el tuyo tiene ${count}. Quita los de algún comercio para continuar.`;
+/** El error para quien ajusta el máximo, o `null` si vale. */
+export function validarMaximoDeComercios(n: number): string | null {
+  if (!Number.isInteger(n) || n < MAX_STORES_MIN || n > MAX_STORES_MAX) {
+    return `El máximo de comercios por pedido va de ${MAX_STORES_MIN} a ${MAX_STORES_MAX}.`;
+  }
+  return null;
 }
 
-/** El mensaje cuando la canasta ya está en el tope y se intenta sumar otra tienda. */
-export const STORE_LIMIT_REACHED_MESSAGE = `Tu canasta ya tiene productos de ${MAX_STORES_PER_ORDER} comercios, el máximo para un pedido. Termina este pedido o quita los de algún comercio para agregar de otro.`;
+function comercios(n: number): string {
+  return n === 1 ? '1 comercio' : `${n} comercios`;
+}
+
+export function tooManyStoresMessage(count: number, max: number): string {
+  return `Un pedido puede tener productos de hasta ${comercios(max)}, y el tuyo tiene ${count}. Quita los de algún comercio para continuar.`;
+}
+
+/** El mensaje cuando la canasta ya está en el tope y se intenta sumar otro comercio. */
+export function storeLimitReachedMessage(max: number): string {
+  return `Tu canasta ya tiene productos de ${comercios(max)}, el máximo para un pedido. Termina este pedido o quita los de algún comercio para agregar de otro.`;
+}
 
 /**
  * Hasta dónde deja subir el contador: las existencias o, si es menor, el máximo

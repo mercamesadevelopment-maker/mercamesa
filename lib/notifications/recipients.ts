@@ -16,3 +16,13 @@ export async function activeAdminIds(service: SupabaseClient<any>): Promise<stri
     .eq('is_active', true);
   return (data ?? []).map((p: any) => p.id);
 }
+
+/** Quienes atienden Contabilidad: los administradores y el auxiliar contable. */
+export async function activeAccountingIds(service: SupabaseClient<any>): Promise<string[]> {
+  const { data } = await service
+    .from('profiles')
+    .select('id, roles!inner ( name )')
+    .in('roles.name', ['admin', 'superadmin', 'accountant'])
+    .eq('is_active', true);
+  return (data ?? []).map((p: any) => p.id);
+}

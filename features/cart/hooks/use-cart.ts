@@ -13,7 +13,6 @@ import {
   updateCartItemNotesDb,
 } from '../services/cart.service';
 import { sharePickupPoint } from '@/lib/orders/pickup-group';
-import { MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
 
 export function useCart() {
   const session = useSession();
@@ -36,7 +35,7 @@ export function useCart() {
     // Una tienda nueva no cabe si la canasta ya tiene el máximo por pedido. El
     // servidor lo rechaza igual al cotizar; acá se avisa antes.
     const tiendas = new Set(cartState.items.map((i) => String(i.storeId)));
-    if (!yaEnLaCanasta && tiendas.size >= MAX_STORES_PER_ORDER) {
+    if (!yaEnLaCanasta && tiendas.size >= cartState.maxStores) {
       cartState.dispatch({ type: 'SET_CART_STORE_LIMIT' });
       return false;
     }

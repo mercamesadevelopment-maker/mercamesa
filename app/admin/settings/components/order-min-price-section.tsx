@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/form-fields';
 import { formatCOP } from '@/lib/utils/format';
 import { Modal } from '@/components/ui/modal/modal';
 
-export function OrderMinPriceTab() {
+/** El valor mínimo de un pedido, con su historial. */
+export function OrderMinPriceSection() {
   const { history, currentMinPrice, currentAdjustment, loading, error, addAdjustment } = useOrderMinPrice();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -55,7 +56,7 @@ export function OrderMinPriceTab() {
     },
     {
       key: 'min_price',
-      label: 'Precio Mínimo',
+      label: 'Pedido mínimo',
       sortable: true,
       render: (item: OrderMinPriceHistoryRow) => (
         <span className="font-bold text-mm-g">{formatCOP(item.min_price)}</span>
@@ -77,18 +78,18 @@ export function OrderMinPriceTab() {
     },
   ];
 
-  if (loading) return <div className="p-8 text-center text-mm-txs">Cargando precio mínimo de orden...</div>;
+  if (loading) return <div className="p-8 text-center text-sm text-mm-txs">Cargando pedido mínimo...</div>;
   if (error) return <div className="p-8 text-center text-r">Error: {error}</div>;
 
   return (
-    <div className="space-y-6">
+    <section className="space-y-4">
       <div className="bg-mm-gbg/40 border border-mm-crd rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 bg-mm-g text-white rounded-2xl flex items-center justify-center shrink-0">
             <Wallet className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-mm-txw">Precio mínimo vigente</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-mm-txw">Pedido mínimo vigente</p>
             <p className="text-3xl font-display text-mm-g">{formatCOP(currentMinPrice)}</p>
             {currentAdjustment && (
               <p className="text-xs text-mm-txs mt-1 flex items-center gap-3">
@@ -99,7 +100,7 @@ export function OrderMinPriceTab() {
           </div>
         </div>
         <Button size="sm" onClick={handleOpenAdd}>
-          <Plus className="w-4 h-4 mr-2" /> Nuevo Ajuste
+          <Plus className="w-4 h-4 mr-2" /> Nuevo ajuste
         </Button>
       </div>
 
@@ -119,7 +120,7 @@ export function OrderMinPriceTab() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Nuevo Ajuste de Precio Mínimo"
+        title="Pedido mínimo"
         maxWidth="max-w-md"
       >
         <div className="p-8">
@@ -131,7 +132,7 @@ export function OrderMinPriceTab() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label="Precio mínimo de orden"
+              label="Valor mínimo del pedido"
               type="number"
               min="0"
               step="0.01"
@@ -157,12 +158,12 @@ export function OrderMinPriceTab() {
                 Cancelar
               </Button>
               <Button type="submit" className="flex-1" disabled={isSubmitting}>
-                {isSubmitting ? 'Guardando...' : 'Guardar Ajuste'}
+                {isSubmitting ? 'Guardando...' : 'Guardar ajuste'}
               </Button>
             </div>
           </form>
         </div>
       </Modal>
-    </div>
+    </section>
   );
 }

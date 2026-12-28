@@ -475,6 +475,11 @@ Detalles:
 - **Listas de compras:** suben la cantidad al mínimo.
 - **MCP:** responde `cantidad_minima`.
 
+**Máximo de comercios por pedido:** `order_store_limit_history` (Parametrización → Reglas del pedido, de 1 a 50; la
+fila más reciente manda), con `loadMaxStoresPerOrder` (`lib/orders/store-limit-settings.ts`). Lo aplica
+`buildOrderDraft`; la canasta lo lee una vez por sesión (`useCartState().maxStores`) para avisar antes, y Carolina lo
+recibe en `reglas_de_compra`.
+
 El mínimo por comercio en valor y peso (`stores.min_order_price`, `min_order_weight_kg` y `order_min_weight_kg`) duró una
 versión. El cliente quería «20 kg de cada producto», no un total por comercio. Esas columnas ya no se usan y se borran
 en una migración aparte.
@@ -546,6 +551,44 @@ siga en el local y pagada (`CANCELABLE_PART_STATUSES`, `lib/orders/cancel-part-r
   - Si hay domiciliario de Pibox sin el paquete, se cancela antes (`decideCourierOnCancel`); con el paquete, no deja.
 - **Siempre:** toda devolución encola su nota crédito. Si antes ya se devolvió algo, la de «pedido completo» va como
   parcial y cuadrada con lo que faltaba (`refund-to-credit-note.ts`).
+
+**El comprador y MercaMesa** cancelan por `cancelOrder` (`lib/orders/cancel-order.ts`): el comprador desde «⋯ Más» de su
+tarjeta en Mis pedidos (`POST /api/orders/[id]/cancel`, `BuyerCancelOrderModal`) o con Carolina (`cancelar_pedido` del
+MCP, que decide el alcance con `planBuyerCancel`: código del pedido, entero; de una parte, solo ese comercio), el admin y el superadmin desde el
+detalle (`POST /api/admin/orders/[id]/cancel`, con motivo). Qué se puede lo deciden `buyerCancelOptions`,
+`canCancelUnpaid`, `canCancelPaidPart` y `canCancelWholeOrder` (`cancel-part-rules.ts`).
+
+- **Sin pagar:** siempre el pedido entero, con `cancelar_pedido_sin_pagar` (`orders.cancelled_at/by` y `cancel_reason`).
+  No deja con un pago `processing` en curso. El saldo apartado vuelve solo (`fn_order_credit_guard`), y si el pago se
+  aprueba después, las partes vuelven a `confirmed`, como en uno vencido. El comercio no cancela un pedido sin pagar.
+- **Pagado:** el comprador, mientras la parte siga en «Confirmado» o «Pagado» (`BUYER_CANCELABLE_PART_STATUSES`); el
+  admin, como el comercio. Pasa por `cancelStorePart` con `by`: lo del comprador queda como `origin = 'buyer_cancel'`
+  (`estado_pago`: `cancelado_por_comprador`). Lo pagado va a saldo a favor, no a la tarjeta, y se le dice antes.
+- El equipo del comercio recibe aviso en la campana cuando cancela el comprador o MercaMesa (`storeCancelNotice`).
+- **Quién y por qué** quedan en la parte (`store_orders.cancelled_at/by`, `cancel_actor` y `cancel_reason`, el motivo
+  limpio; «Por WhatsApp» va solo en la nota del historial con `via`) y, si se cancela todo de una vez, en el pedido
+  (`orders.cancel_actor`). Lo lee el aviso `parte_estado` de Meteor (`cancelacion`).
+- **Una cancelación, un aviso:** al cancelar todo el pedido de una vez, las partes dejan su historial con
+  `aviso_del_pedido` y no avisan solas; sale uno del pedido (`store_order_id` nulo): `cancelar_pedido_sin_pagar` en la
+  base, o `recordWholeOrderCancelAviso` al final de `cancelOrder`.
+
+## Eliminar la cuenta
+
+El comprador (minorista o mayorista) elimina su cuenta en Perfil → Mi Cuenta, con contraseña y un código al correo
+(`DeleteAccountModal`, `POST /api/profile/account-deletion`). Comerciantes y equipo siguen por PQRS. Se suprime con
+`anonymizeAccount`: pedidos y facturas se conservan.
+
+- **Bloquea:** un pedido sin terminar o una solicitud ya abierta (`lib/accounts/self-deletion-rules.ts`).
+- **Con saldo a favor no se suprime nunca**, por ningún camino: `anonymizeAccount` responde `tiene_saldo`. Al comprador
+  no se le pide cuenta bancaria; el dinero se le devuelve por fuera.
+  - **El comprador:** queda una solicitud `pendiente_pago` en `account_deletion_requests` (con su contacto copiado) y la
+    cuenta inactiva (`user_deactivations`) para que no gaste el saldo. Contabilidad recibe aviso en la campana.
+  - **Contabilidad → Devoluciones:** «Registrar devolución» con la referencia del pago. `registrar_devolucion_de_saldo`
+    descuenta el saldo entero (`buyer_credit_movements.kind = 'withdrawal'`) y después se suprime la cuenta
+    (`lib/accounts/deletion-requests.ts`). «Cancelar» reactiva la cuenta con su saldo.
+  - **Superadmin** (Usuarios → «Suprimir datos»): con saldo pide la referencia y hace lo mismo en un paso.
+  - **Cierre por inactividad:** con saldo no cierra; abre la solicitud con `origin = 'inactividad'`.
+- La solicitud se conserva después de la supresión como constancia contable.
 
 ## Listas de compras
 
@@ -852,6 +895,9 @@ está en `development`; producción, lo que está en `main`.
   - los traspasos (`traspaso_registrado`: recogida y recepción en bahía), la novedad (parte recibida en mal estado), la
     salida de bahía y la entrega registrada van a personas puntuales del pedido (`handoffTargets`); al domiciliario de
     Pibox no se le escribe. Los disparan triggers sobre `store_orders` y `orders` (`20261214100000_avisos_de_traspaso`).
+  - `parte_estado` con `cancelled` lleva `cancelacion` (`quien`, `motivo`, `saldo_abonado`, `pedido_completo`), que arma
+    `cancelacionView` (`rules.ts`) con lo de la parte o, en el aviso del pedido completo, con lo del pedido.
+    `pedido_completo` mira las partes canceladas hasta esa cancelación, no las de después.
   - `pago_al_comercio` no es de un pedido: `whatsapp_events` lleva `payout_id` y `store_id` en vez de `order_id`.
   - Las herramientas del MCP nunca dan códigos.
 - **Historial de precios:** `historial_de_precios` (`loadStorePriceHistory`) lee `store_product_price_changes` del

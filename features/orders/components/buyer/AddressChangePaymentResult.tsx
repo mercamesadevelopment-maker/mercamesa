@@ -79,7 +79,7 @@ export function AddressChangePaymentResult({ orderId, changeId }: { orderId: str
           icono={XCircle}
           tono="r"
           titulo="El pago no se completó"
-          texto="La dirección del pedido no cambió. Si quieres, intenta de nuevo desde «Mis órdenes» mientras siga habilitado."
+          texto="La dirección del pedido no cambió. Si quieres, intenta de nuevo desde «Mis pedidos» mientras siga habilitado."
         />
       )}
 

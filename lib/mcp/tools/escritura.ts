@@ -9,7 +9,9 @@ import { assertCourierAllowsStep, changeStoreOrderStatus, StoreOrderStatusError 
 import { checkTransition } from '@/lib/orders/status-transitions';
 import { STORE_STATUS_LABELS } from '@/lib/orders/status-labels';
 import { cancelStorePart, CancelPartError } from '@/lib/orders/cancel-store-part';
-import { MIN_CANCEL_REASON } from '@/lib/orders/cancel-part-rules';
+import { MIN_CANCEL_REASON, POR_WHATSAPP, planBuyerCancel, type CancelableOrder } from '@/lib/orders/cancel-part-rules';
+import { cancelOrder } from '@/lib/orders/cancel-order';
+import { orderCodeFrom } from '@/lib/orders/buyer-orders';
 import { isPiboxEnabled, PiboxDataError } from '@/lib/pibox';
 import { requestDeliveryForStoreOrder } from '@/lib/pibox/request-delivery';
 import { savePriceBatch } from '@/lib/store-products/save-price-batch';
@@ -29,8 +31,6 @@ const confirmar = z
       'vuelve a llamar con true y la misma clave_idempotencia.'
   );
 
-/** «Por WhatsApp», en el historial: así se sabe que el cambio no salió del panel. */
-const POR_WHATSAPP = 'Por WhatsApp (Carolina)';
 
 const statusLabel = (s: string) => STORE_STATUS_LABELS[s as keyof typeof STORE_STATUS_LABELS] ?? s;
 
@@ -44,6 +44,82 @@ async function storePart(service: SupabaseClient<any>, storeId: string, code: st
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data as unknown as { id: string; order_id: string; code: string; status: string; orders: { fulfillment: string | null; payment_status: string; delivery_mode: string | null } | null } | null;
+}
+
+interface PartForCancel {
+  id: string;
+  code: string;
+  status: string;
+  collected_at: string | null;
+  bay_received_at: string | null;
+  stores: { name: string } | null;
+}
+
+interface OrderForCancel {
+  id: string;
+  code: string;
+  payment_status: string;
+  bay_ready_at: string | null;
+  credit_applied: number | string | null;
+  cancelled_by: string | null;
+  store_orders: PartForCancel[];
+}
+
+const toCancelablePart = (p: PartForCancel) => ({ status: p.status, leftStore: !!(p.collected_at || p.bay_received_at) });
+const storeName = (p: PartForCancel) => p.stores?.name ?? 'el comercio';
+
+/**
+ * El pedido del comprador por su código, o por el de una parte. `part` es `null`
+ * si nombró el pedido y `undefined` si nombró una parte que no es del pedido.
+ * Un pedido ajeno es `null`, igual que uno que no existe.
+ */
+async function buyerOrderForCancel(service: SupabaseClient<any>, buyerId: string, codigo: string) {
+  const orderCode = orderCodeFrom(codigo);
+  if (!orderCode) return null;
+  const { data, error } = await service
+    .from('orders')
+    .select(
+      'id, code, payment_status, bay_ready_at, credit_applied, cancelled_by, store_orders ( id, code, status, collected_at, bay_received_at, stores ( name ) )'
+    )
+    .eq('buyer_id', buyerId)
+    .eq('code', orderCode)
+    .maybeSingle();
+  if (error) throw new Error(`No se pudo leer el pedido: ${error.message}`);
+  if (!data) return null;
+  const order = data as unknown as OrderForCancel;
+  const pedido = codigo.trim().toUpperCase();
+  const part = pedido === orderCode ? null : order.store_orders.find((p) => p.code.toUpperCase() === pedido);
+  const estado: CancelableOrder = {
+    paymentStatus: order.payment_status,
+    bayReady: !!order.bay_ready_at,
+    parts: order.store_orders.map(toCancelablePart),
+  };
+  return { order, part, estado };
+}
+
+/**
+ * Si lo que se pide cancelar ya lo canceló este comprador, lo que quedó: así un
+ * reintento con `confirmar` responde lo mismo en vez de un error. `null` si lo
+ * canceló otro o se venció.
+ */
+async function previousBuyerCancel(
+  service: SupabaseClient<any>,
+  order: OrderForCancel,
+  part: PartForCancel | null,
+  buyerId: string
+): Promise<{ abonado_como_saldo: number; pedido_cancelado_completo: boolean } | null> {
+  if (order.payment_status !== 'approved' && order.payment_status !== 'paid') {
+    return order.cancelled_by === buyerId ? { abonado_como_saldo: 0, pedido_cancelado_completo: true } : null;
+  }
+  let q = service.from('order_refunds').select('total_amount').eq('order_id', order.id).eq('origin', 'buyer_cancel');
+  if (part) q = q.eq('store_order_id', part.id);
+  const { data, error } = await q;
+  if (error) throw new Error(`No se pudo leer el pedido: ${error.message}`);
+  if (!data?.length) return null;
+  return {
+    abonado_como_saldo: data.reduce((s: number, r: any) => s + Number(r.total_amount), 0),
+    pedido_cancelado_completo: order.store_orders.every((p) => p.status === 'cancelled' || p.status === 'returned'),
+  };
 }
 
 function orderFailure(error: unknown): ToolResult {
@@ -75,7 +151,7 @@ export function registerEscritura(server: McpServer) {
         'Arma un pedido del comprador del teléfono con productos de buscar_productos (`id`) y una de sus direcciones (`direccion_id` de ' +
         'listar_direcciones). Primero llámala sin `confirmar`: devuelve el resumen (productos con su precio, productos de terceros, ' +
         'domicilio y total) sin crear nada. Muéstraselo y, solo si dice que sí, llama de nuevo con `confirmar: true` y la misma ' +
-        '`clave_idempotencia`. El pedido queda pendiente de pago y se paga en MercaMesa con el botón «Pagar» de Mis órdenes (`enlace_pago`); ' +
+        '`clave_idempotencia`. El pedido queda pendiente de pago y se paga en MercaMesa con el botón «Pagar» de Mis pedidos (`enlace_pago`); ' +
         'tú nunca cobras. Si usa su saldo a favor y alcanza, queda pagado. Aplican las reglas de reglas_de_compra.',
       inputSchema: z.object({
         telefono,
@@ -141,10 +217,100 @@ export function registerEscritura(server: McpServer) {
             enlace_pago: pagado ? null : `${getPublicAppUrl()}/orders`,
             que_sigue: pagado
               ? 'El saldo a favor cubrió todo: el pedido quedó pagado y los comercios lo empiezan a preparar.'
-              : 'El pedido quedó pendiente de pago. El comprador lo paga en MercaMesa, en Mis órdenes, con el botón «Pagar», antes de que venza.',
+              : 'El pedido quedó pendiente de pago. El comprador lo paga en MercaMesa, en Mis pedidos, con el botón «Pagar», antes de que venza.',
           });
         } catch (error) {
           return orderFailure(error);
+        }
+      })
+  );
+
+  server.registerTool(
+    'cancelar_pedido',
+    {
+      title: 'Cancelar un pedido del comprador',
+      description:
+        'El comprador del teléfono cancela su pedido, con las mismas reglas de la app (Mis pedidos → «⋯ Más» → «Cancelar pedido»). ' +
+        'Con el código del pedido (MM-2026-001091) se cancela entero; con el de una parte (MM-2026-001091-2), solo lo de ese comercio y ' +
+        'el resto sigue. Sin pagar, siempre se cancela entero y no se le cobra nada. Pagado, solo mientras el comercio no haya empezado a ' +
+        'empacar: desde «Empacando» en adelante no deja (para un problema, registrar_caso). Lo pagado le queda como saldo a favor en ' +
+        'MercaMesa para su próxima compra: no vuelve a la tarjeta ni a la cuenta, y hay que decírselo antes. Primero sin `confirmar`, ' +
+        'para mostrarle qué pasa; luego con `confirmar: true` y la misma `clave_idempotencia`.',
+      inputSchema: z.object({
+        telefono,
+        codigo: z
+          .string()
+          .min(3)
+          .max(40)
+          .describe('Código del pedido (lo cancela entero) o de una de sus partes (solo lo de ese comercio).'),
+        motivo: z.string().max(500).optional().describe('Por qué cancela, si lo dice. Lo lee el comercio.'),
+        confirmar,
+        clave_idempotencia: claveIdempotencia,
+      }),
+    },
+    async (args) =>
+      asBuyer(args.telefono, async ({ service, user }) => {
+        try {
+          const pedido = await buyerOrderForCancel(service, user.userId, args.codigo);
+          if (!pedido) return fail('NO_EXISTE', 'No hay un pedido con ese código para este comprador.');
+          const { order, part, estado } = pedido;
+          if (part === undefined) return fail('NO_EXISTE', 'Ese pedido no tiene una parte con ese código.');
+
+          const plan = planBuyerCancel(estado, part ? toCancelablePart(part) : null);
+          if ('message' in plan) {
+            // Un reintento después de cancelar por aquí no es un error: ya quedó.
+            if (plan.reason === 'ya_cancelado' && args.confirmar) {
+              const previo = await previousBuyerCancel(service, order, part, user.userId);
+              if (previo) {
+                return ok({ confirmado: true, repetido: true, pedido: order.code, parte: previo.pedido_cancelado_completo ? null : (part?.code ?? null), ...previo });
+              }
+            }
+            return fail('NO_PERMITIDO', plan.message);
+          }
+
+          const vivas = order.store_orders.filter((p) => p.status !== 'cancelled' && p.status !== 'returned');
+          const soloParte = plan.scope === 'part' && part;
+          const comercios = soloParte ? [storeName(part)] : vivas.map(storeName);
+
+          if (!args.confirmar) {
+            return ok({
+              confirmado: false,
+              resumen: {
+                pedido: order.code,
+                alcance: soloParte ? 'solo_un_comercio' : 'pedido_completo',
+                se_cancela: comercios,
+                siguen: soloParte ? vivas.filter((p) => p.id !== part.id).map(storeName) : [],
+                pagado: plan.paid,
+                que_pasa: plan.paid
+                  ? `${soloParte ? `Se cancela lo de ${storeName(part)}; el resto del pedido sigue.` : 'Se cancela el pedido completo.'} ` +
+                    'Lo pagado le queda como saldo a favor en MercaMesa para su próxima compra. No se devuelve a la tarjeta ni a la cuenta.'
+                  : `Se cancela el pedido completo. No se le cobró nada${Number(order.credit_applied) > 0 ? ' y el saldo a favor que tenía apartado vuelve a quedar disponible' : ''}.`,
+              },
+            });
+          }
+
+          const r = await cancelOrder(service, {
+            orderId: order.id,
+            storeOrderId: soloParte ? part.id : null,
+            actorId: user.userId,
+            by: 'buyer',
+            reason: args.motivo?.trim() ?? '',
+            via: 'whatsapp',
+          });
+          return ok({
+            confirmado: true,
+            repetido: false,
+            pedido: order.code,
+            parte: soloParte ? part.code : null,
+            abonado_como_saldo: r.refunded,
+            pedido_cancelado_completo: r.orderCancelled,
+            que_sigue: plan.paid
+              ? 'Lo pagado quedó como saldo a favor del comprador; lo puede usar en su próxima compra.'
+              : 'El pedido quedó cancelado y no se le cobró nada.',
+          });
+        } catch (error) {
+          if (error instanceof CancelPartError) return fail(error.status === 404 ? 'NO_EXISTE' : 'NO_PERMITIDO', error.message);
+          return failure(error);
         }
       })
   );
@@ -155,10 +321,10 @@ export function registerEscritura(server: McpServer) {
     {
       title: 'Cancelar la parte de un comercio',
       description:
-        'Lo único que hoy se puede cambiar de un pedido ya hecho: que el comercio de la persona del teléfono cancele SU parte de un pedido ' +
+        'Que el comercio de la persona del teléfono cancele SU parte de un pedido ' +
         'porque no puede cumplir (`accion: cancelar_parte`). En un pedido de varios comercios el resto sigue; en uno de un solo comercio se ' +
-        'cancela el pedido. Al comprador se le abona como saldo a favor lo que pagó por esa parte (con domicilio, si ya no sale nada). El comprador no puede cambiar ni cancelar un pedido por aquí: si ya pagó, se radica un ' +
-        'caso (registrar_caso); si no ha pagado, el pedido vence solo y no se le cobra. Primero sin `confirmar`, para ver qué pasa; luego ' +
+        'cancela el pedido. Al comprador se le abona como saldo a favor lo que pagó por esa parte (con domicilio, si ya no sale nada). Es ' +
+        'solo para el comercio: el comprador cancela su pedido con cancelar_pedido. Primero sin `confirmar`, para ver qué pasa; luego ' +
         'con `confirmar: true`.',
       inputSchema: z.object({
         telefono,
@@ -175,7 +341,7 @@ export function registerEscritura(server: McpServer) {
         if (user.stores.length === 0) {
           return fail(
             'NO_PERMITIDO',
-            'El comprador no puede cambiar ni cancelar un pedido por el chat. Si ya lo pagó, radica un caso con registrar_caso; si no lo ha pagado, vence solo y no se le cobra.'
+            'Esta herramienta es del comercio. Para que el comprador cancele su pedido, usa cancelar_pedido.'
           );
         }
         return asStoreMember(args.telefono, args.tienda, async ({ service, store }) => {
@@ -193,7 +359,7 @@ export function registerEscritura(server: McpServer) {
                 },
               });
             }
-            const r = await cancelStorePart(service, { storeOrderId: parte.id, actorId: user.userId, reason: `${args.motivo} (${POR_WHATSAPP})` });
+            const r = await cancelStorePart(service, { storeOrderId: parte.id, actorId: user.userId, reason: args.motivo, via: 'whatsapp' });
             return ok({ confirmado: true, parte: parte.code, abonado_al_comprador: r.refunded, pedido_cancelado_completo: r.orderCancelled });
           } catch (error) {
             if (error instanceof CancelPartError) return fail(error.status === 404 ? 'NO_EXISTE' : 'NO_PERMITIDO', error.message);

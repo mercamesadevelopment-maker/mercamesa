@@ -282,3 +282,25 @@ export async function publishLegalDocumentService(
   if (!res.ok) throw new Error(result.error || 'Error en la petición');
   return { notified: result.notified ?? null };
 }
+
+// ── Máximo de comercios por pedido ─────────────────────────────────────────
+export interface OrderStoreLimitRow {
+  id: string;
+  maxStores: number;
+  notes: string | null;
+  createdAt: string;
+  changedByName: string | null;
+}
+
+export async function getOrderStoreLimitService(): Promise<OrderStoreLimitRow[]> {
+  return handleResponse<OrderStoreLimitRow[]>(await fetch('/api/admin/order-store-limit'));
+}
+
+export async function addOrderStoreLimitService(payload: { maxStores: number; notes: string }): Promise<OrderStoreLimitRow> {
+  const res = await fetch('/api/admin/order-store-limit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<OrderStoreLimitRow>(res);
+}

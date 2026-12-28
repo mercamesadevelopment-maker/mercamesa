@@ -13,6 +13,7 @@ import { useAccountingList } from '../hooks/use-accounting-list';
 import { fetchMoneyRefunds, markRefundPaidService } from '../services/accounting.service';
 import { TotalsCards } from './totals-cards';
 import { ListState } from './list-state';
+import { AccountDeletionsSection } from './account-deletions-section';
 import { totalPages, type AccountingTabProps } from '../types/tab-props';
 
 /**
@@ -109,6 +110,7 @@ export function RefundsTab({ query, pagination }: AccountingTabProps) {
 
   return (
     <div className="space-y-5">
+      <AccountDeletionsSection />
       {data && (
         <TotalsCards
           cards={[

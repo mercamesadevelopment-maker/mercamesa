@@ -2,7 +2,7 @@
 
 import { useCartState } from '@/features/cart/cart-context';
 import { ConfirmModal } from '@/components/ui/confirm-modal/ConfirmModal';
-import { STORE_LIMIT_REACHED_MESSAGE } from '@/lib/offers/offer-limit';
+import { storeLimitReachedMessage } from '@/lib/offers/offer-limit';
 
 export function CartStoreConflictModal() {
   const cartState = useCartState();
@@ -18,7 +18,7 @@ export function CartStoreConflictModal() {
       title={conflict?.storeLimit ? 'Llegaste al máximo de comercios.' : 'Estos comercios no despachan juntos.'}
       message={
         conflict?.storeLimit ? (
-          STORE_LIMIT_REACHED_MESSAGE
+          storeLimitReachedMessage(cartState.maxStores)
         ) : (
         <>
           Tu carrito tiene productos de{' '}

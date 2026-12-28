@@ -13,6 +13,7 @@ const MOVIMIENTO: Record<string, string> = {
   release: 'Saldo liberado de una compra que no se completó',
   reversal: 'Cambiado por un reembolso en dinero',
   adjustment: 'Ajuste de MercaMesa',
+  withdrawal: 'Devuelto en dinero',
 };
 
 /**

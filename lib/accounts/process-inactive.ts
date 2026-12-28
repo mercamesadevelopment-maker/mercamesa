@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountClosedEmail, inactivityNoticeEmail, sendEmail } from '@/lib/email/resend';
 import { anonymizeAccount } from './anonymize-account';
+import { cancelInactivityDeletion, createDeletionRequest } from './deletion-requests';
 import { rememberClosedEmail } from './closed-emails';
 import { closesAt, inactiveBefore, nextStep } from './inactivity';
 
@@ -93,7 +94,12 @@ export async function processInactiveAccounts(
 
       const resultado = await anonymizeAccount(service, aviso.user_id);
       if ('message' in resultado) {
-        // Pedidos en curso: el aviso se queda y se reintenta mañana.
+        // Con saldo a favor no se cierra: queda en Contabilidad → Devoluciones
+        // para devolverle el dinero, y la cuenta se cierra al registrarlo.
+        if (resultado.code === 'tiene_saldo') {
+          await createDeletionRequest(service, { buyerId: aviso.user_id, origin: 'inactividad', requestedBy: null });
+        }
+        // Pedidos en curso o saldo: el aviso se queda y se reintenta mañana.
         if (resultado.status === 409) resumen.postponed += 1;
         else {
           console.error('inactive-accounts: no se pudo cerrar', aviso.user_id, resultado.message);
@@ -137,4 +143,6 @@ async function borrarAviso(service: SupabaseClient<any>, userId: string) {
 export async function clearInactivityNotice(service: SupabaseClient<any>, userId: string): Promise<void> {
   const { error } = await service.from('account_inactivity_notices').delete().eq('user_id', userId);
   if (error) console.error('inactive-accounts: no se pudo borrar el aviso al ingresar', error.message);
+  // Si el cierre esperaba a devolverle el saldo, ya no se cierra.
+  await cancelInactivityDeletion(service, userId);
 }

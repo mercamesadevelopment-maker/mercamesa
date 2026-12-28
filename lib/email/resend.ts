@@ -156,6 +156,18 @@ export function passwordChangeCodeEmail(code: string) {
   });
 }
 
+export function accountDeletionCodeEmail(code: string) {
+  return plantilla({
+    title: 'Confirma que quieres eliminar tu cuenta',
+    heading: 'Confirma que quieres eliminar tu cuenta',
+    body: `
+      <p class="text">Usa este código para confirmar que eres tú quien está eliminando su cuenta de MercaMesa. Vence en 10 minutos.</p>
+      <div class="code">${code}</div>
+      <p class="text">Si <strong>no</strong> estás eliminando tu cuenta, alguien podría tener tu contraseña: no uses este código y cámbiala cuanto antes.</p>
+    `,
+  });
+}
+
 export function signupCodeEmail(code: string) {
   return plantilla({
     title: 'Confirma tu correo',
@@ -242,6 +254,34 @@ export function accountClosedEmail(nombre: string) {
     body: `
       <p class="text">${escaparHtml(nombre)}, como no ingresaste a tu cuenta después del aviso que te enviamos, la cerramos.</p>
       <p class="text">De acuerdo con nuestras políticas de uso de datos, anonimizamos y borramos tus datos, y dejamos solamente el registro mínimo para que las facturas y las transacciones se mantengan asociadas en caso de una auditoría.</p>
+      <p class="text">Si quieres volver a MercaMesa, puedes crear una cuenta nueva con este mismo correo.</p>
+    `,
+  });
+}
+
+/** Pidió eliminar su cuenta y tiene saldo: primero se le devuelve. */
+export function accountDeletionRequestedEmail(nombre: string, saldo: string) {
+  return plantilla({
+    title: 'Recibimos tu solicitud para eliminar tu cuenta',
+    heading: 'Recibimos tu solicitud',
+    body: `
+      <p class="text">${escaparHtml(nombre)}, recibimos tu solicitud para eliminar tu cuenta de MercaMesa.</p>
+      <p class="text">Tienes <span class="highlight">${saldo}</span> de saldo a favor. Antes de eliminar tu cuenta te lo devolvemos en dinero: te contactaremos por correo o por teléfono para enviártelo.</p>
+      <p class="text">Mientras tanto tu cuenta queda inactiva. Cuando te devolvamos el dinero la eliminamos y te avisamos por este medio.</p>
+      <p class="text">Si no fuiste tú, o cambiaste de opinión, escríbenos a soporte@mercamesa.com.</p>
+    `,
+  });
+}
+
+/** La cuenta se eliminó a pedido de la persona (con o sin saldo devuelto). */
+export function accountDeletedEmail(nombre: string, saldoDevuelto: string | null) {
+  return plantilla({
+    title: 'Eliminamos tu cuenta',
+    heading: 'Eliminamos tu cuenta de MercaMesa',
+    body: `
+      <p class="text">${escaparHtml(nombre)}, eliminamos tu cuenta como lo pediste.</p>
+      ${saldoDevuelto ? `<p class="text">Te devolvimos <span class="highlight">${saldoDevuelto}</span>, el saldo a favor que tenías.</p>` : ''}
+      <p class="text">De acuerdo con nuestras políticas de uso de datos, borramos tus datos personales y dejamos solamente el registro mínimo para que las facturas y las transacciones se mantengan asociadas en caso de una auditoría.</p>
       <p class="text">Si quieres volver a MercaMesa, puedes crear una cuenta nueva con este mismo correo.</p>
     `,
   });

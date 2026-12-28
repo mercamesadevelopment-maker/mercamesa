@@ -1,5 +1,6 @@
 import { Database } from '@/types/database_generated';
 import type { OrderInvoiceLink } from '@/lib/siigo/invoice-link';
+import type { BuyerCancelOptions } from '@/lib/orders/cancel-part-rules';
 
 export type OrderDetailRow = Database['public']['Views']['orders_detail_view']['Row'];
 
@@ -27,6 +28,8 @@ export interface OrderDetail extends Omit<OrderDetailRow, 'products'> {
   invoice?: OrderInvoiceLink | null;
   /** Hasta cuándo el comprador puede cambiar la dirección (`lib/orders/address-change.ts`). */
   address_change_until?: string | null;
+  /** Qué puede cancelar el comprador desde esta tarjeta (`buyerCancelOptions`). */
+  cancel_options?: BuyerCancelOptions;
 }
 
 export interface OrderStatusHistoryItem {

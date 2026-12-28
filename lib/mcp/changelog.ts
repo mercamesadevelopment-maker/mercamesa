@@ -45,6 +45,75 @@ export const MCP_CHANGE_KIND_LABELS: Record<McpChangeKind, string> = {
 /** De la más nueva a la más vieja. */
 export const MCP_RELEASES: McpRelease[] = [
   {
+    version: '3.8.0',
+    fecha: '2026-12-24',
+    resumen:
+      'El comprador puede cancelar su pedido, desde la app o con Carolina (cancelar_pedido); MercaMesa también cancela pedidos sin pagar. El aviso de cancelación dice quién canceló, por qué y cuánto se abonó. «Mis órdenes» pasa a llamarse «Mis pedidos».',
+    cambios: [
+      {
+        tipo: 'nuevo',
+        donde: 'cancelar_pedido',
+        detalle:
+          'El comprador del teléfono cancela su pedido, con las mismas reglas de la app. `codigo` del pedido lo cancela entero; el de una parte (MM-2026-001091-2), solo lo de ese comercio, y el resto sigue. Sin pagar, siempre entero y sin cobro. Pagado, solo mientras la parte siga en «Confirmado» o «Pagado»: desde «Empacando» en adelante, o si ya salió del comercio, responde `NO_PERMITIDO` con qué hacer. Lo pagado queda como saldo a favor, no vuelve a la tarjeta: díselo en el resumen. `motivo` es opcional. Va en dos pasos como las demás que escriben: sin `confirmar` devuelve `resumen` (`alcance`, `se_cancela`, `siguen`, `pagado`, `que_pasa`); con `confirmar: true` y la misma `clave_idempotencia` cancela y responde `abonado_como_saldo` y `pedido_cancelado_completo`. Un reintento después de cancelar responde lo mismo con `repetido: true`.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'modificar_orden',
+        detalle:
+          'Sigue siendo solo del comercio. A un comprador ya no le dice que el pedido vence solo o que radique un caso: lo manda a cancelar_pedido.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'Avisos',
+        detalle:
+          '`parte_estado` con `cancelled` trae `cancelacion`: `quien` (`comercio`, `comprador` o `mercamesa`; `null` si la cancelación es anterior a este cambio), `motivo` (`null` si no lo dio), `saldo_abonado` (lo que se le abonó como saldo a favor por esa cancelación; 0 si no estaba pagado) y `pedido_completo` (con esa cancelación ya no quedó nada en pie). Con `quien` se sabe si al comprador hay que decirle que canceló él mismo o que fue el comercio o MercaMesa.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'Avisos',
+        detalle:
+          'Cuando se cancela todo un pedido de una vez (uno sin pagar, o «toda la compra» del comprador o de MercaMesa), llega un solo `parte_estado` con `cancelled`, del pedido: `parte: null` y en `cancelacion.saldo_abonado` el total abonado. Antes llegaba uno por comercio. Si se cancela un solo comercio, sigue llegando el aviso de esa parte.',
+      },
+      {
+        tipo: 'nuevo',
+        donde: 'estado_pago',
+        detalle:
+          'Las devoluciones traen un `reason` nuevo, `cancelado_por_comprador`: el comprador canceló su pedido pagado (o lo de un comercio) antes de que el comercio empezara a empacar. Va a saldo a favor. Lo hace en la app, desde «Mis pedidos», o con Carolina por cancelar_pedido.',
+      },
+      {
+        tipo: 'corregido',
+        donde: 'estado_pago',
+        detalle:
+          'La devolución de un producto que el comercio canceló porque no lo tenía venía con `reason: caso` y sin código de caso. Ahora viene con `cancelacion`.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'detalle_pedido, listar_pedidos y Avisos',
+        detalle:
+          'Un pedido sin pagar ya no solo se vence: también puede quedar `cancelled` porque lo canceló el comprador o MercaMesa. Si después se aprueba un pago de ese pedido, sus partes vuelven a `confirmed`, como pasa con uno vencido. Una parte pagada cancelada por el comprador sale igual que hoy, con `parte_estado` y `cancelled`.',
+      },
+      {
+        tipo: 'cambio',
+        donde: 'crear_orden',
+        detalle:
+          'La pantalla donde se paga se llama ahora «Mis pedidos» (antes «Mis órdenes»). `enlace_pago` no cambia. Si Carolina la nombra, que diga «Mis pedidos».',
+      },
+    ],
+  },
+  {
+    version: '3.7.1',
+    fecha: '2026-12-21',
+    resumen: 'El máximo de comercios por pedido ya no es fijo: lo ajusta MercaMesa en Parametrización.',
+    cambios: [
+      {
+        tipo: 'cambio',
+        donde: 'reglas_de_compra y crear_orden',
+        detalle:
+          '`maximo_tiendas_por_pedido` es el valor vigente de Parametrización → Reglas del pedido (hoy 9, entre 1 y 50) y puede cambiar sin aviso. Léelo de `reglas_de_compra` antes de armar un pedido de varios comercios; no lo des por fijo. `crear_orden` rechaza con el mismo tope.',
+      },
+    ],
+  },
+  {
     version: '3.7.0',
     fecha: '2026-12-19',
     resumen: 'El comercio puede cancelar un producto del pedido o el pedido entero de un solo comercio; aviso `producto_cancelado`.',

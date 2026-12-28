@@ -43,7 +43,7 @@ export async function regenerarArchivo(
   );
   if (items.length === 0) throw new RegenerarError('La liquidación no tiene pedidos.');
   if (blocksRegeneration(items)) {
-    throw new RegenerarError('Ya hay órdenes marcadas como pagadas: regenerar el archivo las pagaría dos veces.');
+    throw new RegenerarError('Ya hay pedidos marcados como pagados: regenerar el archivo los pagaría dos veces.');
   }
 
   const storeIds = [...new Set(items.map((i) => i.store_id as string))];

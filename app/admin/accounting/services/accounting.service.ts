@@ -11,6 +11,7 @@ import type {
 } from '@/lib/accounting/types';
 import type { BalanceReport } from '@/lib/accounting/test-balance';
 import type { LogisticsReport } from '@/lib/accounting/logistics-report';
+import type { DeletionRequestRow } from '@/lib/accounts/deletion-requests';
 import { downloadBlob } from '@/lib/utils/download';
 
 async function getJson<T>(url: string): Promise<T> {
@@ -87,3 +88,25 @@ export async function markRefundPaidService(id: string, reference: string): Prom
 
 export const fetchLogisticsReport = (query: string) =>
   getJson<LogisticsReport>(`/api/admin/accounting/logistics${query}`);
+
+/** Las solicitudes para eliminar una cuenta con saldo a favor. */
+export const fetchAccountDeletions = () => getJson<DeletionRequestRow[]>('/api/admin/accounting/account-deletions');
+
+async function postAccountDeletion(id: string, accion: 'refund' | 'cancel', body: Record<string, string>, fallback: string) {
+  const response = await fetch(`/api/admin/accounting/account-deletions/${id}/${accion}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result?.error || fallback);
+  }
+}
+
+/** Ya se le devolvió el saldo: se registra y la cuenta se elimina. */
+export const registerDeletionRefundService = (id: string, reference: string) =>
+  postAccountDeletion(id, 'refund', { reference }, 'No se pudo registrar la devolución.');
+
+export const cancelAccountDeletionService = (id: string, reason: string) =>
+  postAccountDeletion(id, 'cancel', { reason }, 'No se pudo cancelar la solicitud.');

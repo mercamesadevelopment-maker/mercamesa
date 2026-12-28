@@ -15,7 +15,11 @@ import {
   RotateCcw,
   LifeBuoy,
   FileText,
+  Eye,
+  Star,
 } from 'lucide-react';
+import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu';
+import { BuyerCancelOrderModal } from '@/features/orders/components/buyer/BuyerCancelOrderModal';
 import Link from 'next/link';
 import { InvoiceLink } from '@/features/orders/components/InvoiceLink';
 
@@ -107,7 +111,27 @@ export function OrderCard({
   const compartido = (order.store_count ?? 1) > 1;
   const muestraPago = payable && (!compartido || order.split_index === 1);
   const totalDelPedido = Number(order.order_total ?? order.total ?? 0);
+  const [showCancel, setShowCancel] = useState(false);
+  const cancelOptions = order.cancel_options ?? { part: false, whole: false };
+  const puedeCancelar = !!order.order_id && (cancelOptions.part || cancelOptions.whole);
+  const primeraEsDetalle = !muestraPago && !(order.status === 'delivered' && onRate && order.store_id);
   const aPagar = totalDelPedido - Number(order.credit_applied ?? 0);
+
+  const menuItems: ActionMenuItem[] = [
+    ...(primeraEsDetalle ? [] : [{ label: 'Ver detalles', icon: Eye, onSelect: () => setShowDetail(true) }]),
+    // La recompra parte del pedido, no del carrito, así que se ofrece incluso
+    // en pedidos cancelados: el comprador puede querer repetirlo.
+    ...(products.length > 0 && order.order_id
+      ? [{ label: 'Recomprar', icon: RotateCcw, onSelect: () => setShowReorder(true) }]
+      : []),
+    // En cualquier estado: el formulario ofrece solo los motivos que aplican.
+    ...(order.order_id
+      ? [{ label: 'Reportar un problema', icon: LifeBuoy, onSelect: () => setShowReport(true) }]
+      : []),
+    ...(puedeCancelar
+      ? [{ label: 'Cancelar pedido', icon: XCircle, danger: true, onSelect: () => setShowCancel(true) }]
+      : []),
+  ];
 
   return (
     <motion.div
@@ -309,45 +333,10 @@ export function OrderCard({
           <OrderSavings amount={Number(order.discount_total ?? 0)} className="mt-1" />
         </div>
 
-        <div className="flex flex-wrap gap-2 sm:gap-3">
-          <Button variant="outline" size="sm" className={FOOTER_BUTTON_CLASS} onClick={() => setShowDetail(true)}>
-            Ver detalles
-          </Button>
-
-          {/* La recompra parte del pedido, no del carrito, así que se ofrece
-              incluso en pedidos cancelados: el comprador puede querer repetirlo. */}
-          {products.length > 0 && order.order_id && (
-            <Button variant="outline" size="sm" className={FOOTER_BUTTON_CLASS} onClick={() => setShowReorder(true)}>
-              <RotateCcw className="w-3.5 h-3.5" />
-              Recomprar
-            </Button>
-          )}
-
-          {/* En cualquier estado: el formulario ofrece solo los motivos que
-              aplican a este pedido (no llegó, mal estado, cobro, etc.). */}
-          {order.order_id && (
-            <Button variant="outline" size="sm" className={FOOTER_BUTTON_CLASS} onClick={() => setShowReport(true)}>
-              <LifeBuoy className="w-3.5 h-3.5" />
-              Reportar un problema
-            </Button>
-          )}
-
-          {order.status === 'delivered' &&
-            onRate && (
-              <Button
-                size="sm"
-                className={FOOTER_BUTTON_CLASS}
-                onClick={() =>
-                  order.store_id &&
-                  onRate(order.store_id)
-                }
-              >
-                Calificar
-              </Button>
-            )}
-
-          {/* Reintento del pago sobre el mismo pedido, mientras no venza. */}
-          {muestraPago && order.order_id && (
+        {/* Una sola acción a la vista, la que toca según el estado; las demás
+            en «Más». Con cinco botones sueltos la tarjeta no se leía. */}
+        <div className="flex gap-2 sm:gap-3">
+          {muestraPago && order.order_id ? (
             <Button
               size="sm"
               className={FOOTER_BUTTON_CLASS}
@@ -357,17 +346,18 @@ export function OrderCard({
               <CreditCard className="w-3.5 h-3.5" />
               {paying ? 'Abriendo pago…' : 'Pagar'}
             </Button>
-          )}
-
-          {order.status === 'pending' && (
-            <Button
-              variant="danger"
-              size="sm"
-              className={FOOTER_BUTTON_CLASS}
-            >
-              Cancelar
+          ) : order.status === 'delivered' && onRate && order.store_id ? (
+            <Button size="sm" className={FOOTER_BUTTON_CLASS} onClick={() => onRate(order.store_id!)}>
+              <Star className="w-3.5 h-3.5" />
+              Calificar
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" className={FOOTER_BUTTON_CLASS} onClick={() => setShowDetail(true)}>
+              Ver detalles
             </Button>
           )}
+
+          <ActionMenu className={FOOTER_BUTTON_CLASS} items={menuItems} />
         </div>
       </div>
 
@@ -410,6 +400,22 @@ export function OrderCard({
             setShowReport(false);
             setReportedCode(created.code);
           }}
+        />
+      )}
+
+      {order.order_id && puedeCancelar && (
+        <BuyerCancelOrderModal
+          isOpen={showCancel}
+          onClose={() => setShowCancel(false)}
+          onCancelled={() => onChanged?.()}
+          orderId={order.order_id}
+          storeOrderId={order.store_order_id ?? null}
+          orderCode={formatOrderCode(order.parent_code ?? order.order_code, order.order_id)}
+          storeName={order.store_name ?? 'este comercio'}
+          storeCount={order.store_count ?? 1}
+          paid={order.payment_status === 'approved'}
+          creditApplied={Number(order.credit_applied ?? 0)}
+          options={cancelOptions}
         />
       )}
 

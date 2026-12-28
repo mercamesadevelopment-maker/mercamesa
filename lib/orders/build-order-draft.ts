@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveOfferPrices } from '@/lib/offers/resolve-offer-prices';
-import { MAX_STORES_PER_ORDER, offerLimitMessage, offerLimitViolations, tooManyStoresMessage } from '@/lib/offers/offer-limit';
+import { offerLimitMessage, offerLimitViolations, tooManyStoresMessage } from '@/lib/offers/offer-limit';
+import { loadMaxStoresPerOrder } from './store-limit-settings';
 import { isBuyerBlocked } from '@/lib/stores/buyer-blocks';
 import { loadOrderMinPrice } from '@/lib/pricing/settings';
 import { MIXED_PICKUP_MESSAGE, sharePickupPoint } from './pickup-group';
@@ -214,8 +215,13 @@ export async function buildOrderDraft(
     throw new OrderDraftError(offerLimitMessage(excedidas), 409, 'offer_limit', { lines: excedidas });
   }
 
-  if (storeParts.length > MAX_STORES_PER_ORDER) {
-    throw new OrderDraftError(tooManyStoresMessage(storeParts.length), 400, 'too_many_stores');
+  // El tope de Parametrización, leído con el cliente de servicio: la venta de
+  // mostrador y el MCP no traen la sesión del comprador.
+  if (storeParts.length > 1) {
+    const maxStores = await loadMaxStoresPerOrder(service);
+    if (storeParts.length > maxStores) {
+      throw new OrderDraftError(tooManyStoresMessage(storeParts.length, maxStores), 400, 'too_many_stores');
+    }
   }
 
   // Varias tiendas solo si despachan desde el mismo punto: de ahí sale un solo

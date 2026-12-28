@@ -3,7 +3,6 @@ import { chatRole } from './identity';
 import { toPaymentStatus, type RefundRow } from '@/lib/orders/buyer-payment';
 import { purchaseRules } from '@/lib/orders/purchase-rules';
 import { pickupPoints, type CoverageStoreRow } from '@/lib/orders/coverage';
-import { MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
 import { toPaymentStatusView, toProductView } from './views';
 import { toStorefrontItem } from '@/lib/store-products/storefront';
 
@@ -63,12 +62,12 @@ describe('estado_pago', () => {
 
 describe('reglas_de_compra', () => {
   it('mínimo, máximo de tiendas y cómo sale un pedido de varias tiendas en cada plaza', () => {
-    const r = purchaseRules(30000, [
+    const r = purchaseRules(30000, 4, [
       { name: 'Minorista', slug: 'minorista', runner_enabled: true, logistics_enabled: true },
       { name: 'Placita', slug: 'placita', runner_enabled: false, logistics_enabled: false },
     ]);
     expect(r.minimumOrder).toBe(30000);
-    expect(r.maxStoresPerOrder).toBe(MAX_STORES_PER_ORDER);
+    expect(r.maxStoresPerOrder).toBe(4);
     expect(r.marketplaces[0].howItLeaves).toMatch(/patinador.*logística/);
     expect(r.marketplaces[1].howItLeaves).toMatch(/cada (tienda|comercio) lleva su parte/);
   });
@@ -94,7 +93,7 @@ describe('buscar_productos: la cantidad mínima de cada producto', () => {
   });
 
   it('reglas_de_compra explica el mínimo por producto', () => {
-    expect(purchaseRules(12000, []).minimumRule).toMatch(/cantidad_minima/);
+    expect(purchaseRules(12000, 9, []).minimumRule).toMatch(/cantidad_minima/);
   });
 });
 

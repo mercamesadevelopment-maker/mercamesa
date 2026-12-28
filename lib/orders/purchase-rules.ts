@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { MAX_STORES_PER_ORDER } from '@/lib/offers/offer-limit';
 import { loadOrderMinPrice } from '@/lib/pricing/settings';
+import { loadMaxStoresPerOrder } from './store-limit-settings';
 import { carrierOf, receiverOf } from './consolidation';
 import { normalizeText } from '@/lib/utils/text';
 
@@ -52,11 +52,15 @@ export interface PurchaseRules {
 export const MINIMUM_RULE =
   'Cada producto puede tener una cantidad mínima por pedido, en su unidad (`cantidad_minima` en buscar_productos y detalle_producto; `null` es sin mínimo): un comercio mayorista vende, por ejemplo, desde 20 kg de cada producto. Un pedido sin productos de cantidad mínima tiene que llegar, completo, al valor mínimo de MercaMesa (`minimo_de_compra`); si trae alguno, basta con que cada producto llegue a su cantidad mínima. Si un producto no llega a su cantidad mínima o el pedido no llega al valor, `crear_orden` responde `DATOS_INVALIDOS` diciendo qué falta.';
 
-export function purchaseRules(minimumOrder: number | null, marketplaces: MarketplaceRow[]): PurchaseRules {
+export function purchaseRules(
+  minimumOrder: number | null,
+  maxStoresPerOrder: number,
+  marketplaces: MarketplaceRow[]
+): PurchaseRules {
   return {
     minimumOrder,
     minimumRule: MINIMUM_RULE,
-    maxStoresPerOrder: MAX_STORES_PER_ORDER,
+    maxStoresPerOrder,
     sameMarketplaceOnly:
       'Un pedido sale en un solo domicilio: solo junta comercios de la misma plaza que despachan desde ella. Un comercio con dirección propia va en un pedido aparte.',
     offers:
@@ -70,8 +74,9 @@ export async function loadPurchaseRules(
   service: SupabaseClient<any>,
   plaza?: string | null
 ): Promise<PurchaseRules> {
-  const [minimo, { data, error }] = await Promise.all([
+  const [minimo, maxStores, { data, error }] = await Promise.all([
     loadOrderMinPrice(service),
+    loadMaxStoresPerOrder(service),
     service.from('marketplaces').select('name, slug, runner_enabled, logistics_enabled').eq('is_active', true).order('name'),
   ]);
   if (error) throw new Error(`No se pudieron leer las plazas: ${error.message}`);
@@ -80,5 +85,5 @@ export async function loadPurchaseRules(
   const plazas = ((data ?? []) as MarketplaceRow[]).filter(
     (m) => !buscada || normalizeText(m.name).includes(buscada) || m.slug === buscada
   );
-  return purchaseRules(minimo, plazas);
+  return purchaseRules(minimo, maxStores, plazas);
 }

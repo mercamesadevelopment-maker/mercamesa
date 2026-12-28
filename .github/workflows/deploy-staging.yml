@@ -47,7 +47,9 @@ jobs:
           fi
 
       - name: Aplicar migraciones
-        run: supabase db push --db-url "${{ secrets.STAGING_DB_URL }}" --yes
+        # --include-all: un hotfix de `main` puede traer una migración con fecha
+        # anterior a la última que ya tiene staging (llegó antes por `development`).
+        run: supabase db push --db-url "${{ secrets.STAGING_DB_URL }}" --include-all --yes
 
       - name: Desplegar funciones de borde
         env:

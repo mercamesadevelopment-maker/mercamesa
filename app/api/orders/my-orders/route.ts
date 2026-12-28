@@ -6,6 +6,8 @@ import { withItemImages } from '@/lib/orders/item-image';
 import { loadOrderItemImages } from '@/lib/orders/load-item-images';
 import { loadAddressChangeWindow } from '@/lib/orders/address-change-settings';
 import { cierreDeVentana } from '@/lib/orders/address-change-rules';
+import { buyerCancelOptions, type CancelableOrder } from '@/lib/orders/cancel-part-rules';
+import { orderCodeSearchTerm } from '@/lib/orders/order-code';
 
 export async function GET(request: Request) {
   try {
@@ -14,6 +16,7 @@ export async function GET(request: Request) {
     const limit = parseInt(searchParams.get('limit') || '10');
     const storeId = searchParams.get('store_id');
     const status = searchParams.get('status');
+    const q = orderCodeSearchTerm(searchParams.get('q'));
 
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -37,9 +40,15 @@ export async function GET(request: Request) {
 
     if (storeId) query = query.eq('store_id', storeId);
     if (status) query = query.eq('status', status as any);
+    // Por número: el de la parte (MM-…-2) o el del pedido. `q` ya viene sin
+    // comas ni paréntesis, así que no rompe el filtro `or`.
+    if (q) query = query.or(`order_code.ilike.%${q}%,parent_code.ilike.%${q}%`);
 
+    // El más reciente arriba, y las partes de un mismo pedido seguidas y en
+    // orden (-1, -2, -3): sin el segundo criterio salían en cualquier orden.
     const { data, error, count } = await query
       .order('created_at', { ascending: false })
+      .order('split_index', { ascending: true })
       .range(from, to);
 
     if (error) {
@@ -62,12 +71,31 @@ export async function GET(request: Request) {
 
     // Hasta cuándo se puede cambiar la dirección de cada pedido pagado: la
     // tarjeta muestra «Cambiar» solo dentro de ese tiempo.
+    // Con las partes de cada pedido, para saber qué se puede cancelar.
     const [{ data: pagos }, ventanaMin] = await Promise.all([
       orderIds.length
-        ? service.from('orders').select('id, paid_at, payment_status, delivery_address_id').in('id', orderIds)
+        ? service
+            .from('orders')
+            .select(
+              'id, paid_at, payment_status, delivery_address_id, bay_ready_at, store_orders ( id, status, collected_at, bay_received_at )'
+            )
+            .in('id', orderIds)
         : Promise.resolve({ data: [] as any[] }),
       loadAddressChangeWindow(service as any),
     ]);
+    const pedidoPorId = new Map((pagos ?? []).map((p: any) => [p.id, p]));
+    const opcionesDeCancelar = (orderId: string | null, storeOrderId: string | null) => {
+      const p: any = orderId ? pedidoPorId.get(orderId) : null;
+      if (!p) return { part: false, whole: false };
+      const parte = (so: any) => ({ status: so.status, leftStore: !!(so.collected_at || so.bay_received_at) });
+      const pedido: CancelableOrder = {
+        paymentStatus: p.payment_status,
+        bayReady: !!p.bay_ready_at,
+        parts: (p.store_orders ?? []).map(parte),
+      };
+      const esta = (p.store_orders ?? []).find((so: any) => so.id === storeOrderId);
+      return buyerCancelOptions(pedido, esta ? parte(esta) : null);
+    };
     const cierrePorPedido = new Map(
       (pagos ?? []).map((p: any) => [
         p.id,
@@ -87,6 +115,7 @@ export async function GET(request: Request) {
         products: withItemImages(o.products as any[], imageByProduct),
         invoice: invoiceLinkFor(o.order_id ? invoiceByOrder.get(o.order_id) : null, 'buyer'),
         address_change_until: (o.order_id && cierrePorPedido.get(o.order_id)) || null,
+        cancel_options: opcionesDeCancelar(o.order_id, o.store_order_id),
       })),
       meta: {
         total,
