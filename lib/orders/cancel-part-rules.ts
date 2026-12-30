@@ -94,6 +94,17 @@ export function canCancelUnpaid(order: CancelableOrder): boolean {
   return vivas.length > 0 && vivas.every((p) => p.status === 'pending');
 }
 
+/**
+ * ¿Puede el comprador devolver a la canasta un pedido sin pagar para cambiarlo
+ * («Modificar pedido»)? Se cancela y sus productos vuelven a la canasta, así que
+ * pide lo mismo que cancelarlo, y además que no haya un pago abierto en la
+ * pasarela: si se aprobara después, pagaría un pedido que ya no existe. Un
+ * intento ya rechazado no cuenta.
+ */
+export function canEditUnpaid(order: CancelableOrder, paymentInProcess: boolean): boolean {
+  return !paymentInProcess && canCancelUnpaid(order);
+}
+
 /** ¿Puede quien cancela, cancelar esta parte de un pedido pagado? */
 export function canCancelPaidPart(order: CancelableOrder, part: CancelablePart, by: CancelActor): boolean {
   if (!isPaid(order.paymentStatus) || order.bayReady || part.leftStore) return false;
