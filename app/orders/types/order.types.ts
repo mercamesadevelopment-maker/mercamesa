@@ -30,6 +30,10 @@ export interface OrderDetail extends Omit<OrderDetailRow, 'products'> {
   address_change_until?: string | null;
   /** Qué puede cancelar el comprador desde esta tarjeta (`buyerCancelOptions`). */
   cancel_options?: BuyerCancelOptions;
+  /** Se puede devolver a la canasta para cambiarlo («Modificar pedido», `canEditUnpaid`). */
+  edit_unpaid?: boolean;
+  /** Tiene un pago abierto en ZonaPagos: mientras tanto no se modifica ni se cancela. */
+  payment_in_process?: boolean;
 }
 
 export interface OrderStatusHistoryItem {

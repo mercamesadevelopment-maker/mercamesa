@@ -30,7 +30,7 @@ const MENSAJES_SQL: Record<string, string> = {
   PEDIDO_YA_CANCELADO: 'Este pedido ya está cancelado.',
   PEDIDO_EN_PROCESO: 'Este pedido ya empezó a prepararse: ya no se puede cancelar.',
   PAGO_EN_CURSO:
-    'Hay un pago de este pedido en curso. Espera a que termine: si no se aprueba, podrás cancelarlo.',
+    'Hay un pago de este pedido en curso en ZonaPagos. En unos minutos se confirma o se libera; si no se aprueba, podrás cancelarlo.',
 };
 
 export async function cancelOrder(

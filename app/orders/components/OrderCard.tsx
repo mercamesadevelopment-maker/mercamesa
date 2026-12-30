@@ -17,6 +17,7 @@ import {
   FileText,
   Eye,
   Star,
+  PencilLine,
 } from 'lucide-react';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu';
 import { BuyerCancelOrderModal } from '@/features/orders/components/buyer/BuyerCancelOrderModal';
@@ -36,6 +37,8 @@ import { BuyerOrderDetailModal as OrderDetailModal } from '@/features/orders/com
 import { PAYMENT_STATUS_CONFIG } from '@/features/orders/components/buyer/payment-status-config';
 import { OrderSavings } from '@/features/orders/components/buyer/OrderSavings';
 import { ReorderModal } from './ReorderModal';
+import { ConfirmModal } from '@/components/ui/confirm-modal/ConfirmModal';
+import { useEditUnpaidOrder } from '../hooks/useEditUnpaidOrder';
 import { usePayOrder, isPayable } from '@/features/orders/hooks/use-pay-order';
 import { PqrsFormModal } from '@/features/pqrs/components/PqrsFormModal';
 import { orderItemQtyLabel } from '@/lib/orders/item-image';
@@ -116,6 +119,12 @@ export function OrderCard({
   const puedeCancelar = !!order.order_id && (cancelOptions.part || cancelOptions.whole);
   const primeraEsDetalle = !muestraPago && !(order.status === 'delivered' && onRate && order.store_id);
   const aPagar = totalDelPedido - Number(order.credit_applied ?? 0);
+  // «Modificar pedido» va una vez por pedido, en la tarjeta que cobra.
+  const puedeModificar = !!order.order_id && !!order.edit_unpaid && (!compartido || order.split_index === 1);
+  const pagoEnCurso = !!order.payment_in_process && (!compartido || order.split_index === 1);
+  const [showEdit, setShowEdit] = useState(false);
+  const { edit, editing, error: editError, clearError: clearEditError } = useEditUnpaidOrder(() => onChanged?.());
+  const codigoDelPedido = formatOrderCode(order.parent_code ?? order.order_code, order.order_id);
 
   const menuItems: ActionMenuItem[] = [
     ...(primeraEsDetalle ? [] : [{ label: 'Ver detalles', icon: Eye, onSelect: () => setShowDetail(true) }]),
@@ -127,6 +136,9 @@ export function OrderCard({
     // En cualquier estado: el formulario ofrece solo los motivos que aplican.
     ...(order.order_id
       ? [{ label: 'Reportar un problema', icon: LifeBuoy, onSelect: () => setShowReport(true) }]
+      : []),
+    ...(puedeModificar
+      ? [{ label: 'Modificar pedido', icon: PencilLine, onSelect: () => setShowEdit(true) }]
       : []),
     ...(puedeCancelar
       ? [{ label: 'Cancelar pedido', icon: XCircle, danger: true, onSelect: () => setShowCancel(true) }]
@@ -361,6 +373,13 @@ export function OrderCard({
         </div>
       </div>
 
+      {pagoEnCurso && (
+        <p className="px-4 sm:px-6 pb-4 text-sm text-mm-txs" role="status">
+          Hay un pago en curso en ZonaPagos. En unos minutos se confirma o se libera; mientras tanto no se puede
+          modificar ni cancelar el pedido.
+        </p>
+      )}
+
       {payError && (
         <p className="px-4 sm:px-6 pb-4 text-sm text-r" role="alert">
           {payError}
@@ -416,6 +435,36 @@ export function OrderCard({
           paid={order.payment_status === 'approved'}
           creditApplied={Number(order.credit_applied ?? 0)}
           options={cancelOptions}
+        />
+      )}
+
+      {order.order_id && puedeModificar && (
+        <ConfirmModal
+          isOpen={showEdit}
+          onClose={() => {
+            setShowEdit(false);
+            clearEditError();
+          }}
+          onConfirm={async () => {
+            if (await edit(order.order_id!)) setShowEdit(false);
+          }}
+          title="Modificar pedido"
+          message={
+            <>
+              Se cancela el pedido {codigoDelPedido} y sus productos pasan a tu canasta, para que los cambies y vuelvas a
+              pagar. No se te cobró nada.
+              <span className="mt-2 block">Lo que tengas ahora en la canasta se reemplaza.</span>
+              {editError && (
+                <span className="mt-2 block text-r" role="alert">
+                  {editError}
+                </span>
+              )}
+            </>
+          }
+          confirmText="Modificar"
+          cancelText="Volver"
+          variant="info"
+          isLoading={editing}
         />
       )}
 
