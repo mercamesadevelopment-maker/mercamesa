@@ -59,5 +59,5 @@ export async function editUnpaidOrder(
     throw new CancelPartError('Este pedido ya no se puede modificar.');
   }
 
-  await cancelOrder(service, { orderId: params.orderId, actorId: params.buyerId, by: 'buyer', reason: EDIT_REASON });
+  await cancelOrder(service, { orderId: params.orderId, actorId: params.buyerId, by: 'buyer', reason: EDIT_REASON, silent: true });
 }

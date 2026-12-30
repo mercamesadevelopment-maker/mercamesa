@@ -5322,6 +5322,7 @@ export type Database = {
         Args: {
           p_actor: string
           p_actor_kind: string
+          p_avisar?: boolean
           p_canal?: string
           p_order_id: string
           p_reason: string
