@@ -30,7 +30,7 @@ const MENSAJES_SQL: Record<string, string> = {
   PEDIDO_YA_CANCELADO: 'Este pedido ya está cancelado.',
   PEDIDO_EN_PROCESO: 'Este pedido ya empezó a prepararse: ya no se puede cancelar.',
   PAGO_EN_CURSO:
-    'Hay un pago de este pedido en curso. Espera a que termine: si no se aprueba, podrás cancelarlo.',
+    'Hay un pago de este pedido en curso en ZonaPagos. En unos minutos se confirma o se libera; si no se aprueba, podrás cancelarlo.',
 };
 
 export async function cancelOrder(
@@ -43,6 +43,8 @@ export async function cancelOrder(
     reason: string;
     /** Por dónde llegó: solo para la nota del historial. */
     via?: 'whatsapp';
+    /** Sin aviso a Meteor: «Modificar pedido» devuelve a la canasta, no cancela. Solo sin pagar. */
+    silent?: boolean;
   }
 ): Promise<CancelOrderResult> {
   const { data: order } = await service
@@ -83,6 +85,7 @@ export async function cancelOrder(
       p_reason: params.reason.trim(),
       p_actor_kind: params.by,
       p_canal: params.via === 'whatsapp' ? POR_WHATSAPP : null,
+      p_avisar: !params.silent,
     });
     if (error) {
       const codigo = Object.keys(MENSAJES_SQL).find((c) => error.message.includes(c));

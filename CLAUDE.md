@@ -572,6 +572,13 @@ detalle (`POST /api/admin/orders/[id]/cancel`, con motivo). Qué se puede lo dec
   `aviso_del_pedido` y no avisan solas; sale uno del pedido (`store_order_id` nulo): `cancelar_pedido_sin_pagar` en la
   base, o `recordWholeOrderCancelAviso` al final de `cancelOrder`.
 
+**Pedido sin pagar:** se puede pagar 24 horas desde que se creó (`public.payable_until`), aunque el comprador salga de la
+pasarela; `expire_unpaid_orders` lo vence después, pero no con un pago `processing` abierto. Mientras tanto,
+«Modificar pedido» (`useEditUnpaidOrder`, `POST /api/orders/[id]/edit`, `lib/orders/edit-unpaid-order.ts`) lo cancela y
+pone sus productos en la canasta, reemplazando lo que hubiera, con la lectura de «Recomprar». No le avisa a Meteor: `cancelOrder` con `silent`, que llega a `cancelar_pedido_sin_pagar` como `p_avisar = false`. Lo decide `canEditUnpaid`:
+sin pagar, sin partes avanzadas y sin pago en curso (un intento rechazado no cuenta). Con un pago en curso, la tarjeta lo
+dice y no se modifica ni se cancela.
+
 ## Eliminar la cuenta
 
 El comprador (minorista o mayorista) elimina su cuenta en Perfil → Mi Cuenta, con contraseña y un código al correo

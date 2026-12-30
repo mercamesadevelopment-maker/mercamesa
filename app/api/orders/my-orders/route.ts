@@ -6,7 +6,7 @@ import { withItemImages } from '@/lib/orders/item-image';
 import { loadOrderItemImages } from '@/lib/orders/load-item-images';
 import { loadAddressChangeWindow } from '@/lib/orders/address-change-settings';
 import { cierreDeVentana } from '@/lib/orders/address-change-rules';
-import { buyerCancelOptions, type CancelableOrder } from '@/lib/orders/cancel-part-rules';
+import { buyerCancelOptions, canEditUnpaid, type CancelableOrder } from '@/lib/orders/cancel-part-rules';
 import { orderCodeSearchTerm } from '@/lib/orders/order-code';
 
 export async function GET(request: Request) {
@@ -72,7 +72,8 @@ export async function GET(request: Request) {
     // Hasta cuándo se puede cambiar la dirección de cada pedido pagado: la
     // tarjeta muestra «Cambiar» solo dentro de ese tiempo.
     // Con las partes de cada pedido, para saber qué se puede cancelar.
-    const [{ data: pagos }, ventanaMin] = await Promise.all([
+    // Y si tiene un pago abierto en la pasarela: entonces no se modifica.
+    const [{ data: pagos }, ventanaMin, { data: enCurso }] = await Promise.all([
       orderIds.length
         ? service
             .from('orders')
@@ -82,19 +83,27 @@ export async function GET(request: Request) {
             .in('id', orderIds)
         : Promise.resolve({ data: [] as any[] }),
       loadAddressChangeWindow(service as any),
+      orderIds.length
+        ? service.from('payments').select('order_id').in('order_id', orderIds).eq('status', 'processing')
+        : Promise.resolve({ data: [] as any[] }),
     ]);
+    const conPagoEnCurso = new Set((enCurso ?? []).map((p: any) => p.order_id as string));
     const pedidoPorId = new Map((pagos ?? []).map((p: any) => [p.id, p]));
-    const opcionesDeCancelar = (orderId: string | null, storeOrderId: string | null) => {
+    const parte = (so: any) => ({ status: so.status, leftStore: !!(so.collected_at || so.bay_received_at) });
+    const estadoDe = (orderId: string | null): CancelableOrder | null => {
       const p: any = orderId ? pedidoPorId.get(orderId) : null;
-      if (!p) return { part: false, whole: false };
-      const parte = (so: any) => ({ status: so.status, leftStore: !!(so.collected_at || so.bay_received_at) });
-      const pedido: CancelableOrder = {
-        paymentStatus: p.payment_status,
-        bayReady: !!p.bay_ready_at,
-        parts: (p.store_orders ?? []).map(parte),
-      };
-      const esta = (p.store_orders ?? []).find((so: any) => so.id === storeOrderId);
+      if (!p) return null;
+      return { paymentStatus: p.payment_status, bayReady: !!p.bay_ready_at, parts: (p.store_orders ?? []).map(parte) };
+    };
+    const opcionesDeCancelar = (orderId: string | null, storeOrderId: string | null) => {
+      const pedido = estadoDe(orderId);
+      if (!pedido) return { part: false, whole: false };
+      const esta = (pedidoPorId.get(orderId!)?.store_orders ?? []).find((so: any) => so.id === storeOrderId);
       return buyerCancelOptions(pedido, esta ? parte(esta) : null);
+    };
+    const sePuedeModificar = (orderId: string | null) => {
+      const pedido = estadoDe(orderId);
+      return !!pedido && canEditUnpaid(pedido, conPagoEnCurso.has(orderId!));
     };
     const cierrePorPedido = new Map(
       (pagos ?? []).map((p: any) => [
@@ -116,6 +125,8 @@ export async function GET(request: Request) {
         invoice: invoiceLinkFor(o.order_id ? invoiceByOrder.get(o.order_id) : null, 'buyer'),
         address_change_until: (o.order_id && cierrePorPedido.get(o.order_id)) || null,
         cancel_options: opcionesDeCancelar(o.order_id, o.store_order_id),
+        edit_unpaid: sePuedeModificar(o.order_id),
+        payment_in_process: !!o.order_id && conPagoEnCurso.has(o.order_id),
       })),
       meta: {
         total,

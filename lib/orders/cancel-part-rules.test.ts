@@ -5,6 +5,7 @@ import {
   canCancelPaidPart,
   canCancelUnpaid,
   canCancelWholeOrder,
+  canEditUnpaid,
   cancelHistoryNote,
   cancelRefundOrigin,
   storeCancelNotice,
@@ -235,5 +236,26 @@ describe('quién canceló', () => {
     expect(buyerCancelNotice({ ...aviso, by: 'store', wholeOrder: true }).message).toBe(
       'Arepa Paisa no pudo cumplir el pedido MM-2026-001113: Me equivoqué. Te abonamos $17.500 como saldo a favor.'
     );
+  });
+});
+
+describe('canEditUnpaid: «Modificar pedido» de un pedido sin pagar', () => {
+  // Diana no podía cambiar un pedido sin pagar: solo pagarlo o cancelarlo todo.
+  it('sin ningún intento de pago, o con uno ya rechazado: sí', () => {
+    expect(canEditUnpaid(pedido('pending', parte('pending'), parte('pending')), false)).toBe(true);
+    expect(canEditUnpaid(pedido('rejected', parte('pending')), false)).toBe(true);
+  });
+
+  it('con un pago abierto en la pasarela: no, hasta que se resuelva', () => {
+    expect(canEditUnpaid(pedido('pending', parte('pending')), true)).toBe(false);
+  });
+
+  it('pagado: no', () => {
+    expect(canEditUnpaid(pedido('approved', parte('paid')), false)).toBe(false);
+  });
+
+  it('cancelado, vencido o con una parte que ya avanzó: no', () => {
+    expect(canEditUnpaid(pedido('pending', parte('cancelled')), false)).toBe(false);
+    expect(canEditUnpaid(pedido('pending', parte('pending'), parte('packing')), false)).toBe(false);
   });
 });

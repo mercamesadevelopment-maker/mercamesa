@@ -35,7 +35,7 @@ select is(
 
 -- 1. Solo el servidor la ejecuta.
 select ok(
-  not has_function_privilege('authenticated', 'public.cancelar_pedido_sin_pagar(uuid, uuid, text, text, text)', 'execute'),
+  not has_function_privilege('authenticated', 'public.cancelar_pedido_sin_pagar(uuid, uuid, text, text, text, boolean)', 'execute'),
   'una sesión no puede cancelar con la función: lo decide el servidor');
 
 -- 2. Cancela el pedido sin pagar con sus dos partes y libera el saldo apartado.
