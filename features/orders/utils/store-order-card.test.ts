@@ -67,4 +67,29 @@ describe('toStoreOrderCard', () => {
     // Antes el renglón solo tenía el emoji: la consulta no traía la foto.
     expect(tomate.image).toBeUndefined();
   });
+
+  it('separa lo que se le paga al comercio del total del pedido completo', () => {
+    // MM-2026-001114: el detalle mostraba los productos de una parte ($269.820)
+    // como «Total a cobrar», junto a los gastos del pedido entero ($545.270).
+    const card = toStoreOrderCard(
+      {
+        ...parte('parte-a', 'tienda-a', 1),
+        subtotal: 269820,
+        orders: {
+          ...pedido,
+          subtotal: 545270,
+          total: 669638,
+          service_commission_amount: 16304,
+          platform_commission_amount: 84344,
+          store_orders: [{ id: 'parte-a' }, { id: 'parte-b' }, { id: 'parte-c' }],
+        },
+      },
+      [{ ...items[0], unit_price: 269820 }]
+    );
+
+    expect(card.storePayout?.total).toBe(269820);
+    expect(card.orderSubtotal).toBe(545270);
+    expect(card.orderTotal).toBe(669638);
+    expect(card.partCount).toBe(3);
+  });
 });

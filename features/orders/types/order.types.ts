@@ -1,4 +1,5 @@
 import type { OrderItem } from '@/lib/orders/types';
+import type { StorePartPayout } from '@/lib/orders/store-part-payout';
 
 export type OrderStatus = 'pending' | 'preparing' | 'on_the_way' | 'confirmed' | 'paid' | 'packing' | 'at_collection' | 'dispatched' | 'delivered' | 'cancelled' | 'returned';
 
@@ -79,5 +80,15 @@ export interface Order {
   messagesAmount?: number;
   /** Comisión de plataforma (gastos administrativos sobre el neto). En la factura va dentro de «Domicilio». */
   platformCommission?: number;
+  /**
+   * El pedido completo, en una tarjeta de parte (panel del comercio y del admin):
+   * `subtotal`, `discount`, `deliveryFee` y las comisiones de arriba son del pedido
+   * entero; `orderSubtotal` y `orderTotal` también. `subtotal` y `total` de la
+   * tarjeta son de la parte.
+   */
+  orderSubtotal?: number;
+  orderTotal?: number;
+  /** Lo que se le paga al comercio por su parte, igual que en la dispersión. */
+  storePayout?: StorePartPayout;
   history?: OrderStatusHistoryItem[];
 }
