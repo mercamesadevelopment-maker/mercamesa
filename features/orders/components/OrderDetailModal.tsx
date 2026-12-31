@@ -3,7 +3,6 @@ import { Modal } from '@/components/ui/modal/modal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils/cn';
-import { formatCOP } from '@/lib/utils/format';
 import { Order, OrderStatus } from '@/features/orders/types/order.types';
 import { formatOrderCode } from '@/lib/orders/order-code';
 import { getStatusConfig, getRevertTargets } from '@/features/orders/utils/order-status';
@@ -28,6 +27,7 @@ import { OrderItemRow } from './OrderItemRow';
 
 /** Estados en los que el pedido ya tiene (o tuvo) domiciliario. */
 const DELIVERY_STATUSES: OrderStatus[] = ['at_collection', 'dispatched', 'delivered', 'returned'];
+import { OrderBillingBreakdown } from './OrderBillingBreakdown';
 import {
   User, Phone, Mail, FileText, MapPin,
   CreditCard, Calendar, Clock, ShoppingBag,
@@ -420,66 +420,7 @@ export function OrderDetailModal({
                 </div>
               )}
 
-              {/* Billing breakdown */}
-              <div className="space-y-3 border-t border-mm-crd/40 pt-4 text-xs font-semibold text-mm-txw">
-                <div className="flex justify-between">
-                  <span>Productos de terceros</span>
-                  <span className="text-mm-g font-bold">{formatCOP(order.subtotal || order.total)}</span>
-                </div>
-
-                {order.discount !== undefined && order.discount > 0 && (
-                  <div className="flex justify-between text-red-500 font-bold">
-                    <span>Descuento Aplicado</span>
-                    <span>-{formatCOP(order.discount)}</span>
-                  </div>
-                )}
-
-                {/* El detalle de lo que en la factura va como «Domicilio», para que
-                    el vendedor pueda explicarle al comprador de dónde sale cada
-                    peso. Nunca «servicio»: un servicio lleva IVA. */}
-                {order.serviceCommission !== undefined && order.serviceCommission > 0 && (
-                  <div className="flex justify-between">
-                    <span>Gastos administrativos</span>
-                    <span className="text-mm-g font-bold">{formatCOP(order.serviceCommission)}</span>
-                  </div>
-                )}
-
-                {order.messagesAmount !== undefined && order.messagesAmount > 0 && (
-                  <div className="flex justify-between">
-                    <span>Gastos operativos (mensajes)</span>
-                    <span className="text-mm-g font-bold">{formatCOP(order.messagesAmount)}</span>
-                  </div>
-                )}
-
-                {order.deliveryFee !== undefined && order.deliveryFee > 0 && (
-                  <div className="flex justify-between">
-                    <span>Domicilio</span>
-                    <span className="text-mm-g font-bold">{formatCOP(order.deliveryFee)}</span>
-                  </div>
-                )}
-
-                {ownDelivery && (
-                  <div className="flex justify-between">
-                    <span>
-                      Domicilio del comercio
-                      {order.storeDeliveryCollection === 'outside' ? ' (se cobra al entregar)' : ''}
-                    </span>
-                    <span className="text-mm-g font-bold">{formatCOP(order.storeDeliveryFee ?? 0)}</span>
-                  </div>
-                )}
-
-                {order.platformCommission !== undefined && order.platformCommission > 0 && (
-                  <div className="flex justify-between">
-                    <span>Gastos administrativos (sobre el neto)</span>
-                    <span className="text-mm-g font-bold">{formatCOP(order.platformCommission)}</span>
-                  </div>
-                )}
-
-                <div className="flex justify-between items-center text-mm-g border-t border-mm-crd/40 pt-4">
-                  <span className="text-sm font-bold">Total a Cobrar</span>
-                  <span className="text-2xl font-black">{formatCOP(order.total)}</span>
-                </div>
-              </div>
+              <OrderBillingBreakdown order={order} />
             </div>
 
           </div>

@@ -1,6 +1,7 @@
 import type { Order, OrderStatus, OrderStatusHistoryItem } from '@/features/orders/types/order.types';
 import type { OrderItem } from '@/lib/orders/types';
 import { orderItemImageUrl } from '@/lib/orders/item-image';
+import { storePartPayout } from '@/lib/orders/store-part-payout';
 import { formatDeliveryAddress, getDeliveryInstructions } from './format-delivery-address';
 
 /**
@@ -100,6 +101,14 @@ export function toStoreOrderCard(so: any, itemsData: any[]): Order {
     messagesAmount: Number(parentOrder?.messages_amount ?? 0),
     platformCommission: Number(parentOrder?.platform_commission_amount ?? 0),
     subtotal: Number(so.subtotal),
+    orderSubtotal: Number(parentOrder?.subtotal ?? so.subtotal ?? 0),
+    orderTotal: Number(parentOrder?.total ?? so.subtotal ?? 0),
+    storePayout: storePartPayout({
+      status: so.status,
+      subtotal: Number(so.subtotal ?? 0),
+      items: storeItems,
+      order: parentOrder ?? {},
+    }),
     history: historyData,
   };
 }
